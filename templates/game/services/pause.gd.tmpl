@@ -1,0 +1,35 @@
+extends Node
+
+signal changed(paused: bool)
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause_game") and not event.is_echo():
+		get_viewport().set_input_as_handled()
+		if get_tree().paused:
+			resume()
+		else:
+			suspend()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_inside_tree() and DisplayServer.get_name() != "headless":
+		suspend()
+
+
+func suspend() -> void:
+	_set_paused(true)
+
+
+func resume() -> void:
+	_set_paused(false)
+
+
+func _set_paused(paused: bool) -> void:
+	if get_tree().paused != paused:
+		get_tree().paused = paused
+		changed.emit(paused)

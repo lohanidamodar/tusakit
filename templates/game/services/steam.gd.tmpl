@@ -1,0 +1,14 @@
+extends Node
+
+## Attach a GodotSteam singleton and initialize it in your game before connecting.
+func available() -> bool:
+	return Engine.has_singleton("Steam")
+
+
+func submit_achievement(id: String) -> bool:
+	if not available():
+		return false
+	var api := Engine.get_singleton("Steam")
+	if not api.has_method("setAchievement") or not api.has_method("storeStats"):
+		return false
+	return bool(api.call("setAchievement", id)) and bool(api.call("storeStats"))

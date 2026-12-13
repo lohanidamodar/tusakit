@@ -1,0 +1,64 @@
+extends SceneTree
+
+const Movement := preload("res://game/core/movement.gd")
+
+var failures := 0
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var model := Movement.new()
+	var start := model.position
+	model.step(Vector2(1, -1), 1.0 / 60.0)
+	_check(is_equal_approx(start.distance_to(model.position), Movement.SPEED / 60.0), "diagonal speed")
+	model.step(Vector2(1, 1), 100.0)
+	_check(model.position == Movement.LIMITS, "arena bounds")
+	model.position = Movement.BEACONS[0]
+	model.step(Vector2.ZERO, 0.0)
+	model.step(Vector2.ZERO, 0.0)
+	_check(model.collected == [0], "beacon triggers once")
+	for action in ["move_up", "move_down", "move_left", "move_right", "primary", "pause_game"]:
+		_check(InputMap.has_action(action), "input " + action)
+	_check_key(&"move_left", KEY_LEFT)
+	_check_key(&"move_right", KEY_RIGHT)
+	_check_key(&"move_up", KEY_UP)
+	_check_key(&"move_down", KEY_DOWN)
+	var main: PackedScene = load("res://main.tscn")
+	var game := main.instantiate()
+	root.add_child(game)
+	await process_frame
+	_check(game.is_inside_tree(), "main scene instantiated")
+<<if .Is2D>>	_check(game is Node2D, "2D root")
+<<else>>	_check(game is Node3D, "3D root")
+<<end>><<if .Has "sample">>	_check(game.get("model") != null, "sample model")
+<<end>><<if .Has "pause">>	var pause := root.get_node("GamePause")
+	pause.call("suspend")
+	_check(paused, "pause service")
+	pause.call("resume")
+	_check(not paused, "resume service")
+<<end>><<if .Has "audio">>	_check(AudioServer.get_bus_index("SFX") >= 0, "audio layout")
+<<end>><<if .Has "locale">>	_check("ne" in TranslationServer.get_loaded_locales(), "Nepali translations")
+	var previous_locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("ne")
+	_check(TranslationServer.translate(&"Resume") == &"खेल जारी राख्नुहोस्", "Nepali string lookup")
+	TranslationServer.set_locale(previous_locale)
+<<end>>	game.queue_free()
+	await process_frame
+	print("TUSAKIT_TEST_FAILURES=", failures)
+	quit(0 if failures == 0 else 1)
+
+
+func _check(ok: bool, label: String) -> void:
+	if not ok:
+		failures += 1
+		push_error("Test failed: " + label)
+
+
+func _check_key(action: StringName, key: Key) -> void:
+	for event in InputMap.action_get_events(action):
+		if event is InputEventKey and event.physical_keycode == key:
+			return
+	_check(false, "missing %s key for %s" % [OS.get_keycode_string(key), action])

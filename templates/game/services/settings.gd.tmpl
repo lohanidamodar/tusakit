@@ -1,0 +1,43 @@
+extends Node
+
+const SETTINGS_FILE := "user://settings.cfg"
+
+var muted := false
+var locale := "en"
+
+
+func _ready() -> void:
+<<if .Has "locale">>	locale = TranslationServer.get_locale()
+<<end>>	var data := ConfigFile.new()
+	if data.load(SETTINGS_FILE) == OK:
+		muted = bool(data.get_value("settings", "muted", false))
+		locale = str(data.get_value("settings", "locale", locale))
+	_apply()
+
+
+func set_muted(value: bool) -> void:
+	muted = value
+	_apply()
+	_store()
+
+
+func set_locale(value: String) -> void:
+	if value not in ["en", "ne"]:
+		return
+	locale = value
+	_apply()
+	_store()
+
+
+func _apply() -> void:
+	AudioServer.set_bus_mute(0, muted)
+<<if .Has "locale">>	TranslationServer.set_locale(locale)
+<<end>>
+
+
+func _store() -> void:
+	var data := ConfigFile.new()
+	data.set_value("settings", "muted", muted)
+	data.set_value("settings", "locale", locale)
+	if data.save(SETTINGS_FILE) != OK:
+		push_warning("Could not save settings.")

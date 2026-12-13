@@ -1,0 +1,21 @@
+extends Node
+
+const NEPALI := {
+	"Light the three beacons": "तीनवटा बत्ती बाल्नुहोस्",
+	"All beacons lit": "सबै बत्ती बलिसके",
+	"Godot starter scene": "गोडोको सुरुआती दृश्य",
+	"WASD / arrows to move": "सर्नका लागि WASD वा तीर कुञ्जी थिच्नुहोस्",
+	"Paused": "खेल रोकिएको छ",
+	"Resume": "खेल जारी राख्नुहोस्",
+	"Sound": "ध्वनि",
+	"Pause": "रोक्नुहोस्",
+}
+
+
+func _ready() -> void:
+	var translation := Translation.new()
+	translation.locale = "ne"
+	for message in NEPALI:
+		translation.add_message(message, NEPALI[message])
+	TranslationServer.add_translation(translation)
+	TranslationServer.set_locale("ne" if OS.get_locale_language() == "ne" else "en")

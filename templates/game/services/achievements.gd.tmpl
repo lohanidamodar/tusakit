@@ -1,0 +1,15 @@
+extends Node
+
+signal unlocked(id: StringName)
+
+var _unlocked: Array[StringName] = []
+
+
+func unlock(id: StringName) -> void:
+	if id not in _unlocked:
+		_unlocked.append(id)
+		unlocked.emit(id)
+
+
+func has_achievement(id: StringName) -> bool:
+	return id in _unlocked

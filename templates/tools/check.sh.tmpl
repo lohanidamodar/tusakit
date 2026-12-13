@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+godot="${1:-godot}"
+mkdir -p verification
+
+run_gate() {
+  local log="$1"
+  shift
+  local result=0
+  "$@" >"verification/$log.log" 2>&1 || result=$?
+  cat "verification/$log.log"
+  if (( result != 0 )); then return "$result"; fi
+  if grep -Eq 'SCRIPT ERROR:|(^|[[:space:]])(ERROR:|Shader compilation failed)' "verification/$log.log"; then
+    return 1
+  fi
+}
+
+run_gate import "$godot" --headless --editor --path . --import
+run_gate tests "$godot" --headless --path . --script res://tests/run_tests.gd
+<<if .Has "sample">>run_gate bot "$godot" --headless --path . --script res://tools/bot.gd -- --seed=14
+<<end>>

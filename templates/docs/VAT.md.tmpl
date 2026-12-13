@@ -1,0 +1,11 @@
+# Vertex-animation crowds
+
+The optional crowd script batches a mesh with a MultiMesh and per-instance
+animation offsets. It expects a single-surface mesh and a linear float texture
+whose columns match vertex indices and whose rows contain XYZ displacement for
+each frame. Preserve vertex order, nearest sampling and mipmaps off. The 3D
+sample creates a small procedural preview.
+
+Shilpa Studio kits have their own atlas layout, metadata and shader. Import
+those kits with their supplied shader and texture settings. To use the generic
+starter shader, convert the atlas to its displacement format first.

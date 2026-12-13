@@ -1,0 +1,50 @@
+# <<title .Name>>
+
+Open `project.godot` in Godot **<<.Version>>** and run the main scene. Install
+export templates for the same release. The desktop renderer is
+`<<.DesktopRenderer>>`. Targets: <<range $i, $t := .Targets>><<if $i>>, <<end>><<$t>><<end>>.
+
+<<if .Has "sample">>Move with WASD or the arrow keys to light the three beacons.
+<<if eq .Dimension "3d">>Press Space to hop. <<end>><<if .Has "gamepad">>The left gamepad stick also moves. <<end>><<if .Has "touch">>Tap and drag on the lower left for the touch stick. <<end>><<if .Has "pause">>Escape or Start pauses.<<end>>
+
+<<else>>The starter scene contains a HUD and named movement actions. Add your own
+gameplay under `game/`.
+
+<<end>>## Verify and export
+
+From Git Bash, macOS, or Linux, run `bash tools/check.sh /path/to/godot`. You can
+also run these commands individually from the project root:
+
+```sh
+godot --headless --editor --path . --import
+godot --headless --path . --script res://tests/run_tests.gd
+<<if .Has "sample">>godot --headless --path . --script res://tools/bot.gd -- --seed=14
+godot --path . -- --screenshot=verification/sample.png
+<<end>>```
+
+<<if .Has "sample">>The screenshot command opens a real window, captures a rendered frame, then exits.
+
+<<end>>Install the matching export templates through Godot's Export Template Manager
+or use TusaKit's side-by-side `install-editor` command and set each preset's
+custom templates. GitHub Actions runs import, headless tests, and the selected
+debug exports. iOS CI exports an Xcode project when the `IOS_TEAM_ID` repository
+variable is set. Set `GODOT_EXPORTS=false` to run the test job alone. Add your own
+identifiers and signing before releasing.
+
+<<if has .Targets "android">>### Android debug export
+
+Install OpenJDK 17 and the Android SDK components for this Godot release.
+Set the **Java SDK Path** and **Android SDK Path** in Godot's Editor Settings.
+Install the export templates, then use **Project → Export → Android → Export
+Project** with **Export With Debug** enabled. The preset uses the standard
+APK template and does not require Gradle. On a device with USB debugging, try
+`adb install -r build/android/<<.Name>>.apk`. Replace the sample `com.example` ID
+before publishing and keep release keystores out of Git.
+
+<<end>>## Layout
+
+- `game/` contains gameplay, UI and the enabled services.
+- `docs/` holds design and integration notes.
+- `tests/` contains the headless runner.
+- `tools/` contains local verification scripts.
+- `verification/` is for generated logs and renders.

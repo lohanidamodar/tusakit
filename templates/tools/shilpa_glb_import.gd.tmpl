@@ -1,0 +1,21 @@
+@tool
+extends EditorScenePostImport
+
+
+func _post_import(scene: Node) -> Object:
+	_apply(scene)
+	return scene
+
+
+func _apply(node: Node) -> void:
+	if node is MeshInstance3D and node.mesh != null:
+		for surface in node.mesh.get_surface_count():
+			var arrays: Array = node.mesh.surface_get_arrays(surface)
+			var source: Material = node.get_active_material(surface)
+			if arrays[Mesh.ARRAY_COLOR] != null and source is BaseMaterial3D:
+				var material := source.duplicate() as BaseMaterial3D
+				material.vertex_color_use_as_albedo = true
+				material.vertex_color_is_srgb = false
+				node.set_surface_override_material(surface, material)
+	for child in node.get_children():
+		_apply(child)

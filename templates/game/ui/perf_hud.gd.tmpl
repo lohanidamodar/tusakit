@@ -1,0 +1,17 @@
+extends Label
+
+var _elapsed := 0.0
+
+
+func _ready() -> void:
+	visible = OS.is_debug_build()
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_theme_font_size_override("font_size", 15)
+	set_process(visible)
+
+
+func _process(delta: float) -> void:
+	_elapsed += delta
+	if _elapsed >= 0.25:
+		_elapsed = 0.0
+		text = "%d FPS" % Engine.get_frames_per_second()

@@ -1,0 +1,186 @@
+extends CanvasLayer
+
+const INK := Color("#e9f6ef")
+const MINT := Color("#82f2c5")
+const MUTED := Color("#9db8b9")
+
+var root: Control
+var task: Label
+var score: Label
+var controls: Label
+var overlay: PanelContainer
+var resume_button: Button
+var pause_title: Label
+var pause_button: Button
+var sound_button: CheckButton
+var progress := 0
+
+
+func _ready() -> void:
+	layer = 5
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	root = Control.new()
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+<<if .Has "theme">>	root.theme = preload("res://game/ui/starter_theme.tres")
+<<end>><<if .Has "locale">>	if root.theme == null:
+		root.theme = Theme.new()
+	root.theme.default_font = preload("res://assets/fonts/NotoSansDevanagari-Regular.ttf")
+<<end>>
+	var left := MarginContainer.new()
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(left)
+	left.position = Vector2(40, 29)
+	var stack := VBoxContainer.new()
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_theme_constant_override("separation", 4)
+	left.add_child(stack)
+	stack.add_child(_label(tr("<<title .Name>>"), 33, INK))
+	task = _label("", 16, MUTED)
+	stack.add_child(task)
+	var right := PanelContainer.new()
+	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(right)
+	right.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	right.offset_left = -174
+	right.offset_top = 31
+	right.offset_right = -40
+	right.add_theme_stylebox_override("panel", _panel(Color("#132a36"), 14, 12))
+	score = _label("", 20, MINT)
+	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	right.add_child(score)
+<<if .Has "sample">>	controls = _label(tr("WASD / arrows to move"), 16, MUTED)
+	root.add_child(controls)
+	controls.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	controls.offset_left = -150
+	controls.offset_right = 150
+	controls.offset_top = -56
+	controls.offset_bottom = -25
+	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+<<end>><<if .Has "perf">>	var perf := preload("res://game/ui/perf_hud.gd").new()
+	root.add_child(perf)
+	perf.position = Vector2(42, 100)
+<<end>><<if .Has "pause">>	_build_pause()
+	GamePause.changed.connect(_show_pause)
+<<if .Has "touch">>	if DisplayServer.is_touchscreen_available():
+		pause_button = Button.new()
+		pause_button.text = tr("Pause")
+		root.add_child(pause_button)
+		pause_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+		pause_button.offset_left = -132
+		pause_button.offset_top = -72
+		pause_button.offset_right = -32
+		pause_button.offset_bottom = -30
+		pause_button.pressed.connect(GamePause.suspend)
+<<end>>
+<<end>>	update_progress(0)
+
+
+func update_progress(count: int) -> void:
+	progress = count
+<<if .Has "sample">>	task.text = tr("All beacons lit") if count == 3 else tr("Light the three beacons")
+	score.text = "%02d / 03" % count
+<<else>>	task.text = tr("Godot starter scene")
+	score.get_parent().hide()
+<<end>>
+<<if .Has "locale">>
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_TRANSLATION_CHANGED or not is_node_ready():
+		return
+	update_progress(progress)
+	if controls:
+		controls.text = tr("WASD / arrows to move")
+	if pause_title:
+		pause_title.text = tr("Paused")
+	if resume_button:
+		resume_button.text = tr("Resume")
+	if pause_button:
+		pause_button.text = tr("Pause")
+	if sound_button:
+		sound_button.text = tr("Sound")
+<<end>>
+
+
+func capture_if_requested() -> void:
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--screenshot="):
+			if DisplayServer.get_name() == "headless":
+				push_error("A windowed renderer is required for screenshots.")
+				get_tree().quit(1)
+				return
+			var output := argument.trim_prefix("--screenshot=")
+			if not output.is_absolute_path():
+				output = ProjectSettings.globalize_path("res://" + output)
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			var image := get_viewport().get_texture().get_image()
+			var failure := DirAccess.make_dir_recursive_absolute(output.get_base_dir())
+			if failure == OK:
+				failure = image.save_png(output)
+			if failure != OK:
+				push_error("Screenshot failed: %s" % error_string(failure))
+				get_tree().quit(1)
+				return
+			print("Screenshot: ", output)
+			get_tree().quit()
+			return
+
+
+func _label(text: String, size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", color)
+	return label
+
+
+func _panel(color: Color, radius: int, padding: int) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.set_corner_radius_all(radius)
+	box.set_content_margin_all(padding)
+	return box
+<<if .Has "pause">>
+
+
+func _build_pause() -> void:
+	overlay = PanelContainer.new()
+	overlay.add_theme_stylebox_override("panel", _panel(Color("#193241"), 16, 22))
+	root.add_child(overlay)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	overlay.offset_left = -160
+	overlay.offset_right = 160
+	overlay.offset_top = -100
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 12)
+	overlay.add_child(stack)
+	pause_title = _label(tr("Paused"), 27, INK)
+	stack.add_child(pause_title)
+	resume_button = Button.new()
+	resume_button.text = tr("Resume")
+	resume_button.pressed.connect(GamePause.resume)
+	stack.add_child(resume_button)
+<<if .Has "settings">>	sound_button = CheckButton.new()
+	sound_button.text = tr("Sound")
+	sound_button.button_pressed = not GameSettings.muted
+	sound_button.toggled.connect(func(enabled: bool) -> void: GameSettings.set_muted(not enabled))
+	stack.add_child(sound_button)
+<<if .Has "locale">>	var language := OptionButton.new()
+	language.add_item("English")
+	language.add_item("नेपाली")
+	language.selected = 1 if GameSettings.locale == "ne" else 0
+	language.item_selected.connect(func(index: int) -> void:
+		GameSettings.set_locale("ne" if index == 1 else "en")
+	)
+	stack.add_child(language)
+<<end>><<end>>	overlay.hide()
+
+
+func _show_pause(paused: bool) -> void:
+	overlay.visible = paused
+	if paused:
+		resume_button.grab_focus()
+<<end>>

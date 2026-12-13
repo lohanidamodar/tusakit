@@ -1,0 +1,13 @@
+# Shilpa Studio assets
+
+Extract a Godot kit beside `project.godot` so the included scene can resolve
+`res://assets/shilpa/<asset-id>/`. Keep its recipe, licence and provenance beside
+the GLB. Regenerate changes in Shilpa, then reimport. Set collision in the
+exporter or in your own wrapper scene.
+
+For vertex-colour GLBs that import white, assign `tools/shilpa_glb_import.gd`
+as the GLB's **Import → Import Script → Path** and reimport. It enables linear
+vertex colours on colour-bearing mesh surfaces. Review the existing imported
+materials before using it on assets with a different authoring convention.
+Keep the VAT kit's shipped import files. The adjacent example shows the
+relevant Godot texture settings when importing a replacement VAT atlas.

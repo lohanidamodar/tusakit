@@ -1,0 +1,122 @@
+name: Godot
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned editor
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=$(cat godot.version)
+          editor="Godot_v${tag}_linux.x86_64"
+          curl -fLsS "https://github.com/godotengine/godot-builds/releases/download/$tag/$editor.zip" -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          chmod +x "$RUNNER_TEMP/$editor"
+          ln -s "$RUNNER_TEMP/$editor" "$RUNNER_TEMP/godot"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - run: bash tools/check.sh godot
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: godot-test-logs
+          path: verification/*.log
+
+  export:
+    if: ${{ vars.GODOT_EXPORTS != 'false' }}
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+<<range exports .>>          - preset: <<.Name>>
+            output: <<.Output>>
+            runner: <<if eq .Key "ios">>macos-latest<<else>>ubuntu-latest<<end>>
+<<end>>    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      PRESET: ${{ matrix.preset }}
+      EXPORT_PATH: ${{ matrix.output }}
+      IOS_TEAM_ID: ${{ vars.IOS_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Explain missing iOS team ID
+        if: ${{ matrix.preset == 'iOS' && vars.IOS_TEAM_ID == '' }}
+        run: echo "Set the IOS_TEAM_ID repository variable to enable iOS exports."
+      - name: Install editor and matching templates
+        if: ${{ matrix.preset != 'iOS' || vars.IOS_TEAM_ID != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=$(cat godot.version)
+          base="https://github.com/godotengine/godot-builds/releases/download/$tag/Godot_v$tag"
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            curl -fLsS "${base}_macos.universal.zip" -o "$RUNNER_TEMP/editor.zip"
+            unzip -q "$RUNNER_TEMP/editor.zip" -d "$RUNNER_TEMP"
+            editor="$RUNNER_TEMP/Godot.app/Contents/MacOS/Godot"
+            template_root="$HOME/Library/Application Support/Godot/export_templates"
+          else
+            curl -fLsS "${base}_linux.x86_64.zip" -o "$RUNNER_TEMP/editor.zip"
+            unzip -q "$RUNNER_TEMP/editor.zip" -d "$RUNNER_TEMP"
+            editor="$RUNNER_TEMP/Godot_v${tag}_linux.x86_64"
+            template_root="$HOME/.local/share/godot/export_templates"
+          fi
+          curl -fLsS "${base}_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
+          unzip -q "$RUNNER_TEMP/templates.tpz" -d "$RUNNER_TEMP"
+          version=$(tr -d '\r\n' < "$RUNNER_TEMP/templates/version.txt")
+          mkdir -p "$template_root"
+          mv "$RUNNER_TEMP/templates" "$template_root/$version"
+          chmod +x "$editor"
+          echo "GODOT=$editor" >> "$GITHUB_ENV"
+      - name: Configure Android debug tools
+        if: ${{ matrix.preset == 'Android' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          editor_version=$(cut -d- -f1 godot.version | cut -d. -f1,2)
+          config_home="$RUNNER_TEMP/godot-config"
+          mkdir -p "$config_home/godot"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' \
+            "$JAVA_HOME_17_X64" "$ANDROID_HOME" > "$config_home/godot/editor_settings-$editor_version.tres"
+          key="$RUNNER_TEMP/debug.keystore"
+          "$JAVA_HOME_17_X64/bin/keytool" -genkeypair -keystore "$key" -storepass android \
+            -keypass android -alias androiddebugkey -dname 'CN=Godot Debug' -keyalg RSA -validity 365
+          {
+            echo "XDG_CONFIG_HOME=$config_home"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$key"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android"
+          } >> "$GITHUB_ENV"
+      - name: Import and export
+        if: ${{ matrix.preset != 'iOS' || vars.IOS_TEAM_ID != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$(dirname "$EXPORT_PATH")"
+          if [[ "$PRESET" == iOS ]]; then
+            [[ "$IOS_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]] || { echo 'Set IOS_TEAM_ID to your team ID'; exit 1; }
+            awk '{print} /^application\/export_project_only=true$/ {print "application/app_store_team_id=\"" ENVIRON["IOS_TEAM_ID"] "\""}' \
+              export_presets.cfg > export_presets.tmp
+            mv export_presets.tmp export_presets.cfg
+          fi
+          "$GODOT" --headless --editor --path . --import > export-import.log 2>&1 || { cat export-import.log; exit 1; }
+          "$GODOT" --headless --path . --export-debug "$PRESET" "$EXPORT_PATH" > export.log 2>&1 || { cat export.log; exit 1; }
+          cat export.log
+          if grep -Eq 'SCRIPT ERROR:|(^|[[:space:]])ERROR:' export-import.log export.log; then
+            exit 1
+          fi
+          if [[ "$PRESET" == iOS ]]; then
+            test -s "${EXPORT_PATH%.*}.xcodeproj/project.pbxproj"
+          else
+            test -s "$EXPORT_PATH"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: ${{ matrix.preset != 'iOS' || vars.IOS_TEAM_ID != '' }}
+        with:
+          name: ${{ matrix.preset }}
+          path: build/

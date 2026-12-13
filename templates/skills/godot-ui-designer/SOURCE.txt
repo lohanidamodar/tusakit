@@ -1,0 +1,9 @@
+Source: https://github.com/hhhh124hhhh/godot-mcp
+Path: .claude/skills/godot-skills/sub-skills/godot-ui-designer
+Commit: 8705e20d95992c10f31ef1210730b9b0421809ee
+License: MIT (LICENSE, copied unmodified from the repository root)
+Copied unmodified on 2026-11-28.
+Notes: written in Chinese for Godot 4.5. Its "MCP tools" section names Godot MCP
+server tools (create_node, create_scene, play_scene ...). That server is NOT
+installed in this project; read the skill as UI design guidance only. Its
+examples use class_name, which this project forbids (AGENTS.md hard rules).

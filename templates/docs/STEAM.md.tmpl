@@ -1,0 +1,9 @@
+# Steam integration
+
+The Steam bridge lets the game run without a native extension. When your team
+has a Steamworks app ID, add a GodotSteam build compatible with your Godot
+release and target architectures. Initialize it per its documentation, define
+the achievement IDs in Steamworks, and forward local achievements through
+`SteamBridge.submit_achievement(id)` once stats are available. Verify the real
+overlay, initialization, stats and achievements with Steam running and a
+development account. Keep publisher credentials outside this repository.

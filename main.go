@@ -1,0 +1,166 @@
+package main
+
+import (
+	"bufio"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/signal"
+	"strings"
+)
+
+const usage = `TusaKit v0.1.0 — Godot project generator
+
+Usage:
+  tusakit create [game] [options]
+  tusakit verify --godot PATH [--godot-alt PATH] [--out DIR] [--screenshots]
+  tusakit install-editor --godot-version TAG --editor-sha256 HEX --templates-sha256 HEX [--out DIR]
+
+Use tusakit create --help for generation options.
+`
+
+const createUsage = `Usage: tusakit create [game] [options]
+
+  --yes                 Take defaults for unanswered choices
+  --spec FILE           Read a game.yaml, which may supply the game name
+  --dry-run             Print the resolved settings and file plan
+  --out DIR             Existing parent directory (default current directory)
+  --dimension VALUE     2d, 3d, 2.5d
+  --camera VALUE        top-down, side, chase (third-person), isometric, portrait-lane
+  --targets LIST        desktop, windows, linux, macos, android, ios, web
+  --orientation VALUE   landscape, portrait
+  --renderer VALUE      auto, forward_plus, mobile, compatibility
+  --godot-version TAG   Exact release, e.g. 4.8-stable, 4.7-stable, 4.8-rc3
+  --features LIST       all, none, or comma-separated modules:
+                        pause, settings, save, audio, perf, touch, gamepad,
+                        locale, achievements, steam, vat, shilpa, theme, sample
+  --skills LIST         all, none, or comma-separated skills:
+                        game-feel, maximizing-game-feel, game-ui-ux, input-systems,
+                        godot-ui-designer
+  --mcp-command CMD      Executable for the optional Godot MCP config
+  --no-git              Skip git init in the generated directory
+  --help                Show this help
+`
+
+type cliArgs struct {
+	values map[string]string
+	flags  map[string]bool
+	name   string
+}
+
+func parseArgs(args []string, valueOptions, flagOptions string, positional bool) (cliArgs, error) {
+	result := cliArgs{values: map[string]string{}, flags: map[string]bool{}}
+	valueKeys := strings.Fields(valueOptions)
+	flagKeys := strings.Fields(flagOptions + " help")
+	for len(args) > 0 {
+		arg := args[0]
+		args = args[1:]
+		if arg == "-h" {
+			arg = "--help"
+		}
+		if !strings.HasPrefix(arg, "--") {
+			if !positional || result.name != "" || strings.HasPrefix(arg, "-") {
+				return result, fmt.Errorf("unexpected argument %q", arg)
+			}
+			result.name = arg
+			continue
+		}
+		key, value, inline := strings.Cut(strings.TrimPrefix(arg, "--"), "=")
+		switch {
+		case contains(flagKeys, key) && !inline:
+			result.flags[key] = true
+		case contains(valueKeys, key):
+			if !inline {
+				if len(args) == 0 || strings.HasPrefix(args[0], "--") {
+					return result, fmt.Errorf("--%s requires a value", key)
+				}
+				value, args = args[0], args[1:]
+			}
+			result.values[key] = value
+		default:
+			return result, fmt.Errorf("unknown option %q", arg)
+		}
+	}
+	return result, nil
+}
+
+func run(ctx context.Context, args []string, in io.Reader, out io.Writer, prompt bool) error {
+	if len(args) == 0 || contains([]string{"--help", "-h", "help"}, args[0]) {
+		fmt.Fprint(out, usage)
+		return nil
+	}
+	switch args[0] {
+	case "--version":
+		fmt.Fprintln(out, "0.1.0")
+		return nil
+	case "create":
+		opts, err := parseArgs(args[1:], "spec out dimension camera targets orientation renderer godot-version features skills mcp-command", "yes dry-run no-git", true)
+		if err != nil {
+			return err
+		}
+		if opts.flags["help"] {
+			fmt.Fprint(out, createUsage)
+			return nil
+		}
+		if !opts.flags["yes"] && !prompt {
+			return errors.New("interactive input is unavailable; use --yes")
+		}
+		cfg, err := resolve(opts, bufio.NewReader(in), out)
+		if err != nil {
+			return err
+		}
+		files, err := plan(cfg)
+		if err != nil {
+			return err
+		}
+		base := opts.values["out"]
+		if base == "" {
+			base = "."
+		}
+		if opts.flags["dry-run"] {
+			printPlan(out, base, cfg, files)
+			return nil
+		}
+		dest, err := createProject(ctx, base, cfg, files)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "Created %s\nOpen %s in Godot %s.\n", dest, join(dest, "project.godot"), cfg.Version)
+		return nil
+	case "verify":
+		opts, err := parseArgs(args[1:], "godot godot-alt out", "screenshots", false)
+		if err != nil {
+			return err
+		}
+		if opts.flags["help"] {
+			fmt.Fprintln(out, "Usage: tusakit verify --godot PATH [--godot-alt PATH] [--out DIR] [--screenshots]")
+			return nil
+		}
+		return verify(ctx, opts, out)
+	case "install-editor":
+		opts, err := parseArgs(args[1:], "godot-version editor-sha256 templates-sha256 out", "", false)
+		if err != nil {
+			return err
+		}
+		if opts.flags["help"] {
+			fmt.Fprintln(out, "Usage: tusakit install-editor --godot-version TAG --editor-sha256 HEX --templates-sha256 HEX [--out DIR]")
+			return nil
+		}
+		return installEditor(ctx, opts, out)
+	default:
+		return fmt.Errorf("unknown command %q; see --help", args[0])
+	}
+}
+
+func main() {
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer cancel()
+	info, err := os.Stdin.Stat()
+	interactive := err == nil && info.Mode()&os.ModeCharDevice != 0
+	if err := run(ctx, os.Args[1:], os.Stdin, os.Stdout, interactive); err != nil {
+		fmt.Fprintln(os.Stderr, "tusakit:", err)
+		os.Exit(1)
+	}
+}

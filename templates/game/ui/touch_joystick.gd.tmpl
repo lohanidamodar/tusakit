@@ -1,0 +1,53 @@
+extends Control
+
+const RADIUS := 65.0
+const DEAD_ZONE := 0.15
+
+var direction := Vector2.ZERO
+var _finger := -1
+var _start := Vector2.ZERO
+var _offset := Vector2.ZERO
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed and _finger < 0:
+			var limits := get_viewport_rect().size
+			if event.position.x < limits.x * 0.48 and event.position.y > limits.y * 0.5:
+				_finger = event.index
+				_start = event.position
+				queue_redraw()
+		elif not event.pressed and event.index == _finger:
+			_reset()
+	elif event is InputEventScreenDrag and event.index == _finger:
+		_offset = (event.position - _start).limit_length(RADIUS)
+		var strength := _offset.length() / RADIUS
+		direction = Vector2.ZERO
+		if strength > DEAD_ZONE:
+			direction = _offset.normalized() * remap(strength, DEAD_ZONE, 1.0, 0.0, 1.0)
+		queue_redraw()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_PAUSED:
+		_reset()
+
+
+func _reset() -> void:
+	_finger = -1
+	_offset = Vector2.ZERO
+	direction = Vector2.ZERO
+	queue_redraw()
+
+
+func _draw() -> void:
+	if _finger < 0:
+		return
+	draw_circle(_start, RADIUS, Color("#ffffff30"), true, -1, true)
+	draw_circle(_start, RADIUS, Color("#acead480"), false, 2.0, true)
+	draw_circle(_start + _offset, 22, Color("#acead4a0"), true, -1, true)

@@ -1,0 +1,29 @@
+extends Node
+
+var _player := AudioStreamPlayer.new()
+
+
+func _ready() -> void:
+	add_child(_player)
+	_player.bus = &"SFX"
+	_player.stream = _chime()
+
+
+func play_beacon() -> void:
+	_player.play()
+
+
+func _chime() -> AudioStreamWAV:
+	const RATE := 22050
+	var pcm := PackedByteArray()
+	pcm.resize(8192 * 2)
+	for sample in 8192:
+		var time := float(sample) / RATE
+		var envelope := minf(1.0, time * 100.0) * exp(-time * 13.0)
+		var tone := sin(TAU * 660.0 * time) + 0.35 * sin(TAU * 990.0 * time)
+		pcm.encode_s16(sample * 2, roundi(6000.0 * tone * envelope))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = RATE
+	stream.data = pcm
+	return stream

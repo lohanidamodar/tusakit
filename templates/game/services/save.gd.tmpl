@@ -1,0 +1,33 @@
+extends Node
+
+const SAVE_PATH := "user://progress.cfg"
+const VERSION := 1
+
+var best := 0
+var _supported := true
+
+
+func _ready() -> void:
+	var data := ConfigFile.new()
+	var result := data.load(SAVE_PATH)
+	if result == ERR_FILE_NOT_FOUND:
+		return
+	_supported = result == OK and data.get_value("save", "version", 0) == VERSION
+	if _supported:
+		best = maxi(0, int(data.get_value("save", "best", 0)))
+
+
+func record_progress(count: int) -> void:
+	if count <= best or not _supported:
+		return
+	var data := ConfigFile.new()
+	data.set_value("save", "version", VERSION)
+	data.set_value("save", "best", count)
+	var temporary := SAVE_PATH + ".tmp"
+	var failure := data.save(temporary)
+	if failure == OK:
+		failure = DirAccess.rename_absolute(temporary, SAVE_PATH)
+	if failure == OK:
+		best = count
+	else:
+		push_warning("Could not save progress: %s" % error_string(failure))

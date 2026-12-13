@@ -1,0 +1,100 @@
+extends Node2D
+
+const Movement := preload("res://game/core/movement.gd")
+const Hud := preload("res://game/hud.gd")
+const GOLD := Color("#f3c278")
+const MINT := Color("#82f2c5")
+const RIDGE := Color("#1c3946")
+
+var model := Movement.new()
+var hud := Hud.new()
+var stars: Array[Vector2] = []
+<<if .Has "touch">>var joystick := preload("res://game/ui/touch_joystick.gd").new()
+<<end>>
+
+
+func _ready() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 843
+	for index in 180:
+		stars.append(Vector2(rng.randf(), rng.randf()))
+	add_child(hud)
+<<if .Has "touch">>	hud.root.add_child(joystick)
+<<end>>	hud.capture_if_requested()
+
+
+func _physics_process(delta: float) -> void:
+	var direction := Movement.input_direction()
+<<if .Has "touch">>	direction += joystick.direction
+<<end>>	advance(direction, delta)
+
+
+func advance(direction: Vector2, delta: float, effects: bool = true) -> void:
+	var before := model.collected.size()
+	model.step(direction, delta)
+	var count := model.collected.size()
+	if count != before:
+		hud.update_progress(count)
+		if effects:
+			_on_collect(count)
+	queue_redraw()
+
+
+func _on_collect(_count: int) -> void:
+<<if .Has "audio">>	GameAudio.play_beacon()
+<<end>><<if .Has "save">>	GameSave.record_progress(_count)
+<<end>><<if .Has "achievements">>	if _count == 3:
+		Achievements.unlock(&"all_beacons")
+<<end>>	pass
+
+
+func _project_point(world: Vector2) -> Vector2:
+	var size := get_viewport_rect().size
+	var unit := minf(size.x / 22.0, size.y / 15.0)
+<<if eq .Camera "isometric">>	world = Vector2(world.x - world.y * 0.6, (world.y + world.x * 0.33) * 0.75)
+<<else if eq .Camera "side">>	world.y *= 0.75
+<<else if eq .Camera "portrait-lane">>	world.x *= 0.82
+	world.y *= 2.32
+<<end>>	return size * Vector2(0.5, 0.53) + world * unit
+
+
+func _draw() -> void:
+	var size := get_viewport_rect().size
+	var color_top := Color("#102332")
+	var color_bottom := Color("#192f40")
+	for band in 32:
+		var t := float(band) / 31.0
+		draw_rect(Rect2(0, band * size.y / 32.0, size.x, size.y / 32.0 + 1), color_top.lerp(color_bottom, t))
+	for index in stars.size():
+		var star := stars[index] * size
+		draw_circle(star, 1.3 if index % 7 == 0 else 0.65, Color("#5d8e94") if index % 3 == 0 else Color("#395c69"), true, -1, true)
+	var corners := PackedVector2Array()
+	for point in [Vector2(-9, -5), Vector2(9, -5), Vector2(9, 5), Vector2(-9, 5)]:
+		corners.append(_project_point(point))
+	draw_colored_polygon(corners, Color("#162d3c"))
+	corners.append(corners[0])
+	draw_polyline(corners, Color("#345565"), 1.3, true)
+	for x in range(-8, 9, 2):
+		draw_line(_project_point(Vector2(x, -5)), _project_point(Vector2(x, 5)), RIDGE, 1, true)
+	for y in range(-4, 5, 2):
+		draw_line(_project_point(Vector2(-9, y)), _project_point(Vector2(9, y)), RIDGE, 1, true)
+	var way := PackedVector2Array()
+	for point in Movement.BEACONS:
+		way.append(_project_point(point))
+	draw_dashed_line(way[0], way[1], Color("#466473"), 1.4, 8.0, true, true)
+	draw_dashed_line(way[1], way[2], Color("#466473"), 1.4, 8.0, true, true)
+	for index in way.size():
+		_draw_beacon(way[index], index in model.collected)
+	var player := _project_point(model.position)
+	draw_circle(player, 27, Color(MINT, 0.07), true, -1, true)
+	draw_circle(player, 17, Color(MINT, 0.4), false, 1.2, true)
+	draw_colored_polygon(PackedVector2Array([player + Vector2(0, -13), player + Vector2(8, 8), player + Vector2(0, 5), player + Vector2(-8, 8)]), MINT)
+
+
+func _draw_beacon(point: Vector2, active: bool) -> void:
+	var color := MINT if active else GOLD
+	draw_circle(point, 41, Color(color, 0.06), true, -1, true)
+	draw_circle(point, 29, Color(color, 0.12), true, -1, true)
+	draw_circle(point, 22, Color(color, 0.45), false, 1.2, true)
+	draw_circle(point, 33, Color(color, 0.22), false, 1.0, true)
+	draw_colored_polygon(PackedVector2Array([point + Vector2(0, -10), point + Vector2(7, 0), point + Vector2(0, 10), point + Vector2(-7, 0)]), color)

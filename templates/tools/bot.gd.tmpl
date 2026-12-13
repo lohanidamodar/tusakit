@@ -1,0 +1,38 @@
+extends SceneTree
+
+const Movement := preload("res://game/core/movement.gd")
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 14
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--seed="):
+			rng.seed = int(arg.trim_prefix("--seed="))
+	var scene: PackedScene = load("res://main.tscn")
+	if scene == null:
+		quit(1)
+		return
+	var game := scene.instantiate()
+	root.add_child(game)
+	var model: Movement = game.get("model")
+	var route := [0, 1, 2]
+	for index in range(route.size() - 1, 0, -1):
+		var next := rng.randi_range(0, index)
+		var saved: int = route[index]
+		route[index] = route[next]
+		route[next] = saved
+	var ticks := 0
+	for index in route:
+		for step in 360:
+			if index in model.collected:
+				break
+			var target: Vector2 = Movement.BEACONS[index]
+			game.call("advance", model.position.direction_to(target), 1.0 / 60.0, false)
+			ticks += 1
+	print("BEACONS=", model.collected.size(), " TICKS=", ticks, " SEED=", rng.seed)
+	quit(0 if model.collected.size() == Movement.BEACONS.size() else 1)
