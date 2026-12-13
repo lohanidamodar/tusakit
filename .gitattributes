@@ -1,4 +1,6 @@
 templates/** text=auto eol=lf
+packaging/** text=auto eol=lf
+.github/workflows/*.yml text eol=lf
 *.ttf binary
 *.png binary
 templates/assets/fonts/OFL.txt whitespace=-blank-at-eol

@@ -5,6 +5,7 @@
 - Added a main menu, a shared settings screen, and a pause menu with keyboard and gamepad focus.
 - Added opt-in first-person and third-person CharacterBody3D scenes.
 - Expanded the editable Godot theme and added menu and controller verification.
+- Added native CLI build workflows and packaging for GitHub Releases, npm, Homebrew, and Scoop.
 
 ## 0.1.0
 

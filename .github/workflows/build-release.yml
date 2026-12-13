@@ -1,0 +1,129 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.goos }} / ${{ matrix.goarch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {goos: windows, goarch: amd64, runner: windows-2025, extension: .exe}
+          - {goos: windows, goarch: arm64, runner: windows-11-arm, extension: .exe}
+          - {goos: darwin, goarch: amd64, runner: macos-15-intel, extension: ""}
+          - {goos: darwin, goarch: arm64, runner: macos-15, extension: ""}
+          - {goos: linux, goarch: amd64, runner: ubuntu-24.04, extension: ""}
+          - {goos: linux, goarch: arm64, runner: ubuntu-24.04-arm, extension: ""}
+    env:
+      CGO_ENABLED: "0"
+      GOOS: ${{ matrix.goos }}
+      GOARCH: ${{ matrix.goarch }}
+      BINARY: tusakit-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.extension }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Test and build
+        shell: bash
+        run: |
+          set -euo pipefail
+          go test ./...
+          go vet ./...
+          mkdir -p dist/binaries
+          go build -trimpath -ldflags="-s -w" -o "dist/binaries/$BINARY" .
+      - name: Smoke-test the native binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          "./dist/binaries/$BINARY" --version
+          "./dist/binaries/$BINARY" create beacon-smoke --yes --dry-run \
+            --no-git --dimension 2d --skills none --out "$RUNNER_TEMP"
+          test ! -e "$RUNNER_TEMP/beacon-smoke"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: dist/binaries/${{ env.BINARY }}
+          if-no-files-found: error
+
+  package:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          path: dist/binaries
+          merge-multiple: true
+      - name: Package archives, npm, and installer manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=""
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            tag="$GITHUB_REF_NAME"
+          fi
+          node packaging/package-release.mjs dist/binaries dist/release "$tag"
+          (cd dist/release && sha256sum --check SHA256SUMS)
+          ruby -c dist/release/tusakit.rb
+          unpacked=$(mktemp -d)
+          tar -xzf dist/release/tusakit-*-linux-amd64.tar.gz -C "$unpacked"
+          test "$("$unpacked/tusakit" --version)" = "$(go run . --version)"
+      - name: Smoke-test offline npm installation
+        shell: bash
+        run: |
+          set -euo pipefail
+          prefix="$RUNNER_TEMP/tusakit-npm"
+          npm install --global --prefix "$prefix" --offline --ignore-scripts --no-audit dist/release/tusakit-*.tgz
+          test "$("$prefix/bin/tusakit" --version)" = "$(go run . --version)"
+          "$prefix/bin/tusakit" create npm-smoke --yes --no-git --dimension 2d --skills none --out "$RUNNER_TEMP"
+          test -f "$RUNNER_TEMP/npm-smoke/project.godot"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tusakit-release
+          path: dist/release/
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tusakit-release
+          path: dist/release
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" dist/release/* \
+            --verify-tag --generate-notes --title "TusaKit ${GITHUB_REF_NAME#v}"

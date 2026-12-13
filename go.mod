@@ -1,4 +1,4 @@
-module tusakit
+module github.com/lohanidamodar/tusakit
 
 go 1.24
 

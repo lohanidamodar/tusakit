@@ -1,0 +1,26 @@
+{
+  "name": "tusakit",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Generate Godot game projects from the terminal",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lohanidamodar/tusakit.git"
+  },
+  "homepage": "https://github.com/lohanidamodar/tusakit",
+  "bin": {
+    "tusakit": "bin/tusakit.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "bin/",
+    "native/",
+    "licenses/"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

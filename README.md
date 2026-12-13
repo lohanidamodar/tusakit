@@ -5,6 +5,19 @@ embeds the templates and licensed assets in one native executable. Generating a
 project requires Git if git initialization is enabled. Running it requires the
 Godot release written to `godot.version`.
 
+## Install
+
+| Channel | Install |
+| --- | --- |
+| Native download | Download the archive for your OS and architecture from [GitHub Releases](https://github.com/lohanidamodar/tusakit/releases) once the first release is available. Extract it and run `tusakit` or `tusakit.exe`. |
+| Go | `go install github.com/lohanidamodar/tusakit@latest` after the first tag. Use `@main` to build from the current branch. |
+| npm | `npm install -g tusakit` or `npx tusakit --help` once the npm package is published. The package contains the native binaries. |
+| Scoop | Once release assets are live, run `scoop install https://github.com/lohanidamodar/tusakit/releases/latest/download/tusakit.scoop.json`. |
+
+Native archives cover x64 and ARM64 on Windows, macOS, and Linux. Releases
+also include SHA-256 checksums and a Homebrew formula ready for a tap.
+See [distribution and release instructions](docs/DISTRIBUTION.md).
+
 ## Build and try
 
 Build with Go 1.24 or newer. On Windows:
