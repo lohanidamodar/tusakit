@@ -2,27 +2,30 @@ extends Node
 
 signal changed(paused: bool)
 
+var gameplay_active := false
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause_game") and not event.is_echo():
-		get_viewport().set_input_as_handled()
-		if get_tree().paused:
-			resume()
-		else:
-			suspend()
+func enter_game() -> void:
+	gameplay_active = true
+
+
+func leave_game() -> void:
+	gameplay_active = false
+	resume()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_inside_tree() and DisplayServer.get_name() != "headless":
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and gameplay_active and DisplayServer.get_name() != "headless":
 		suspend()
 
 
 func suspend() -> void:
-	_set_paused(true)
+	if gameplay_active:
+		_set_paused(true)
 
 
 func resume() -> void:
@@ -30,6 +33,6 @@ func resume() -> void:
 
 
 func _set_paused(paused: bool) -> void:
-	if get_tree().paused != paused:
+	if is_inside_tree() and get_tree().paused != paused:
 		get_tree().paused = paused
 		changed.emit(paused)

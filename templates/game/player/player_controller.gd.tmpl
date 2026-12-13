@@ -1,0 +1,81 @@
+extends CharacterBody3D
+## Reusable <<.Controller>> controller. Instance the scene above a collision floor.
+
+const Movement := preload("res://game/core/movement.gd")
+
+@export var speed := 5.8
+@export var acceleration := 23.0
+@export var jump_speed := 4.5
+@export var mouse_sensitivity := 0.0028
+@export var stick_look_speed := 2.6
+
+var touch_direction := Vector2.ZERO
+var _look_finger := -1
+var _owns_pointer := false
+var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+@onready var pivot: Node3D = $Pitch
+
+
+func _ready() -> void:
+<<if eq .Controller "third-person">>	$Pitch/SpringArm3D.add_excluded_object(get_rid())
+<<end>>	_capture_pointer()
+
+
+func _physics_process(delta: float) -> void:
+<<if .Has "gamepad">>	_look(Input.get_vector("look_left", "look_right", "look_up", "look_down") * stick_look_speed * delta)
+<<end>>	var input := (Movement.input_direction() + touch_direction).limit_length()
+	var direction := global_transform.basis * Vector3(input.x, 0.0, input.y)
+	velocity.x = move_toward(velocity.x, direction.x * speed, acceleration * delta)
+	velocity.z = move_toward(velocity.z, direction.z * speed, acceleration * delta)
+	if not is_on_floor():
+		velocity.y -= _gravity * delta
+	elif Input.is_action_just_pressed("primary"):
+		velocity.y = jump_speed
+	move_and_slide()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_capture_pointer()
+	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_look(event.screen_relative * mouse_sensitivity)
+<<if .Has "touch">>	elif event is InputEventScreenTouch:
+		if event.pressed and _look_finger < 0 and event.position.x > get_viewport().get_visible_rect().size.x * 0.52:
+			_look_finger = event.index
+		elif not event.pressed and event.index == _look_finger:
+			_look_finger = -1
+	elif event is InputEventScreenDrag and event.index == _look_finger:
+		_look(event.screen_relative * mouse_sensitivity)
+<<end>>
+
+func _look(change: Vector2) -> void:
+<<if .Has "settings">>	change *= GameSettings.look_sensitivity
+<<end>>	rotate_y(-change.x)
+	pivot.rotation.x = clampf(pivot.rotation.x - change.y, deg_to_rad(-75.0), deg_to_rad(58.0))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_PAUSED:
+		_look_finger = -1
+		touch_direction = Vector2.ZERO
+		_release_pointer()
+	elif (what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_UNPAUSED) and is_node_ready():
+		_capture_pointer()
+
+
+func _exit_tree() -> void:
+	_release_pointer()
+
+
+func _capture_pointer() -> void:
+	if DisplayServer.get_name() == "headless" or OS.has_feature("mobile") or not is_inside_tree():
+		return
+	if not get_tree().paused and get_window().has_focus():
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		_owns_pointer = true
+
+
+func _release_pointer() -> void:
+	if _owns_pointer:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_owns_pointer = false

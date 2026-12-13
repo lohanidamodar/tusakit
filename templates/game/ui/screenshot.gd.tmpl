@@ -1,0 +1,36 @@
+extends RefCounted
+
+
+static func requested(prefix: String) -> bool:
+	return not _output(prefix).is_empty()
+
+
+static func capture(viewport: Viewport, prefix: String) -> void:
+	var output := _output(prefix)
+	if output.is_empty():
+		return
+	var tree := viewport.get_tree()
+	if DisplayServer.get_name() == "headless":
+		push_error("A windowed renderer is required for screenshots.")
+		tree.quit(1)
+		return
+	if not output.is_absolute_path():
+		output = ProjectSettings.globalize_path("res://" + output)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var image := viewport.get_texture().get_image()
+	var result := DirAccess.make_dir_recursive_absolute(output.get_base_dir())
+	if result == OK:
+		result = image.save_png(output)
+	if result != OK:
+		push_error("Screenshot failed: %s" % error_string(result))
+	else:
+		print("Screenshot: ", output)
+	tree.quit(0 if result == OK else 1)
+
+
+static func _output(prefix: String) -> String:
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with(prefix):
+			return argument.trim_prefix(prefix)
+	return ""

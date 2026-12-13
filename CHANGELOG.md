@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Added a main menu, a shared settings screen, and a pause menu with keyboard and gamepad focus.
+- Added opt-in first-person and third-person CharacterBody3D scenes.
+- Expanded the editable Godot theme and added menu and controller verification.
+
 ## 0.1.0
 
 - Added the TusaKit CLI with interactive and YAML project generation, a dry-run plan, and embedded Godot templates.

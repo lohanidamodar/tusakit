@@ -28,6 +28,14 @@ No single input map, AA setting, theme, export list, or set of autoloads is shar
 
 ## Godot code and verification
 
+Goru Race and Momo Chowk make the title and pause screens clear entry points
+to settings, and Astra Barsha tests keyboard/controller focus and live volume
+changes. The starter uses one settings screen from both places, restores focus
+to the opening button, and pauses gameplay on focus loss. Player controllers
+are optional. The first-person scene follows Momo Chowk's captured mouse-look
+and pause/refocus behavior. The third-person scene uses an elevated chase
+camera and separate movement/look inputs, with a spring arm for collision.
+
 Use typed GDScript, explicit `preload("res://…")` references, and small rules classes that can run away from a scene. Momo Chowk and Proc Nepal document cold class-cache failures with inter-script `class_name` dependencies. Proc Nepal also records several useful review checks. Godot's text-scene `Transform3D` order and clockwise front faces matter when generating meshes or scenes. Guard deferred tool rebuilds, annotate values originating from Variants, keep serialized enum values stable, and pass script CLI flags after Godot's `--` separator.
 
 Use a small custom `SceneTree` runner for v1, following the references. Run a fresh import and the runner as separate processes, with timeouts, exit codes, and captured logs. Check for Godot error lines as well as exit status. Add deterministic bot runs with a fixed seed and named result fields. Use the same named inputs for bot and sample where practical. Save windowed screenshots to `verification/` and inspect them. Headless import and playtests check logic and resource loading, and a real renderer gives visual evidence. Use the shared local slot wrapper when running on the same workstation as the games. Keep that workstation-specific path out of generated projects.

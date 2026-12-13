@@ -9,8 +9,11 @@ var collected: Array[int] = []
 
 
 func step(direction: Vector2, delta: float) -> void:
-	position += direction.limit_length() * SPEED * maxf(delta, 0.0)
-	position = position.clamp(-LIMITS, LIMITS)
+	track(position + direction.limit_length() * SPEED * maxf(delta, 0.0))
+
+
+func track(at: Vector2) -> void:
+	position = at.clamp(-LIMITS, LIMITS)
 	for index in BEACONS.size():
 		if index not in collected and position.distance_to(BEACONS[index]) < 0.75:
 			collected.append(index)

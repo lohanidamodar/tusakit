@@ -1,0 +1,18 @@
+# Player controller
+
+The project includes a <<.Controller>> CharacterBody3D scene at
+`game/player/player_controller.tscn`. Instance it above collidable geometry
+in your own level. The sample arena does this when the sample is enabled.
+
+Use WASD or the arrow keys to move, mouse to look, and Space to jump.
+Click inside the game to recapture the pointer. The controller releases it on
+pause, focus loss, or scene exit.
+<<if .Has "gamepad">>The left stick moves, the right stick looks, and the bottom face button jumps.
+<<end>><<if .Has "touch">>The sample touch stick moves the player. Drag the right half of the screen to look.
+<<end>>
+<<if eq .Controller "third-person">>The camera uses a SpringArm3D with a collision probe. Replace the placeholder
+avatar and tune the arm length, pitch and collision mask for your level.
+<<else>>The camera sits on a head pivot. Tune its height, field of view and pitch limits
+for your level.
+<<end>>
+Adjust speed, acceleration, jump speed and look rates in the inspector.

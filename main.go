@@ -11,7 +11,9 @@ import (
 	"strings"
 )
 
-const usage = `TusaKit v0.1.0 — Godot project generator
+const version = "0.2.0"
+
+const usage = `TusaKit v` + version + ` — Godot project generator
 
 Usage:
   tusakit create [game] [options]
@@ -29,12 +31,13 @@ const createUsage = `Usage: tusakit create [game] [options]
   --out DIR             Existing parent directory (default current directory)
   --dimension VALUE     2d, 3d, 2.5d
   --camera VALUE        top-down, side, chase (third-person), isometric, portrait-lane
+  --controller VALUE    none, first-person, third-person (3D only)
   --targets LIST        desktop, windows, linux, macos, android, ios, web
   --orientation VALUE   landscape, portrait
   --renderer VALUE      auto, forward_plus, mobile, compatibility
   --godot-version TAG   Exact release, e.g. 4.8-stable, 4.7-stable, 4.8-rc3
   --features LIST       all, none, or comma-separated modules:
-                        pause, settings, save, audio, perf, touch, gamepad,
+                        menu, pause, settings, save, audio, perf, touch, gamepad,
                         locale, achievements, steam, vat, shilpa, theme, sample
   --skills LIST         all, none, or comma-separated skills:
                         game-feel, maximizing-game-feel, game-ui-ux, input-systems,
@@ -93,10 +96,10 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer, prompt
 	}
 	switch args[0] {
 	case "--version":
-		fmt.Fprintln(out, "0.1.0")
+		fmt.Fprintln(out, version)
 		return nil
 	case "create":
-		opts, err := parseArgs(args[1:], "spec out dimension camera targets orientation renderer godot-version features skills mcp-command", "yes dry-run no-git", true)
+		opts, err := parseArgs(args[1:], "spec out dimension camera controller targets orientation renderer godot-version features skills mcp-command", "yes dry-run no-git", true)
 		if err != nil {
 			return err
 		}

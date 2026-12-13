@@ -5,7 +5,7 @@ export templates for the same release. The desktop renderer is
 `<<.DesktopRenderer>>`. Targets: <<range $i, $t := .Targets>><<if $i>>, <<end>><<$t>><<end>>.
 
 <<if .Has "sample">>Move with WASD or the arrow keys to light the three beacons.
-<<if eq .Dimension "3d">>Press Space to hop. <<end>><<if .Has "gamepad">>The left gamepad stick also moves. <<end>><<if .Has "touch">>Tap and drag on the lower left for the touch stick. <<end>><<if .Has "pause">>Escape or Start pauses.<<end>>
+<<if eq .Dimension "3d">>Press Space to hop. <<end>><<if .Has "gamepad">>The left gamepad stick also moves. <<end>><<if .Has "touch">>Tap and drag on the lower left for the touch stick. <<end>><<if .Has "pause">>Escape<<if .Has "gamepad">> or Start<<end>> pauses.<<end>>
 
 <<else>>The starter scene contains a HUD and named movement actions. Add your own
 gameplay under `game/`.
@@ -24,7 +24,14 @@ godot --path . -- --screenshot=verification/sample.png
 
 <<if .Has "sample">>The screenshot command opens a real window, captures a rendered frame, then exits.
 
-<<end>>Install the matching export templates through Godot's Export Template Manager
+<<end>><<if .Has "menu">>The project opens at the main menu. Use **Play** to start the game or open
+`main.tscn` directly in the editor to iterate on gameplay.
+<<end>><<if .Has "settings">>Settings are stored in `user://settings.cfg`.
+<<end>><<if .Has "theme">>Edit the shared [UI theme](docs/THEME.md) in the Godot Theme editor.
+<<end>><<if .HasController>>See the [<<.Controller>> controller](docs/CONTROLLER.md) for controls and
+instructions for dropping the scene into another level.
+<<end>>
+Install the matching export templates through Godot's Export Template Manager
 or use TusaKit's side-by-side `install-editor` command and set each preset's
 custom templates. GitHub Actions runs import, headless tests, and the selected
 debug exports. iOS CI exports an Xcode project when the `IOS_TEAM_ID` repository

@@ -1,0 +1,69 @@
+extends RefCounted
+
+const INK := Color("#e9f6ef")
+const MUTED := Color("#adc4c5")
+const ACCENT := Color("#82f2c5")
+
+
+static func apply(root: Control) -> void:
+<<if .Has "theme">>	root.theme = preload("res://game/ui/starter_theme.tres")
+<<end>><<if .Has "locale">>	if root.theme == null:
+		root.theme = Theme.new()
+	root.theme.default_font = preload("res://assets/fonts/NotoSansDevanagari-Regular.ttf")
+<<end>>	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+static func panel(color: Color, radius: int, padding: int) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.set_corner_radius_all(radius)
+	box.set_content_margin_all(padding)
+	return box
+
+
+static func card(host: Control, width: float) -> VBoxContainer:
+	var center := CenterContainer.new()
+	host.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var shell := PanelContainer.new()
+	shell.custom_minimum_size.x = width
+<<if .Has "theme">>	shell.theme_type_variation = &"MenuCard"
+<<else>>	shell.add_theme_stylebox_override("panel", panel(Color("#162c38"), 22, 32))
+<<end>>	center.add_child(shell)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 13)
+	shell.add_child(stack)
+	return stack
+
+
+static func label(text: String, font_size: int, color: Color = INK) -> Label:
+	var item := Label.new()
+	item.text = text
+	item.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	item.add_theme_font_size_override("font_size", font_size)
+	item.add_theme_color_override("font_color", color)
+	return item
+
+
+static func button(stack: VBoxContainer, text: String, action: Callable, primary: bool = false) -> Button:
+	var item := Button.new()
+	item.text = text
+	item.custom_minimum_size.y = 52
+<<if .Has "theme">>	if primary:
+		item.theme_type_variation = &"PrimaryButton"
+<<else>>	if primary:
+		item.add_theme_color_override("font_color", ACCENT)
+<<end>>	item.pressed.connect(action)
+	stack.add_child(item)
+	return item
+
+
+static func link_focus(items: Array[Control]) -> void:
+	for index in items.size():
+		var item := items[index]
+		var previous := items[posmod(index - 1, items.size())]
+		var next := items[(index + 1) % items.size()]
+		item.focus_neighbor_top = item.get_path_to(previous)
+		item.focus_previous = item.focus_neighbor_top
+		item.focus_neighbor_bottom = item.get_path_to(next)
+		item.focus_next = item.focus_neighbor_bottom

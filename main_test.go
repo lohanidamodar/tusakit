@@ -70,3 +70,39 @@ func TestRejectsUnsafeZipEntry(t *testing.T) {
 		t.Fatalf("archive escaped directory: %v", err)
 	}
 }
+
+func TestControllerSelection(t *testing.T) {
+	for _, test := range []struct {
+		controller, dimension, camera string
+	}{
+		{"first-person", "3d", "first-person"},
+		{"third-person", "3d", "chase"},
+		{"first-person", "2d", ""},
+		{"third-person", "2.5d", ""},
+	} {
+		t.Run(test.dimension+"/"+test.controller, func(t *testing.T) {
+			var output bytes.Buffer
+			args := []string{"create", "trail", "--yes", "--dry-run", "--skills", "none",
+				"--dimension", test.dimension, "--controller", test.controller}
+			err := run(context.Background(), args, strings.NewReader(""), &output, false)
+			if test.camera == "" {
+				if err == nil {
+					t.Fatal("expected a non-3D controller selection to fail")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, expected := range []string{
+				"(3d, " + test.camera + ", landscape)",
+				"game/player/player_controller.tscn", "game/ui/main_menu.tscn",
+				"game/ui/pause_menu.gd", "game/ui/settings_menu.gd", "game/ui/starter_theme.tres",
+			} {
+				if !strings.Contains(output.String(), expected) {
+					t.Errorf("dry run missed %q", expected)
+				}
+			}
+		})
+	}
+}

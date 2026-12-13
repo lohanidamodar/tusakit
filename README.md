@@ -16,8 +16,17 @@ go build -o tusakit.exe .
 ```
 
 On macOS or Linux, use `go build -o tusakit .` and `./tusakit`. Open the generated
-`lantern/project.godot` in the pinned editor. Move with WASD or the arrow keys to
-light three beacons. Use `tusakit create lantern` in a terminal for prompts.
+`lantern/project.godot` in the pinned editor and run the project. Choose **Play**
+to start, or **Settings** to adjust audio and display. Escape or the gamepad
+Start button opens the pause menu. Use `tusakit create lantern` in a terminal for
+prompts.
+
+For a 3D project with a reusable player and camera scene:
+
+```sh
+tusakit create village-walk --yes --controller first-person
+tusakit create ridge-trail --yes --controller third-person
+```
 
 ## Options
 
@@ -25,11 +34,12 @@ light three beacons. Use `tusakit create lantern` in a terminal for prompts.
 | --- | --- |
 | `--dimension` | `2d`, `3d` (default), `2.5d`. The 2.5D sample renders in 3D and simulates on the ground plane. |
 | `--camera` | `top-down` (2D default), `side`, `chase` (3D/2.5D default), `isometric`, or `portrait-lane`. |
+| `--controller` | `none` (default), `first-person`, or `third-person`. The optional controllers require `3d` and select their matching camera. |
 | `--targets` | Comma-separated `desktop` (Windows, Linux and macOS), `windows`, `linux`, `macos`, `android`, `ios`, `web`. Defaults to `desktop`. |
 | `--orientation` | `landscape` by default. `portrait-lane` requires and defaults to `portrait`. |
 | `--renderer` | `auto`, `forward_plus`, `mobile`, `compatibility`. Auto uses Forward+ for desktop 3D, Mobile for phones, and Compatibility for 2D or Web-enabled projects. |
 | `--godot-version` | Exact Godot 4 release tag. Defaults to `4.8-stable`. Examples include `4.7-stable` and `4.8-rc3`. |
-| `--features` | `all`, `none`, or a comma-separated list. Defaults to pause, settings, save, audio, gamepad, theme and sample, plus touch for Android or iOS. |
+| `--features` | `all`, `none`, or a comma-separated list. Defaults to menu, pause, settings, save, audio, gamepad, theme and sample, plus touch for Android or iOS. |
 | `--skills` | `all` (default), `none`, or a list of `game-feel`, `maximizing-game-feel`, `game-ui-ux`, `input-systems`, `godot-ui-designer`. Both agent directories receive the selected skills and licences. |
 | `--mcp-command` | Executable for an optional Godot MCP configuration. Set `mcp_args` in YAML to include arguments. |
 | `--out` | Existing parent directory, default current directory. The project slug names a new child directory. |
@@ -39,11 +49,16 @@ light three beacons. Use `tusakit create lantern` in a terminal for prompts.
 | `--no-git` | Skip git initialization. |
 | `--help` | Show usage. |
 
-Feature names are `pause`, `settings`, `save`, `audio`, `perf`, `touch`,
+Feature names are `menu`, `pause`, `settings`, `save`, `audio`, `perf`, `touch`,
 `gamepad`, `locale`, `achievements`, `steam`, `vat`, `shilpa`, `theme`, and
 `sample`. The Steam and achievement modules provide integration stubs. The
 3D starter previews a generic VAT renderer. For Shilpa's own atlas format,
 retain the shader and metadata supplied with the kit.
+
+The main menu and pause menu share a single settings screen and restore focus
+when it closes. The theme includes editable menu cards, primary buttons, and
+focus states. Open `game/ui/starter_theme.tres` in Godot's Theme editor and see
+the generated `docs/THEME.md` for styling entry points.
 
 ## YAML spec
 
@@ -56,13 +71,15 @@ camera: portrait-lane
 targets: [windows, android]
 renderer: auto
 godot_version: 4.8-stable
-features: [sample, theme, touch, locale, pause, settings, shilpa]
+features: [sample, theme, menu, touch, locale, pause, settings, shilpa]
 skills: [game-feel, godot-ui-designer]
 git: true
 ```
 
 Use `features: []` and `skills: []` for an empty selection. The optional
 `mcp_command` string and `mcp_args` list configure tools you have installed.
+For a `3d` spec you can also set `controller: first-person` or
+`controller: third-person` and leave `camera` unset.
 
 ## Editor and templates
 

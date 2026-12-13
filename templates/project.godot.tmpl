@@ -6,7 +6,7 @@ config_version=5
 config/name=<<title .Name | quote>>
 config/features=PackedStringArray("<<.Minor>>", "<<.RendererLabel>>")
 config/icon="res://assets/branding/icon.png"
-run/main_scene="res://main.tscn"
+run/main_scene="<<if .Has "menu">>res://game/ui/main_menu.tscn<<else>>res://main.tscn<<end>>"
 
 [display]
 
@@ -78,3 +78,29 @@ pause_game={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":4194305)<<if .Has "gamepad">>, Object(InputEventJoypadButton,"button_index":6)<<end>>]
 }
+<<if .Has "gamepad">>ui_accept={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194309), Object(InputEventKey,"keycode":4194310), Object(InputEventKey,"keycode":32), Object(InputEventJoypadButton,"button_index":0)]
+}
+ui_cancel={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":4194305), Object(InputEventJoypadButton,"button_index":1)]
+}
+<<end>>
+<<if and .HasController (.Has "gamepad")>>look_left={
+"deadzone": 0.2,
+"events": [Object(InputEventJoypadMotion,"axis":2,"axis_value":-1.0)]
+}
+look_right={
+"deadzone": 0.2,
+"events": [Object(InputEventJoypadMotion,"axis":2,"axis_value":1.0)]
+}
+look_up={
+"deadzone": 0.2,
+"events": [Object(InputEventJoypadMotion,"axis":3,"axis_value":-1.0)]
+}
+look_down={
+"deadzone": 0.2,
+"events": [Object(InputEventJoypadMotion,"axis":3,"axis_value":1.0)]
+}
+<<end>>

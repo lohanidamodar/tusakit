@@ -26,32 +26,119 @@ func _run() -> void:
 	_check_key(&"move_right", KEY_RIGHT)
 	_check_key(&"move_up", KEY_UP)
 	_check_key(&"move_down", KEY_DOWN)
-	var main: PackedScene = load("res://main.tscn")
+<<if .Has "gamepad">>	var face := InputEventJoypadButton.new()
+	face.pressed = true
+	face.button_index = JOY_BUTTON_A
+	_check(face.is_action_pressed("ui_accept"), "gamepad A confirms menu choices")
+	face.button_index = JOY_BUTTON_B
+	_check(face.is_action_pressed("ui_cancel"), "gamepad B backs out of menus")
+<<end>>
+<<if .Has "menu">>	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	await scene_changed
+	var title := current_scene
+	var play: Button = title.get("play_button")
+	_check(play != null and play.has_focus(), "main menu opens with Play focused")
+<<if .Has "settings">>	var settings: Control = title.get("settings_menu")
+	var settings_button: Button = title.get("settings_button")
+	_check(play.get_node(play.focus_neighbor_bottom) == settings_button, "main menu focus order")
+	settings_button.pressed.emit()
+	_check(settings.visible and not title.get("menu").visible, "main menu opens Settings")
+	var back: Button = settings.get("back_button")
+	back.pressed.emit()
+	_check(not settings.visible and settings_button.has_focus(), "settings restores main menu focus")
+<<end>>	play.pressed.emit()
+	await scene_changed
+	var game := current_scene
+<<else>>	var main: PackedScene = load("res://main.tscn")
 	var game := main.instantiate()
 	root.add_child(game)
-	await process_frame
-	_check(game.is_inside_tree(), "main scene instantiated")
+<<end>>	await process_frame
+	_check(game.is_inside_tree(), "game scene instantiated")
 <<if .Is2D>>	_check(game is Node2D, "2D root")
 <<else>>	_check(game is Node3D, "3D root")
 <<end>><<if .Has "sample">>	_check(game.get("model") != null, "sample model")
-<<end>><<if .Has "pause">>	var pause := root.get_node("GamePause")
-	pause.call("suspend")
-	_check(paused, "pause service")
-	pause.call("resume")
-	_check(not paused, "resume service")
+<<if .HasController>>	await _test_controller(game)
+<<end>><<end>><<if .Has "pause">>	var hud: Node = game.get("hud")
+	var overlay: Control = hud.get("pause_menu")
+	_pause_input(hud)
+	_check(paused and overlay.visible, "pause action stops the game and opens the pause menu")
+	var resume: Button = overlay.get("resume_button")
+	_check(resume.has_focus(), "pause opens with Resume focused")
+<<if .Has "settings">>	var pause_settings: Control = overlay.get("settings_menu")
+	var pause_settings_button: Button = overlay.get("settings_button")
+	pause_settings_button.pressed.emit()
+	_check(paused and pause_settings.visible, "pause opens Settings while the game stays paused")
+	_pause_input(hud)
+	_check(paused and not pause_settings.visible and pause_settings_button.has_focus(), "back restores pause menu focus")
+<<end>>	resume.pressed.emit()
+	_check(not paused and not overlay.visible, "Resume closes pause and resumes the game")
+<<if .Has "menu">>	_pause_input(hud)
+	overlay.emit_signal("title_requested")
+	await scene_changed
+	_check(not paused and current_scene.get("play_button") != null, "pause returns to the main menu")
+<<end>><<else if and (.Has "settings") (not (.Has "menu"))>>	var hud: Node = game.get("hud")
+	var launcher: Button = hud.get("settings_button")
+	launcher.pressed.emit()
+	var standalone: Control = hud.get("settings_menu")
+	_check(standalone.visible and paused, "standalone Settings has a gameplay entry point")
+	(standalone.get("back_button") as Button).pressed.emit()
+	_check(not standalone.visible and not paused, "standalone Settings gives control back")
+<<end>><<if .Has "settings">>	_test_settings()
 <<end>><<if .Has "audio">>	_check(AudioServer.get_bus_index("SFX") >= 0, "audio layout")
 <<end>><<if .Has "locale">>	_check("ne" in TranslationServer.get_loaded_locales(), "Nepali translations")
 	var previous_locale := TranslationServer.get_locale()
 	TranslationServer.set_locale("ne")
 	_check(TranslationServer.translate(&"Resume") == &"खेल जारी राख्नुहोस्", "Nepali string lookup")
 	TranslationServer.set_locale(previous_locale)
-<<end>>	game.queue_free()
+<<end>>	if is_instance_valid(game):
+		game.queue_free()
 	await process_frame
 	print("TUSAKIT_TEST_FAILURES=", failures)
 	quit(0 if failures == 0 else 1)
 
 
-func _check(ok: bool, label: String) -> void:
+<<if .Has "pause">>func _pause_input(hud: Node) -> void:
+	var event := InputEventAction.new()
+	event.action = &"pause_game"
+	event.pressed = true
+	hud.call("_unhandled_input", event)
+
+
+<<end>><<if .Has "settings">>func _test_settings() -> void:
+	var settings: Node = root.get_node("GameSettings")
+	var original: String = settings.get("settings_path")
+	var scratch := "user://tusakit-settings-test-%d.cfg" % OS.get_process_id()
+	settings.set("settings_path", scratch)
+	var old_volume: float = settings.call("bus_volume", &"Master")
+	settings.call("set_bus_volume", &"Master", 0.45)
+	_check(is_equal_approx(AudioServer.get_bus_volume_db(0), linear_to_db(0.45)), "volume updates the Master bus")
+	var data := ConfigFile.new()
+	_check(data.load(scratch) == OK and is_equal_approx(float(data.get_value("volume", "Master", 0.0)), 0.45), "volume is persisted")
+	settings.call("set_bus_volume", &"Master", old_volume)
+	settings.set("settings_path", original)
+	DirAccess.remove_absolute(scratch)
+
+
+<<end>><<if and .HasController (.Has "sample")>>func _test_controller(game: Node) -> void:
+	var body: CharacterBody3D = game.get("player_controller")
+	_check(body != null, "selected controller is in the sample")
+	if body == null:
+		return
+	for frame in 24:
+		await physics_frame
+	_check(body.is_on_floor(), "controller lands on collision ground")
+	var camera := root.get_camera_3d()
+<<if eq .Controller "third-person">>	_check(camera != null and camera.get_parent() is SpringArm3D, "third-person camera uses a collision arm")
+<<else>>	_check(camera != null and camera.get_parent().name == &"Pitch", "first-person camera uses the head pivot")
+<<end>>	var start := body.position
+	Input.action_press("move_up")
+	for frame in 19:
+		await physics_frame
+	Input.action_release("move_up")
+	_check(body.position.distance_to(start) > 0.4, "WASD input moves the physical controller")
+
+
+<<end>>func _check(ok: bool, label: String) -> void:
 	if not ok:
 		failures += 1
 		push_error("Test failed: " + label)

@@ -1,0 +1,13 @@
+# UI theme
+
+Open `game/ui/starter_theme.tres` in Godot's Theme editor. The title, settings,
+pause and gameplay HUD use this resource. Use `MenuCard` for modal panels and
+`PrimaryButton` for the main action. Their type variations inherit from
+`PanelContainer` and `Button`.
+
+Edit the button states, focus ring, card surfaces, typography and sliders in
+the Theme editor. The button focus state must remain visible alongside hover
+and pressed states. `game/ui/ui.gd` contains the shared text palette, layout
+helpers and keyboard/controller focus links. `game/ui/main_menu.gd` draws the
+title background. When localisation is enabled, the UI uses the bundled
+Devanagari-capable font.

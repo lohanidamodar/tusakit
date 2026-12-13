@@ -89,7 +89,7 @@ func plan(cfg spec) ([]outputFile, error) {
 		return nil, err
 	}
 	for _, name := range []string{"project.godot", "main.tscn", "README.md", "AGENTS.md", "CLAUDE.md", ".gitignore", ".gitattributes", "docs/DESIGN.md",
-		"game/core/movement.gd", "game/hud.gd", "tests/run_tests.gd", "tools/check.sh",
+		"game/core/movement.gd", "game/hud.gd", "game/ui/ui.gd", "game/ui/screenshot.gd", "tests/run_tests.gd", "tools/check.sh",
 		"verification/.gdignore", ".github/workflows/godot.yml"} {
 		if err := render(name+".tmpl", name); err != nil {
 			return nil, err
@@ -109,8 +109,9 @@ func plan(cfg spec) ([]outputFile, error) {
 		feature string
 		paths   []string
 	}{
-		{"pause", []string{"game/services/pause.gd"}},
-		{"settings", []string{"game/services/settings.gd"}},
+		{"menu", []string{"game/ui/main_menu.tscn", "game/ui/main_menu.gd"}},
+		{"pause", []string{"game/services/pause.gd", "game/ui/pause_menu.gd"}},
+		{"settings", []string{"game/services/settings.gd", "game/ui/settings_menu.gd"}},
 		{"save", []string{"game/services/save.gd"}},
 		{"audio", []string{"default_bus_layout.tres", "game/services/audio_feedback.gd"}},
 		{"perf", []string{"game/ui/perf_hud.gd"}},
@@ -120,7 +121,7 @@ func plan(cfg spec) ([]outputFile, error) {
 		{"steam", []string{"game/services/steam.gd", "docs/STEAM.md"}},
 		{"vat", []string{"game/crowds/vat_crowd.gd", "game/crowds/vat_crowd.gdshader", "docs/VAT.md"}},
 		{"shilpa", []string{"assets/shilpa/README.md", "assets/shilpa/vat_texture.import.example", "tools/shilpa_glb_import.gd"}},
-		{"theme", []string{"game/ui/starter_theme.tres"}},
+		{"theme", []string{"game/ui/starter_theme.tres", "docs/THEME.md"}},
 		{"sample", []string{"tools/bot.gd"}},
 	} {
 		if cfg.Has(component.feature) {
@@ -128,6 +129,13 @@ func plan(cfg spec) ([]outputFile, error) {
 				if err := render(name+".tmpl", name); err != nil {
 					return nil, err
 				}
+			}
+		}
+	}
+	if cfg.HasController() {
+		for _, name := range []string{"game/player/player_controller.gd", "game/player/player_controller.tscn", "docs/CONTROLLER.md"} {
+			if err := render(name+".tmpl", name); err != nil {
+				return nil, err
 			}
 		}
 	}
@@ -166,6 +174,9 @@ func plan(cfg spec) ([]outputFile, error) {
 func printPlan(w io.Writer, base string, cfg spec, files []outputFile) {
 	fmt.Fprintf(w, "Project: %s (%s, %s, %s)\n", join(base, cfg.Name), cfg.Dimension, cfg.Camera, cfg.Orientation)
 	fmt.Fprintf(w, "Godot: %s | targets: %s\n", cfg.Version, strings.Join(cfg.Targets, ", "))
+	if cfg.HasController() {
+		fmt.Fprintf(w, "Player controller: %s\n", cfg.Controller)
+	}
 	fmt.Fprintf(w, "Renderers: desktop=%s mobile=%s web=%s\n", cfg.DesktopRenderer(), cfg.PhoneRenderer(), cfg.WebRenderer())
 	fmt.Fprintf(w, "Features: %s\nSkills: %s\n", strings.Join(cfg.Features, ", "), strings.Join(cfg.Skills, ", "))
 	for _, file := range files {

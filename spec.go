@@ -18,7 +18,8 @@ var (
 	cameras      = []string{"top-down", "side", "chase", "isometric", "portrait-lane"}
 	targetNames  = []string{"windows", "linux", "macos", "android", "ios", "web"}
 	renderers    = []string{"auto", "forward_plus", "mobile", "compatibility"}
-	features     = []string{"pause", "settings", "save", "audio", "perf", "touch", "gamepad", "locale", "achievements", "steam", "vat", "shilpa", "theme", "sample"}
+	features     = []string{"menu", "pause", "settings", "save", "audio", "perf", "touch", "gamepad", "locale", "achievements", "steam", "vat", "shilpa", "theme", "sample"}
+	controllers  = []string{"none", "first-person", "third-person"}
 	skillNames   = []string{"game-feel", "maximizing-game-feel", "game-ui-ux", "input-systems", "godot-ui-designer"}
 	gameName     = regexp.MustCompile(`^[a-z][a-z0-9-]{0,62}$`)
 	releaseTag   = regexp.MustCompile(`^4\.[0-9]+(?:\.[0-9]+)?-(?:stable|rc[1-9][0-9]*)$`)
@@ -30,6 +31,7 @@ type spec struct {
 	Name        string   `yaml:"name"`
 	Dimension   string   `yaml:"dimension"`
 	Camera      string   `yaml:"camera"`
+	Controller  string   `yaml:"controller"`
 	Targets     []string `yaml:"targets"`
 	Orientation string   `yaml:"orientation"`
 	Renderer    string   `yaml:"renderer"`
@@ -44,6 +46,7 @@ type spec struct {
 func contains(values []string, value string) bool { return slices.Contains(values, value) }
 func (s spec) Has(feature string) bool            { return contains(s.Features, feature) }
 func (s spec) Is2D() bool                         { return s.Dimension == "2d" }
+func (s spec) HasController() bool                { return s.Controller != "" && s.Controller != "none" }
 func (s spec) Portrait() bool                     { return s.Orientation == "portrait" }
 func (s spec) Minor() string                      { return minorVersion.FindString(s.Version) }
 func (s spec) NativeMobile() bool {
@@ -137,7 +140,7 @@ func readSpec(path string) (spec, error) {
 }
 
 func defaultFeatures(cfg spec) []string {
-	all := []string{"pause", "settings", "save", "audio", "gamepad", "theme", "sample"}
+	all := []string{"menu", "pause", "settings", "save", "audio", "gamepad", "theme", "sample"}
 	if hasMobileTarget(cfg.Targets) {
 		all = append(all, "touch")
 	}
@@ -162,7 +165,8 @@ func resolve(opts cliArgs, in *bufio.Reader, out io.Writer) (spec, error) {
 	}
 	for key, field := range map[string]*string{
 		"dimension": &cfg.Dimension, "camera": &cfg.Camera, "orientation": &cfg.Orientation,
-		"renderer": &cfg.Renderer, "godot-version": &cfg.Version, "mcp-command": &cfg.MCPCommand,
+		"controller": &cfg.Controller,
+		"renderer":   &cfg.Renderer, "godot-version": &cfg.Version, "mcp-command": &cfg.MCPCommand,
 	} {
 		if value, ok := opts.values[key]; ok {
 			*field = value
@@ -181,13 +185,27 @@ func resolve(opts cliArgs, in *bufio.Reader, out io.Writer) (spec, error) {
 	p := promptReader{in: in, out: out, enabled: !opts.flags["yes"]}
 	p.fill("Game slug", &cfg.Name, "", nil)
 	p.fill("Dimension", &cfg.Dimension, "3d", dimensions)
+	if cfg.Dimension == "3d" {
+		p.fill("3D player controller", &cfg.Controller, "none", controllers)
+	}
 	camera := "chase"
 	cameraChoices := cameras
 	if cfg.Is2D() {
 		camera = "top-down"
 		cameraChoices = []string{"top-down", "side", "isometric", "portrait-lane"}
 	}
-	p.fill("Camera", &cfg.Camera, camera, cameraChoices)
+	switch cfg.Controller {
+	case "first-person":
+		if cfg.Camera == "" {
+			cfg.Camera = "first-person"
+		}
+	case "third-person":
+		if cfg.Camera == "" {
+			cfg.Camera = "chase"
+		}
+	default:
+		p.fill("Camera", &cfg.Camera, camera, cameraChoices)
+	}
 	p.fillList("Targets", &cfg.Targets, []string{"desktop"}, append([]string{"desktop"}, targetNames...))
 	orientation := "landscape"
 	if cfg.Camera == "portrait-lane" {
@@ -250,7 +268,16 @@ func normalize(cfg spec) (spec, error) {
 	if !gameName.MatchString(cfg.Name) || deviceName.MatchString(cfg.Name) || strings.HasSuffix(cfg.Name, "-") {
 		return cfg, errors.New("game name must be a portable lowercase slug, e.g. lantern-race")
 	}
-	if !contains(dimensions, cfg.Dimension) || !contains(cameras, cfg.Camera) {
+	if cfg.Controller == "" {
+		cfg.Controller = "none"
+	}
+	if !contains(controllers, cfg.Controller) || cfg.HasController() && cfg.Dimension != "3d" {
+		return cfg, errors.New("choose none, first-person, or third-person; player controllers require dimension 3d")
+	}
+	if cfg.Controller == "first-person" && cfg.Camera != "first-person" || cfg.Controller == "third-person" && cfg.Camera != "chase" {
+		return cfg, errors.New("first-person requires the first-person camera; third-person requires the chase camera")
+	}
+	if !contains(dimensions, cfg.Dimension) || !contains(cameras, cfg.Camera) && cfg.Controller != "first-person" {
 		return cfg, fmt.Errorf("invalid dimension/camera %q/%q", cfg.Dimension, cfg.Camera)
 	}
 	if cfg.Is2D() && cfg.Camera == "chase" {

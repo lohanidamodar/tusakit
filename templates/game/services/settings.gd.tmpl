@@ -2,42 +2,101 @@ extends Node
 
 const SETTINGS_FILE := "user://settings.cfg"
 
+var settings_path := SETTINGS_FILE
 var muted := false
 var locale := "en"
+var fullscreen := false
+<<if .HasController>>var look_sensitivity := 1.0
+<<end>>
+var volumes := {&"Master": 1.0, &"SFX": 1.0}
 
 
 func _ready() -> void:
 <<if .Has "locale">>	locale = TranslationServer.get_locale()
 <<end>>	var data := ConfigFile.new()
-	if data.load(SETTINGS_FILE) == OK:
+	if data.load(settings_path) == OK:
 		muted = bool(data.get_value("settings", "muted", false))
 		locale = str(data.get_value("settings", "locale", locale))
-	_apply()
+		fullscreen = bool(data.get_value("settings", "fullscreen", false))
+<<if .HasController>>		look_sensitivity = clampf(float(data.get_value("settings", "look_sensitivity", 1.0)), 0.25, 2.0)
+<<end>>
+		for bus: StringName in volumes:
+			volumes[bus] = clampf(float(data.get_value("volume", bus, 1.0)), 0.0, 1.0)
+	_apply_audio()
+	_apply_display()
+	_apply_locale()
 
 
 func set_muted(value: bool) -> void:
 	muted = value
-	_apply()
+	_apply_audio()
 	_store()
+
+
+func bus_volume(bus: StringName) -> float:
+	return float(volumes.get(bus, 1.0))
+
+
+func set_bus_volume(bus: StringName, value: float) -> void:
+	if bus in volumes:
+		volumes[bus] = clampf(value, 0.0, 1.0)
+		_apply_audio()
+		_store()
 
 
 func set_locale(value: String) -> void:
 	if value not in ["en", "ne"]:
 		return
 	locale = value
-	_apply()
+	_apply_locale()
+	_store()
+
+<<if .HasController>>
+
+func set_look_sensitivity(value: float) -> void:
+	look_sensitivity = clampf(value, 0.25, 2.0)
+	_store()
+<<end>>
+
+func can_fullscreen() -> bool:
+	return DisplayServer.get_name() != "headless" and not OS.has_feature("mobile") and not OS.has_feature("web")
+
+
+func set_fullscreen(value: bool) -> void:
+	fullscreen = value
+	_apply_display()
 	_store()
 
 
-func _apply() -> void:
-	AudioServer.set_bus_mute(0, muted)
-<<if .Has "locale">>	TranslationServer.set_locale(locale)
-<<end>>
+func _apply_audio() -> void:
+	for bus: StringName in volumes:
+		var index := AudioServer.get_bus_index(bus)
+		if index >= 0:
+			var volume := bus_volume(bus)
+			AudioServer.set_bus_volume_db(index, linear_to_db(maxf(volume, 0.0001)))
+			AudioServer.set_bus_mute(index, volume == 0.0 or (bus == &"Master" and muted))
 
+
+func _apply_display() -> void:
+	if can_fullscreen():
+		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
+		if DisplayServer.window_get_mode() != mode:
+			DisplayServer.window_set_mode(mode)
+
+
+func _apply_locale() -> void:
+<<if .Has "locale">>	TranslationServer.set_locale(locale)
+<<else>>	pass
+<<end>>
 
 func _store() -> void:
 	var data := ConfigFile.new()
 	data.set_value("settings", "muted", muted)
 	data.set_value("settings", "locale", locale)
-	if data.save(SETTINGS_FILE) != OK:
+	data.set_value("settings", "fullscreen", fullscreen)
+<<if .HasController>>	data.set_value("settings", "look_sensitivity", look_sensitivity)
+<<end>>
+	for bus: StringName in volumes:
+		data.set_value("volume", bus, bus_volume(bus))
+	if data.save(settings_path) != OK:
 		push_warning("Could not save settings.")

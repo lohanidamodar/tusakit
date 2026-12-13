@@ -1,4 +1,29 @@
-# TusaKit v0.1.0 verification
+# TusaKit verification
+
+## v0.2.0
+
+The matrix passed all 11 generated configurations on Godot 4.8 stable and
+4.8 RC3. The menu cases exercise title-to-gameplay transitions, focus return
+from Settings, pause and resume, and persisted master volume. The controller
+cases exercise camera placement, collision grounding, and movement with
+the project's input actions. The arena-free case also verifies menus with
+a reusable controller scene and the sample disabled.
+
+In a windowed check, injected D-pad, A and B events navigated and opened
+Settings and returned focus. A keyboard Escape event released the
+first-person mouse capture on pause, and Resume restored it. The third-person
+configuration also produced a signed Android debug APK. Go tests and vet
+passed, and the CLI built for Windows x64, Linux x64 and macOS ARM64.
+
+### Windowed captures
+
+- [Main menu](main-menu.png)
+- [Settings menu](settings-menu.png)
+- [Pause menu](pause-menu.png)
+- [First-person controller](first-person.png)
+- [Third-person controller](third-person.png)
+
+## v0.1.0
 
 The matrix passed **8 of 8** fresh-project imports and test runs on Windows
 using side-by-side Godot 4.8 stable and 4.8 RC3. Every playable configuration
@@ -16,12 +41,12 @@ Forward+ and Mobile.
 | Web Planar | 4.8 stable | 2.5D side view, Compatibility, Web and Windows, windowed VAT capture |
 | Pinned Editor | 4.8 RC3 | 3D isometric, Windows, achievement and GodotSteam stubs |
 
-## Windowed samples
+### Windowed samples
 
 - [Beacon Map (2D)](beacon-map.png)
 - [Beacon Field (3D)](beacon-field.png)
 
-## Build and export checks
+### Build and export checks
 
 `go test -count=1 ./...` and `go vet ./...` passed. Native CLI binaries built for
 Windows x64, Linux x64 and macOS ARM64. The Windows binary also generated a

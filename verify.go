@@ -48,19 +48,22 @@ func identifyEditor(ctx context.Context, path string) (editor, error) {
 }
 
 type verifyCase struct {
-	name, dimension, camera, targets, renderer, features, skills string
-	screenshot, alt                                              bool
+	name, dimension, camera, controller, targets, renderer, features, skills string
+	screenshot, alt                                                          bool
 }
 
 var matrix = []verifyCase{
-	{"beacon-map", "2d", "top-down", "desktop", "auto", "sample,theme", "none", true, false},
-	{"beacon-field", "3d", "chase", "desktop", "auto", "sample,theme,audio,pause,gamepad,settings,save", "none", true, false},
-	{"phone-lanes", "3d", "portrait-lane", "android,ios", "mobile", "sample,touch,perf,audio", "game-feel", true, false},
-	{"planar-crowd", "2.5d", "isometric", "desktop,android", "auto", "all", "all", true, false},
-	{"web-side", "2d", "side", "web", "auto", "sample,locale,theme,settings", "none", false, false},
-	{"empty-project", "3d", "top-down", "linux", "compatibility", "none", "none", false, false},
-	{"web-planar", "2.5d", "side", "web,windows", "auto", "sample,vat,shilpa", "none", true, false},
-	{"pinned-editor", "3d", "isometric", "windows", "auto", "sample,achievements,steam", "none", false, true},
+	{"beacon-map", "2d", "top-down", "", "desktop", "auto", "sample,theme,menu,pause,settings", "none", true, false},
+	{"beacon-field", "3d", "chase", "", "desktop", "auto", "sample,theme,menu,audio,pause,gamepad,settings,save", "none", true, false},
+	{"phone-lanes", "3d", "portrait-lane", "", "android,ios", "mobile", "sample,menu,pause,settings,theme,touch,perf,audio", "game-feel", true, false},
+	{"planar-crowd", "2.5d", "isometric", "", "desktop,android", "auto", "all", "all", true, false},
+	{"web-side", "2d", "side", "", "web", "auto", "sample,locale,theme,settings", "none", false, false},
+	{"empty-project", "3d", "top-down", "", "linux", "compatibility", "none", "none", false, false},
+	{"web-planar", "2.5d", "side", "", "web,windows", "auto", "sample,vat,shilpa", "none", true, false},
+	{"pinned-editor", "3d", "isometric", "", "windows", "auto", "sample,achievements,steam", "none", false, true},
+	{"first-look", "3d", "first-person", "first-person", "windows", "auto", "sample,menu,pause,settings,theme,gamepad", "none", true, false},
+	{"chase-view", "3d", "chase", "third-person", "windows,android", "auto", "sample,menu,pause,settings,theme,gamepad,touch", "none", true, true},
+	{"menu-shell", "3d", "chase", "third-person", "linux", "compatibility", "menu,pause,settings", "none", false, false},
 }
 
 func verify(ctx context.Context, opts cliArgs, out io.Writer) error {
@@ -117,7 +120,7 @@ func runCase(ctx context.Context, test verifyCase, binary editor, parent string,
 		orientation = "portrait"
 	}
 	cfg, err := normalize(spec{
-		Name: test.name, Dimension: test.dimension, Camera: test.camera,
+		Name: test.name, Dimension: test.dimension, Camera: test.camera, Controller: test.controller,
 		Targets: csv(test.targets), Orientation: orientation, Renderer: test.renderer,
 		Version: binary.tag, Features: csv(test.features), Skills: csv(test.skills), Git: &noGit,
 	})
@@ -148,12 +151,20 @@ func runCase(ctx context.Context, test verifyCase, binary editor, parent string,
 		}
 	}
 	if screenshot && test.screenshot {
-		pngPath := filepath.ToSlash(join(game, "verification", "sample.png"))
-		if err := runGodot(ctx, binary, game, home, "window", "Screenshot:", "--", "--screenshot="+pngPath); err != nil {
-			return err
+		type capture struct{ name, option string }
+		shots := []capture{{"sample", "--screenshot="}}
+		if test.name == "beacon-field" {
+			shots = append(shots, capture{"main-menu", "--menu-screenshot="},
+				capture{"settings-menu", "--settings-screenshot="}, capture{"pause-menu", "--pause-screenshot="})
 		}
-		if err := checkScreenshot(pngPath); err != nil {
-			return err
+		for _, shot := range shots {
+			pngPath := filepath.ToSlash(join(game, "verification", shot.name+".png"))
+			if err := runGodot(ctx, binary, game, home, "window-"+shot.name, "Screenshot:", "--", shot.option+pngPath); err != nil {
+				return err
+			}
+			if err := checkScreenshot(pngPath); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

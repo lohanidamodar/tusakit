@@ -1,0 +1,82 @@
+extends Control
+
+const UI := preload("res://game/ui/ui.gd")
+const Screenshot := preload("res://game/ui/screenshot.gd")
+
+var menu: Control
+var play_button: Button
+<<if .Has "settings">>var settings_button: Button
+var settings_menu := preload("res://game/ui/settings_menu.gd").new()
+<<end>>
+
+func _ready() -> void:
+	UI.apply(self)
+	resized.connect(queue_redraw)
+	menu = Control.new()
+	add_child(menu)
+	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var stack := UI.card(menu, 430.0)
+	var icon := TextureRect.new()
+	icon.texture = preload("res://assets/branding/icon.png")
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = Vector2(56, 56)
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	stack.add_child(icon)
+	var title := UI.label("<<title .Name>>", 44)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(title)
+<<if .Has "sample">>	stack.add_child(UI.label("Light the three beacons", 19, UI.MUTED))
+<<end>>	var spacing := Control.new()
+	spacing.custom_minimum_size.y = 9
+	stack.add_child(spacing)
+	play_button = UI.button(stack, "Play", play, true)
+	var focus: Array[Control] = [play_button]
+<<if .Has "settings">>	settings_button = UI.button(stack, "Settings", open_settings)
+	focus.append(settings_button)
+	add_child(settings_menu)
+	settings_menu.back_requested.connect(_close_settings)
+<<end>>	if not OS.has_feature("web") and not OS.has_feature("mobile"):
+		focus.append(UI.button(stack, "Quit", get_tree().quit))
+	UI.link_focus(focus)
+	play_button.grab_focus()
+	if Screenshot.requested("--screenshot=") or Screenshot.requested("--pause-screenshot="):
+		play.call_deferred()
+		return
+<<if .Has "settings">>	if Screenshot.requested("--settings-screenshot="):
+		open_settings()
+		Screenshot.capture(get_viewport(), "--settings-screenshot=")
+		return
+<<end>>	Screenshot.capture(get_viewport(), "--menu-screenshot=")
+
+
+func play() -> void:
+	var result := get_tree().change_scene_to_file("res://main.tscn")
+	if result != OK:
+		push_error("Unable to open the game: %s" % error_string(result))
+
+
+<<if .Has "settings">>func open_settings() -> void:
+	menu.hide()
+	settings_menu.open()
+
+
+func _close_settings() -> void:
+	settings_menu.hide()
+	menu.show()
+	settings_button.grab_focus()
+
+
+<<end>>func _draw() -> void:
+	for index in 24:
+		var t := float(index) / 23.0
+		draw_rect(Rect2(0, size.y * index / 24.0, size.x, size.y / 24.0 + 1.0),
+			Color("#0f2230").lerp(Color("#203d49"), t))
+	var origin := size * Vector2(0.5, 0.48)
+	var span := minf(size.x, size.y)
+	for band: float in [0.31, 0.46, 0.66]:
+		draw_arc(origin, span * band, -PI, PI, 160, Color("#73b5ae34"), 1.5, true)
+	for point: Vector2 in [Vector2(0.16, 0.28), Vector2(0.77, 0.21), Vector2(0.86, 0.66), Vector2(0.29, 0.82)]:
+		var center := size * point
+		draw_circle(center, 12, Color("#f2c47735"), false, 1.5, true)
+		draw_circle(center, 3, Color("#f2c477a0"), true, -1.0, true)
