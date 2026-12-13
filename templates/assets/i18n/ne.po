@@ -1,0 +1,65 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: TusaKit starter\n"
+"Language: ne\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Light the three beacons"
+msgstr "तीनवटा बत्ती बाल्नुहोस्"
+
+msgid "All beacons lit"
+msgstr "सबै बत्ती बलिसके"
+
+msgid "Godot starter scene"
+msgstr "Godot को सुरुआती दृश्य"
+
+msgid "WASD / arrows to move"
+msgstr "हिँड्न WASD वा तीर कुञ्जी थिच्नुहोस्"
+
+msgid "Paused"
+msgstr "खेल रोकिएको छ"
+
+msgid "Resume"
+msgstr "खेल जारी राख्नुहोस्"
+
+msgid "Sound"
+msgstr "आवाज"
+
+msgid "Pause"
+msgstr "रोक्नुहोस्"
+
+msgid "Play"
+msgstr "खेल्नुहोस्"
+
+msgid "Settings"
+msgstr "सेटिङहरू"
+
+msgid "Main menu"
+msgstr "मुख्य मेनु"
+
+msgid "Quit"
+msgstr "खेल बन्द गर्नुहोस्"
+
+msgid "Back"
+msgstr "फर्कनुहोस्"
+
+msgid "Master volume"
+msgstr "मुख्य आवाजको स्तर"
+
+msgid "Sound effects"
+msgstr "ध्वनि प्रभाव"
+
+msgid "Fullscreen"
+msgstr "पूरा पर्दा"
+
+msgid "Language"
+msgstr "भाषा"
+
+msgid "Look sensitivity"
+msgstr "क्यामेराको संवेदनशीलता"
+
+msgid "WASD to move · Mouse to look · Space to jump"
+msgstr "हिँड्न WASD · हेर्न माउस · उफ्रन Space"

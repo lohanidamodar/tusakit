@@ -1,0 +1,25 @@
+# English and Nepali
+
+The starter ships with English (`en`) and Nepali (`ne`) gettext catalogs in
+`assets/i18n/`. It starts in the system language when supported and falls
+back to English.
+
+<<if .Has "settings">>Use **Settings → Language** to switch live. The choice is saved in
+`user://settings.cfg` and restored when the game starts again.
+<<else>>Call `GameLocale.set_language("ne")` to switch to Nepali from your own UI.
+<<end>>
+For a clean profile, `godot --path . --language ne` starts the game in Nepali.
+
+Edit the `msgstr` values in `en.po` and `ne.po` with a UTF-8 editor or Poedit.
+Use the same English source text as the `msgid` in both catalogs and in the
+Godot control. Buttons and labels automatically translate their source text.
+Use `tr("Your message")` when building display strings in code and translate
+the format string before inserting values. Keep project names and player
+input as literal text.
+
+To add a language, copy a catalog, update its `Language` header, and register
+the new file and its display name in `game/services/locale.gd`. The shared UI
+theme supplies the bundled Noto Sans Devanagari font as a fallback to keep
+Latin and Devanagari text available in the same control.
+
+[Godot gettext documentation](https://docs.godotengine.org/en/stable/tutorials/i18n/localization_using_gettext.html)

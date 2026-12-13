@@ -116,7 +116,7 @@ func plan(cfg spec) ([]outputFile, error) {
 		{"audio", []string{"default_bus_layout.tres", "game/services/audio_feedback.gd"}},
 		{"perf", []string{"game/ui/perf_hud.gd"}},
 		{"touch", []string{"game/ui/touch_joystick.gd"}},
-		{"locale", []string{"game/services/locale.gd"}},
+		{"locale", []string{"game/services/locale.gd", "docs/LOCALIZATION.md"}},
 		{"achievements", []string{"game/services/achievements.gd"}},
 		{"steam", []string{"game/services/steam.gd", "docs/STEAM.md"}},
 		{"vat", []string{"game/crowds/vat_crowd.gd", "game/crowds/vat_crowd.gdshader", "docs/VAT.md"}},
@@ -140,6 +140,9 @@ func plan(cfg spec) ([]outputFile, error) {
 		}
 	}
 	if cfg.Has("locale") {
+		if err := copyTree("templates/assets/i18n", "assets/i18n"); err != nil {
+			return nil, err
+		}
 		if err := copyTree("templates/assets/fonts", "assets/fonts"); err != nil {
 			return nil, err
 		}

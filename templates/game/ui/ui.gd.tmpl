@@ -9,7 +9,12 @@ static func apply(root: Control) -> void:
 <<if .Has "theme">>	root.theme = preload("res://game/ui/starter_theme.tres")
 <<end>><<if .Has "locale">>	if root.theme == null:
 		root.theme = Theme.new()
-	root.theme.default_font = preload("res://assets/fonts/NotoSansDevanagari-Regular.ttf")
+	else:
+		root.theme = root.theme.duplicate() as Theme
+	var font := FontVariation.new()
+	font.base_font = root.theme.default_font
+	font.fallbacks = [preload("res://assets/fonts/NotoSansDevanagari-Regular.ttf")]
+	root.theme.default_font = font
 <<end>>	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 

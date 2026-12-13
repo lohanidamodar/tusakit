@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Enabled English and Nepali by default, with editable gettext catalogs, a bundled Devanagari font fallback, and a live, saved language setting.
+
 ## 0.2.0
 
 - Added a main menu, a shared settings screen, and a pause menu with keyboard and gamepad focus.

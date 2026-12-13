@@ -45,9 +45,9 @@ func set_bus_volume(bus: StringName, value: float) -> void:
 
 
 func set_locale(value: String) -> void:
-	if value not in ["en", "ne"]:
+<<if not (.Has "locale")>>	if value not in ["en", "ne"]:
 		return
-	locale = value
+<<end>>	locale = value
 	_apply_locale()
 	_store()
 
@@ -85,7 +85,8 @@ func _apply_display() -> void:
 
 
 func _apply_locale() -> void:
-<<if .Has "locale">>	TranslationServer.set_locale(locale)
+<<if .Has "locale">>	locale = GameLocale.normalize_language(locale)
+	GameLocale.set_language(locale)
 <<else>>	pass
 <<end>>
 

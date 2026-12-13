@@ -98,6 +98,7 @@ func TestControllerSelection(t *testing.T) {
 				"(3d, " + test.camera + ", landscape)",
 				"game/player/player_controller.tscn", "game/ui/main_menu.tscn",
 				"game/ui/pause_menu.gd", "game/ui/settings_menu.gd", "game/ui/starter_theme.tres",
+				"assets/i18n/en.po", "assets/i18n/ne.po",
 			} {
 				if !strings.Contains(output.String(), expected) {
 					t.Errorf("dry run missed %q", expected)

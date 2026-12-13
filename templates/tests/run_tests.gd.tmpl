@@ -43,7 +43,8 @@ func _run() -> void:
 	_check(play.get_node(play.focus_neighbor_bottom) == settings_button, "main menu focus order")
 	settings_button.pressed.emit()
 	_check(settings.visible and not title.get("menu").visible, "main menu opens Settings")
-	var back: Button = settings.get("back_button")
+<<if .Has "locale">>	_test_language_picker(settings)
+<<end>>	var back: Button = settings.get("back_button")
 	back.pressed.emit()
 	_check(not settings.visible and settings_button.has_focus(), "settings restores main menu focus")
 <<end>>	play.pressed.emit()
@@ -85,11 +86,7 @@ func _run() -> void:
 	_check(not standalone.visible and not paused, "standalone Settings gives control back")
 <<end>><<if .Has "settings">>	_test_settings()
 <<end>><<if .Has "audio">>	_check(AudioServer.get_bus_index("SFX") >= 0, "audio layout")
-<<end>><<if .Has "locale">>	_check("ne" in TranslationServer.get_loaded_locales(), "Nepali translations")
-	var previous_locale := TranslationServer.get_locale()
-	TranslationServer.set_locale("ne")
-	_check(TranslationServer.translate(&"Resume") == &"खेल जारी राख्नुहोस्", "Nepali string lookup")
-	TranslationServer.set_locale(previous_locale)
+<<end>><<if .Has "locale">>	_test_catalogs()
 <<end>>	if is_instance_valid(game):
 		game.queue_free()
 	await process_frame
@@ -119,6 +116,51 @@ func _run() -> void:
 	DirAccess.remove_absolute(scratch)
 
 
+<<end>><<if .Has "locale">>func _test_catalogs() -> void:
+	var english: Translation = load("res://assets/i18n/en.po")
+	var nepali: Translation = load("res://assets/i18n/ne.po")
+	var loaded := TranslationServer.get_loaded_locales()
+	_check("en" in loaded and "ne" in loaded, "English and Nepali catalogs are registered")
+	_check(english.get_message_count() > 0, "English catalog has messages")
+	for message in english.get_message_list():
+		_check(not String(nepali.get_message(message)).is_empty(), "Nepali message: " + message)
+	var locale_service := root.get_node("GameLocale")
+	var previous := TranslationServer.get_locale()
+	locale_service.call("set_language", "ne-NP")
+	_check(TranslationServer.get_locale() == "ne", "regional Nepali resolves to ne")
+	_check(TranslationServer.translate(&"Resume") == &"खेल जारी राख्नुहोस्", "Nepali string lookup")
+	locale_service.call("set_language", "unsupported")
+	_check(TranslationServer.get_locale() == "en", "unsupported locales fall back to English")
+	_check(TranslationServer.translate(&"Resume") == &"Resume", "English string lookup")
+	locale_service.call("set_language", previous)
+
+
+<<if and (.Has "settings") (.Has "menu")>>func _test_language_picker(screen: Control) -> void:
+	var picker: OptionButton = screen.get("language")
+	var nepali_index := -1
+	for index in picker.item_count:
+		if picker.get_item_metadata(index) == "ne":
+			nepali_index = index
+			break
+	_check(nepali_index >= 0, "Settings offers Nepali")
+	if nepali_index < 0:
+		return
+	var settings := root.get_node("GameSettings")
+	var original_path: String = settings.get("settings_path")
+	var original_locale: String = settings.get("locale")
+	var scratch := "user://tusakit-language-test-%d.cfg" % OS.get_process_id()
+	settings.set("settings_path", scratch)
+	picker.select(nepali_index)
+	picker.item_selected.emit(nepali_index)
+	_check(TranslationServer.translate(&"Settings") == &"सेटिङहरू", "language changes live from the picker")
+	var data := ConfigFile.new()
+	_check(data.load(scratch) == OK and data.get_value("settings", "locale", "") == "ne", "language is persisted")
+	settings.call("set_locale", original_locale)
+	settings.set("settings_path", original_path)
+	DirAccess.remove_absolute(scratch)
+
+
+<<end>>
 <<end>><<if and .HasController (.Has "sample")>>func _test_controller(game: Node) -> void:
 	var body: CharacterBody3D = game.get("player_controller")
 	_check(body != null, "selected controller is in the sample")

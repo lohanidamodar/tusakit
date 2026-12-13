@@ -6,6 +6,8 @@ const UI := preload("res://game/ui/ui.gd")
 
 var items: Array[Control] = []
 var back_button: Button
+<<if .Has "locale">>var language: OptionButton
+<<end>>
 
 
 func _ready() -> void:
@@ -43,12 +45,12 @@ func _ready() -> void:
 		fullscreen.toggled.connect(GameSettings.set_fullscreen)
 		stack.add_child(fullscreen)
 		items.append(fullscreen)
-<<if .Has "locale">>	var language := OptionButton.new()
-	language.add_item("English")
-	language.add_item("नेपाली")
-	language.selected = 1 if GameSettings.locale == "ne" else 0
+<<if .Has "locale">>	language = OptionButton.new()
+	for code: String in GameLocale.LANGUAGES:
+		language.add_item(GameLocale.LANGUAGES[code])
+		language.set_item_metadata(language.item_count - 1, code)
 	language.item_selected.connect(func(index: int) -> void:
-		GameSettings.set_locale("ne" if index == 1 else "en"))
+		GameSettings.set_locale(language.get_item_metadata(index)))
 	_add_row(stack, "Language", language)
 	items.append(language)
 <<end>>	back_button = UI.button(stack, "Back", func() -> void: back_requested.emit(), true)
@@ -58,7 +60,11 @@ func _ready() -> void:
 
 
 func open() -> void:
-	show()
+<<if .Has "locale">>	for index in language.item_count:
+		if language.get_item_metadata(index) == GameSettings.locale:
+			language.select(index)
+			break
+<<end>>	show()
 	items[0].grab_focus()
 
 

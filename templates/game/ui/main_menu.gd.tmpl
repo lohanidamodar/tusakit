@@ -24,6 +24,7 @@ func _ready() -> void:
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	stack.add_child(icon)
 	var title := UI.label("<<title .Name>>", 44)
+	title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(title)
 <<if .Has "sample">>	stack.add_child(UI.label("Light the three beacons", 19, UI.MUTED))

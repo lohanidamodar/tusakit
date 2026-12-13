@@ -52,7 +52,7 @@ tusakit create ridge-trail --yes --controller third-person
 | `--orientation` | `landscape` by default. `portrait-lane` requires and defaults to `portrait`. |
 | `--renderer` | `auto`, `forward_plus`, `mobile`, `compatibility`. Auto uses Forward+ for desktop 3D, Mobile for phones, and Compatibility for 2D or Web-enabled projects. |
 | `--godot-version` | Exact Godot 4 release tag. Defaults to `4.8-stable`. Examples include `4.7-stable` and `4.8-rc3`. |
-| `--features` | `all`, `none`, or a comma-separated list. Defaults to menu, pause, settings, save, audio, gamepad, theme and sample, plus touch for Android or iOS. |
+| `--features` | `all`, `none`, or a comma-separated list. Defaults to menu, pause, settings, save, audio, gamepad, locale, theme and sample, plus touch for Android or iOS. |
 | `--skills` | `all` (default), `none`, or a list of `game-feel`, `maximizing-game-feel`, `game-ui-ux`, `input-systems`, `godot-ui-designer`. Both agent directories receive the selected skills and licences. |
 | `--mcp-command` | Executable for an optional Godot MCP configuration. Set `mcp_args` in YAML to include arguments. |
 | `--out` | Existing parent directory, default current directory. The project slug names a new child directory. |
@@ -72,6 +72,11 @@ The main menu and pause menu share a single settings screen and restore focus
 when it closes. The theme includes editable menu cards, primary buttons, and
 focus states. Open `game/ui/starter_theme.tres` in Godot's Theme editor and see
 the generated `docs/THEME.md` for styling entry points.
+
+New projects include English and Nepali by default. Switch in **Settings →
+Language**, or edit the generated gettext catalogs at
+`assets/i18n/en.po` and `assets/i18n/ne.po`. The generated
+`docs/LOCALIZATION.md` explains how to add strings and languages.
 
 ## YAML spec
 

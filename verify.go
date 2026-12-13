@@ -54,14 +54,14 @@ type verifyCase struct {
 
 var matrix = []verifyCase{
 	{"beacon-map", "2d", "top-down", "", "desktop", "auto", "sample,theme,menu,pause,settings", "none", true, false},
-	{"beacon-field", "3d", "chase", "", "desktop", "auto", "sample,theme,menu,audio,pause,gamepad,settings,save", "none", true, false},
+	{"beacon-field", "3d", "chase", "", "desktop", "auto", "sample,theme,menu,audio,pause,gamepad,settings,save,locale", "none", true, false},
 	{"phone-lanes", "3d", "portrait-lane", "", "android,ios", "mobile", "sample,menu,pause,settings,theme,touch,perf,audio", "game-feel", true, false},
 	{"planar-crowd", "2.5d", "isometric", "", "desktop,android", "auto", "all", "all", true, false},
 	{"web-side", "2d", "side", "", "web", "auto", "sample,locale,theme,settings", "none", false, false},
 	{"empty-project", "3d", "top-down", "", "linux", "compatibility", "none", "none", false, false},
 	{"web-planar", "2.5d", "side", "", "web,windows", "auto", "sample,vat,shilpa", "none", true, false},
 	{"pinned-editor", "3d", "isometric", "", "windows", "auto", "sample,achievements,steam", "none", false, true},
-	{"first-look", "3d", "first-person", "first-person", "windows", "auto", "sample,menu,pause,settings,theme,gamepad", "none", true, false},
+	{"first-look", "3d", "first-person", "first-person", "windows", "auto", "sample,menu,pause,settings,theme,gamepad,locale", "none", true, false},
 	{"chase-view", "3d", "chase", "third-person", "windows,android", "auto", "sample,menu,pause,settings,theme,gamepad,touch", "none", true, true},
 	{"menu-shell", "3d", "chase", "third-person", "linux", "compatibility", "menu,pause,settings", "none", false, false},
 }

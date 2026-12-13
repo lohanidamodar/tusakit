@@ -140,7 +140,7 @@ func readSpec(path string) (spec, error) {
 }
 
 func defaultFeatures(cfg spec) []string {
-	all := []string{"menu", "pause", "settings", "save", "audio", "gamepad", "theme", "sample"}
+	all := []string{"menu", "pause", "settings", "save", "audio", "gamepad", "locale", "theme", "sample"}
 	if hasMobileTarget(cfg.Targets) {
 		all = append(all, "touch")
 	}

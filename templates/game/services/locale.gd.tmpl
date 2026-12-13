@@ -1,32 +1,26 @@
 extends Node
 
-const NEPALI := {
-	"Light the three beacons": "तीनवटा बत्ती बाल्नुहोस्",
-	"All beacons lit": "सबै बत्ती बलिसके",
-	"Godot starter scene": "गोडोको सुरुआती दृश्य",
-	"WASD / arrows to move": "सर्नका लागि WASD वा तीर कुञ्जी थिच्नुहोस्",
-	"Paused": "खेल रोकिएको छ",
-	"Resume": "खेल जारी राख्नुहोस्",
-	"Sound": "ध्वनि",
-	"Pause": "रोक्नुहोस्",
-	"Play": "खेल्नुहोस्",
-	"Settings": "सेटिङहरू",
-	"Main menu": "मुख्य मेनु",
-	"Quit": "बन्द गर्नुहोस्",
-	"Back": "फर्कनुहोस्",
-	"Master volume": "समग्र आवाज",
-	"Sound effects": "ध्वनि प्रभाव",
-	"Fullscreen": "पूरा पर्दा",
-	"Language": "भाषा",
-	"Look sensitivity": "दृष्टि संवेदनशीलता",
-	"WASD to move · Mouse to look · Space to jump": "सर्न WASD, हेर्न माउस र उफ्रन Space",
+const DEFAULT_LANGUAGE := "en"
+const LANGUAGES := {
+	"en": "English",
+	"ne": "नेपाली",
 }
+const CATALOGS := [
+	preload("res://assets/i18n/en.po"),
+	preload("res://assets/i18n/ne.po"),
+]
 
 
 func _ready() -> void:
-	var translation := Translation.new()
-	translation.locale = "ne"
-	for message in NEPALI:
-		translation.add_message(message, NEPALI[message])
-	TranslationServer.add_translation(translation)
-	TranslationServer.set_locale("ne" if OS.get_locale_language() == "ne" else "en")
+	for catalog: Translation in CATALOGS:
+		TranslationServer.add_translation(catalog)
+	set_language(TranslationServer.get_locale())
+
+
+func normalize_language(value: String) -> String:
+	var code := value.to_lower().replace("-", "_").get_slice("_", 0)
+	return code if code in LANGUAGES else DEFAULT_LANGUAGE
+
+
+func set_language(value: String) -> void:
+	TranslationServer.set_locale(normalize_language(value))

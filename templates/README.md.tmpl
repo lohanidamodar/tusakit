@@ -27,6 +27,8 @@ godot --path . -- --screenshot=verification/sample.png
 <<end>><<if .Has "menu">>The project opens at the main menu. Use **Play** to start the game or open
 `main.tscn` directly in the editor to iterate on gameplay.
 <<end>><<if .Has "settings">>Settings are stored in `user://settings.cfg`.
+<<end>><<if .Has "locale">>English and Nepali are built in. See [localization](docs/LOCALIZATION.md)
+for language selection and editing the catalogs.
 <<end>><<if .Has "theme">>Edit the shared [UI theme](docs/THEME.md) in the Godot Theme editor.
 <<end>><<if .HasController>>See the [<<.Controller>> controller](docs/CONTROLLER.md) for controls and
 instructions for dropping the scene into another level.

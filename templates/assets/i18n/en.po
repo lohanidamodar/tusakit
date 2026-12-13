@@ -1,0 +1,65 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: TusaKit starter\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Light the three beacons"
+msgstr "Light the three beacons"
+
+msgid "All beacons lit"
+msgstr "All beacons lit"
+
+msgid "Godot starter scene"
+msgstr "Godot starter scene"
+
+msgid "WASD / arrows to move"
+msgstr "WASD / arrows to move"
+
+msgid "Paused"
+msgstr "Paused"
+
+msgid "Resume"
+msgstr "Resume"
+
+msgid "Sound"
+msgstr "Sound"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Play"
+msgstr "Play"
+
+msgid "Settings"
+msgstr "Settings"
+
+msgid "Main menu"
+msgstr "Main menu"
+
+msgid "Quit"
+msgstr "Quit"
+
+msgid "Back"
+msgstr "Back"
+
+msgid "Master volume"
+msgstr "Master volume"
+
+msgid "Sound effects"
+msgstr "Sound effects"
+
+msgid "Fullscreen"
+msgstr "Fullscreen"
+
+msgid "Language"
+msgstr "Language"
+
+msgid "Look sensitivity"
+msgstr "Look sensitivity"
+
+msgid "WASD to move · Mouse to look · Space to jump"
+msgstr "WASD to move · Mouse to look · Space to jump"

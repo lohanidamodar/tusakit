@@ -25,7 +25,9 @@ func _ready() -> void:
 	root.add_child(left)
 	left.position = Vector2(40, 29)
 	left.add_theme_constant_override("separation", 4)
-	left.add_child(UI.label("<<title .Name>>", 33))
+	var title := UI.label("<<title .Name>>", 33)
+	title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	left.add_child(title)
 	task = UI.label("", 16, UI.MUTED)
 	left.add_child(task)
 	var right := PanelContainer.new()
