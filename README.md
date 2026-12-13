@@ -94,6 +94,8 @@ projects, logs and screenshots in a unique directory under `--out`. The
 optional alternate engine is used in one case. Omit `--screenshots` to run on a
 headless machine.
 
+See the [verification results and sample screenshots](verification/README.md).
+
 One CGO-free executable builds for each supported OS/architecture. Set
 `CGO_ENABLED=0`, `GOOS` and `GOARCH` before running `go build` to build for another
 platform. The generated game has its own GitHub Actions workflow for import,

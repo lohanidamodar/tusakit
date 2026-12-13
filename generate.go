@@ -85,6 +85,9 @@ func plan(cfg spec) ([]outputFile, error) {
 			return nil
 		})
 	}
+	if err := copyTree("templates/assets/branding", "assets/branding"); err != nil {
+		return nil, err
+	}
 	for _, name := range []string{"project.godot", "main.tscn", "README.md", "AGENTS.md", "CLAUDE.md", ".gitignore", ".gitattributes", "docs/DESIGN.md",
 		"game/core/movement.gd", "game/hud.gd", "tests/run_tests.gd", "tools/check.sh",
 		"verification/.gdignore", ".github/workflows/godot.yml"} {

@@ -1,0 +1,41 @@
+# TusaKit v0.1.0 verification
+
+The matrix passed **8 of 8** fresh-project imports and test runs on Windows
+using side-by-side Godot 4.8 stable and 4.8 RC3. Every playable configuration
+also passed its seeded bot run. The windowed checks exercised Compatibility,
+Forward+ and Mobile.
+
+| Configuration | Engine | What ran |
+| --- | --- | --- |
+| Beacon Map | 4.8 stable | 2D top-down, Compatibility, desktop presets, windowed capture |
+| Beacon Field | 4.8 stable | 3D chase, Forward+, desktop presets, windowed capture |
+| Phone Lanes | 4.8 stable | 3D portrait lane, Mobile, Android and iOS presets, windowed capture |
+| Planar Crowd | 4.8 stable | 2.5D isometric, Forward+, all features and skills, windowed VAT capture |
+| Web Side | 4.8 stable | 2D side view, Compatibility, Web and English/Nepali |
+| Empty Project | 4.8 stable | 3D top-down, Linux, empty feature and skill selections |
+| Web Planar | 4.8 stable | 2.5D side view, Compatibility, Web and Windows, windowed VAT capture |
+| Pinned Editor | 4.8 RC3 | 3D isometric, Windows, achievement and GodotSteam stubs |
+
+## Windowed samples
+
+- [Beacon Map (2D)](beacon-map.png)
+- [Beacon Field (3D)](beacon-field.png)
+
+## Build and export checks
+
+`go test -count=1 ./...` and `go vet ./...` passed. Native CLI binaries built for
+Windows x64, Linux x64 and macOS ARM64. The Windows binary also generated a
+default project with a Git repository, and its dry run left its output folder
+empty.
+
+Godot 4.8 RC3 produced local debug exports for Windows, Linux, macOS, Web and
+Android. Android's `apksigner verify` validated the APK using signature schemes
+v2 and v3. The iOS export, Android device runtime and GitHub-hosted workflow
+remain unverified.
+
+To rerun the matrix with the two editors:
+
+```sh
+tusakit verify --godot /path/to/4.8-stable/godot \
+  --godot-alt /path/to/4.8-rc3/godot --out .work --screenshots
+```
