@@ -9,7 +9,7 @@
 - Added `music`, `replay` and `demo`. The racer can show the race again, and every template can make a shorter demo from the same project.
 - On phones there is a Drift or Jump button for the thumb, the picture fills long screens, and the display stays clear of the camera.
 - 3D games are lighter on phones: one shadow picture instead of four, no glow, and a smaller 3D picture under sharp text. Text and buttons are larger there. `game/core/phone.gd` and the `.mobile` values in Project Settings decide this.
-- 3D games for Android use the Compatibility renderer, which opens about twice as fast on a mid-range phone. The sun is now equally strong on phones, on the web and on a computer. With `--renderer mobile`, exports can bake shaders. Debug builds print how long loading took.
+- 3D games for Android use the Compatibility renderer, which opens about twice as fast on a mid-range phone. The loading screen draws everything once, so a phone does not stop later when something new comes into view. The sun is now equally strong on phones, on the web and on a computer. With `--renderer mobile`, exports can bake shaders. Debug builds print how long loading took.
 - The pause menu lies over prompts and hints, and a finger can pull a list from any row.
 - Games pause when a phone puts them in the background, and go silent when another window is in front.
 - Added `tusakit language`, which makes or updates a catalog for any language. The game finds new catalogs by itself.

@@ -2,12 +2,24 @@ extends RefCounted
 ## Keeps the sun equally strong in every renderer. Compatibility adds light with
 ## shadows on top of the finished colors, which looks much brighter than in
 ## Forward+. Phones and the web use Compatibility.
-##     sun.light_energy = Sun.energy(0.9)
+##     Sun.shine(light, 0.9)
 
 const COMPATIBILITY := 0.4
 
 
-static func energy(wanted: float) -> float:
-	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
-		return wanted * COMPATIBILITY
-	return wanted
+static func shine(light: DirectionalLight3D, energy: float) -> void:
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		light.light_energy = energy
+		return
+	# The sun in the sky keeps its strength, so it is a light of its own.
+	var disk := light.get_node_or_null(^"SunInSky") as DirectionalLight3D
+	if disk == null:
+		disk = DirectionalLight3D.new()
+		disk.name = "SunInSky"
+		disk.sky_mode = DirectionalLight3D.SKY_MODE_SKY_ONLY
+		disk.light_angular_distance = light.light_angular_distance
+		light.add_child(disk)
+		light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	disk.light_color = light.light_color
+	disk.light_energy = energy
+	light.light_energy = energy * COMPATIBILITY

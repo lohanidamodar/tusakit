@@ -12,3 +12,8 @@ A debug build prints how long each part took, which helps on a phone:
 `LOADING main.tscn files=68 ms build=52 ms first_pictures=900 ms`.
 Many kinds of materials make the first pictures slow. Colors do not count as
 kinds, but emission, transparency and your own shaders do.
+
+A phone prepares each kind of thing when it is drawn first, and the game stops
+for that moment. So the loading screen draws the whole scene, also behind the
+camera. Things that your code makes later are not in it: show one of each, very
+small, in the first pictures, as `game/survivors.gd` does with its moths.
