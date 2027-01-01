@@ -42,7 +42,7 @@ anti_aliasing/quality/msaa_3d=0
 locale/fallback="en"
 locale/include_text_server_data=true
 
-<<end>><<if or (.Has "locale") (.Has "settings") (.Has "save") (.Has "pause") (.Has "audio") (.Has "steam") (.Has "achievements")>>[autoload]
+<<end>><<if or (.Has "locale") (.Has "settings") (.Has "save") (.Has "pause") (.Has "audio") (.Has "steam") (.Has "achievements") (.Has "notes")>>[autoload]
 
 <<if .Has "locale">>GameLocale="*res://game/services/locale.gd"
 <<end>><<if .Has "settings">>GameSettings="*res://game/services/settings.gd"
@@ -51,6 +51,7 @@ locale/include_text_server_data=true
 <<end>><<if .Has "audio">>GameAudio="*res://game/services/audio_feedback.gd"
 <<end>><<if .Has "steam">>SteamBridge="*res://game/services/steam.gd"
 <<end>><<if .Has "achievements">>Achievements="*res://game/services/achievements.gd"
+<<end>><<if .Has "notes">>DevNotes="*res://game/debug/notes.gd"
 <<end>>
 <<end>>[input]
 
@@ -78,7 +79,11 @@ pause_game={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":4194305)<<if .Has "gamepad">>, Object(InputEventJoypadButton,"button_index":6)<<end>>]
 }
-<<if .Has "gamepad">>ui_accept={
+<<if .Has "interact">>interact={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":69)<<if .Has "gamepad">>, Object(InputEventJoypadButton,"button_index":2)<<end>>]
+}
+<<end>><<if .Has "gamepad">>ui_accept={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"keycode":4194309), Object(InputEventKey,"keycode":4194310), Object(InputEventKey,"keycode":32), Object(InputEventJoypadButton,"button_index":0)]
 }

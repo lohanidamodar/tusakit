@@ -1,0 +1,101 @@
+extends RefCounted
+## Reads and writes notes/notes.json and its pictures. The game and
+## tools/notes.gd both change the file, so every change reads it again first.
+
+const VERSION := 1
+
+## Exported builds have no project folder, so they write to user://notes.
+static var folder := "res://notes" if OS.has_feature("editor") else "user://notes"
+
+
+static func file() -> String:
+	return folder.path_join("notes.json")
+
+
+static func picture(id: int) -> String:
+	return folder.path_join("note-%04d.png" % id)
+
+
+## Returns an empty dictionary if the file is damaged, so nobody writes over it.
+static func read() -> Dictionary:
+	if not FileAccess.file_exists(file()):
+		return {"version": VERSION, "next": 1, "notes": []}
+	var json := JSON.new()
+	var good := json.parse(FileAccess.get_file_as_string(file())) == OK
+	if not good or not json.data is Dictionary or not json.data.get("notes") is Array:
+		push_warning("Cannot read %s. Notes are off until it is fixed." % file())
+		return {}
+	for note: Dictionary in json.data.notes:
+		note.id = int(note.id)
+	return json.data
+
+
+static func all() -> Array:
+	return read().get("notes", [])
+
+
+## Returns the saved note with its number, or an empty dictionary on failure.
+static func add(note: Dictionary, image: Image = null) -> Dictionary:
+	var data := read()
+	if data.is_empty() or not _prepare():
+		return {}
+	var id := int(data.get("next", 1))
+	for other: Dictionary in data.notes:
+		id = maxi(id, other.id + 1)
+	var saved := {"id": id, "status": "open", "date": Time.get_datetime_string_from_system()}
+	saved.merge(note)
+	if image != null and image.save_png(picture(id)) == OK:
+		saved.screenshot = picture(id).trim_prefix("res://")
+	data.next = id + 1
+	data.notes.append(saved)
+	return saved if _write(data) else {}
+
+
+static func set_status(id: int, status: String) -> bool:
+	var data := read()
+	for note: Dictionary in data.get("notes", []):
+		if note.id == id:
+			note.status = status
+			return _write(data)
+	return false
+
+
+static func remove(id: int) -> bool:
+	var data := read()
+	if data.is_empty():
+		return false
+	data.notes = data.notes.filter(func(note: Dictionary) -> bool: return note.id != id)
+	if not _write(data):
+		return false
+	if FileAccess.file_exists(picture(id)):
+		DirAccess.remove_absolute(picture(id))
+	return true
+
+
+static func _prepare() -> bool:
+	if DirAccess.make_dir_recursive_absolute(folder) != OK:
+		return false
+	# Godot must not import the pictures.
+	var ignore := folder.path_join(".gdignore")
+	if not FileAccess.file_exists(ignore):
+		FileAccess.open(ignore, FileAccess.WRITE).close()
+	return true
+
+
+static func _write(data: Dictionary) -> bool:
+	var part := file() + ".tmp"
+	var out := FileAccess.open(part, FileAccess.WRITE)
+	if out == null:
+		return false
+	out.store_string(JSON.stringify(data, "  ", false) + "\n")
+	var good := out.get_error() == OK
+	out.close()
+	return good and DirAccess.rename_absolute(part, file()) == OK
+
+
+static func row(value: Vector3) -> Array:
+	return [snappedf(value.x, 0.001), snappedf(value.y, 0.001), snappedf(value.z, 0.001)]
+
+
+static func vector(value: Array) -> Vector3:
+	return Vector3(value[0], value[1], value[2])

@@ -1,0 +1,14 @@
+# Interact
+
+Walk up to something, see a prompt and press E (X on a gamepad, or tap the
+prompt).
+
+1. Add a `Node3D` under the object, at the spot the player should face, and
+   attach `game/interact/interactable.gd`.
+2. Set `prompt` and `reach` in the inspector.
+3. Connect its `used` signal.
+
+If this project has a first- or third-person controller, the player already has
+an `Interactor`. For another player, add a `Node` with
+`game/interact/interactor.gd` under it. Set `enabled` to false on the interactor
+during a cutscene, or on one object when it has nothing more to do.

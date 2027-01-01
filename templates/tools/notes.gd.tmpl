@@ -1,0 +1,32 @@
+extends SceneTree
+## Lists open notes, or changes one:
+##     godot --headless --path . --script res://tools/notes.gd
+##     godot --headless --path . --script res://tools/notes.gd -- --fixed=3
+## Options: --all, --fixed=NUMBER, --open=NUMBER
+
+const Store := preload("res://game/debug/note_store.gd")
+
+
+func _initialize() -> void:
+	var everything := false
+	for arg in OS.get_cmdline_user_args():
+		if arg == "--all":
+			everything = true
+		for status: String in ["fixed", "open"]:
+			if arg.begins_with("--%s=" % status):
+				var id := int(arg.get_slice("=", 1))
+				var found := Store.set_status(id, status)
+				print("Note %d is %s." % [id, status] if found else "There is no note %d." % id)
+				quit(0 if found else 1)
+				return
+	var shown := 0
+	for note: Dictionary in Store.all():
+		if everything or note.status == "open":
+			shown += 1
+			print("%d (%s) %s" % [note.id, note.status, note.text])
+			print("   object: %s" % note.get("object", {}).get("path", "none"))
+			print("   place: %s   scene: %s" % [note.position, note.get("scene", "")])
+			print("   picture: %s" % note.get("screenshot", "none"))
+	if shown == 0:
+		print("No notes.")
+	quit(0)

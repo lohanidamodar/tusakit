@@ -18,5 +18,5 @@ run_gate() {
 
 run_gate import "$godot" --headless --editor --path . --import
 run_gate tests "$godot" --headless --path . --script res://tests/run_tests.gd
-<<if .Has "sample">>run_gate bot "$godot" --headless --path . --script res://tools/bot.gd -- --seed=14
+<<if .Playable>>run_gate bot "$godot" --headless --path . --script res://tools/bot.gd -- --seed=14
 <<end>>

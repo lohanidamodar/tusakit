@@ -9,6 +9,8 @@ const Movement := preload("res://game/core/movement.gd")
 @export var mouse_sensitivity := 0.0028
 @export var stick_look_speed := 2.6
 
+## Turn off while the player is talking or watching. Looking around still works.
+var controls_enabled := true
 var touch_direction := Vector2.ZERO
 var _look_finger := -1
 var _owns_pointer := false
@@ -23,13 +25,13 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 <<if .Has "gamepad">>	_look(Input.get_vector("look_left", "look_right", "look_up", "look_down") * stick_look_speed * delta)
-<<end>>	var input := (Movement.input_direction() + touch_direction).limit_length()
+<<end>>	var input := (Movement.input_direction() + touch_direction).limit_length() if controls_enabled else Vector2.ZERO
 	var direction := global_transform.basis * Vector3(input.x, 0.0, input.y)
 	velocity.x = move_toward(velocity.x, direction.x * speed, acceleration * delta)
 	velocity.z = move_toward(velocity.z, direction.z * speed, acceleration * delta)
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
-	elif Input.is_action_just_pressed("primary"):
+	elif controls_enabled and Input.is_action_just_pressed("primary"):
 		velocity.y = jump_speed
 	move_and_slide()
 

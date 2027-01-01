@@ -27,7 +27,8 @@ func _ready() -> void:
 	title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(title)
-<<if .Has "sample">>	stack.add_child(UI.label("Light the three beacons", 19, UI.MUTED))
+<<if .Explore>>	stack.add_child(UI.label("An evening in the courtyard", 19, UI.MUTED))
+<<end>><<if .Has "sample">>	stack.add_child(UI.label("Light the three beacons", 19, UI.MUTED))
 <<end>>	var spacing := Control.new()
 	spacing.custom_minimum_size.y = 9
 	stack.add_child(spacing)

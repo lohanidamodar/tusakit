@@ -4,13 +4,27 @@ Open `project.godot` in Godot **<<.Version>>** and run the main scene. Install
 export templates for the same release. The desktop renderer is
 `<<.DesktopRenderer>>`. Targets: <<range $i, $t := .Targets>><<if $i>>, <<end>><<$t>><<end>>.
 
-<<if .Has "sample">>Move with WASD or the arrow keys to light the three beacons.
+<<if .Explore>>You arrive in a courtyard at dusk. Talk to the caretaker, take the oil jar and
+light the three lamps. Walk with WASD, look with the mouse and press E to use
+what you face.<<if .Has "gamepad">> On a gamepad, X uses.<<end>><<if .Has "pause">> Escape pauses.<<end>>
+
+Change the words and steps in `game/story.gd`, and the place in
+`game/world/courtyard.tscn`. The caretaker, lamps and things to use are ordinary
+nodes, so you can move, copy or delete them in the editor.
+
+<<else if .Has "sample">>Move with WASD or the arrow keys to light the three beacons.
 <<if eq .Dimension "3d">>Press Space to hop. <<end>><<if .Has "gamepad">>The left gamepad stick also moves. <<end>><<if .Has "touch">>Tap and drag on the lower left for the touch stick. <<end>><<if .Has "pause">>Escape<<if .Has "gamepad">> or Start<<end>> pauses.<<end>>
 
 <<else>>The starter scene contains a HUD and named movement actions. Add your own
 gameplay under `game/`.
 
-<<end>>## Verify and export
+<<end>>## Add more
+
+`tusakit.yaml` records how this project was made. Run `tusakit bricks` to see what
+you can add, then for example `tusakit add quest` in this folder. Your own edits
+are kept.
+
+## Verify and export
 
 From Git Bash, macOS, or Linux, run `bash tools/check.sh /path/to/godot`. You can
 also run these commands individually from the project root:
@@ -18,11 +32,11 @@ also run these commands individually from the project root:
 ```sh
 godot --headless --editor --path . --import
 godot --headless --path . --script res://tests/run_tests.gd
-<<if .Has "sample">>godot --headless --path . --script res://tools/bot.gd -- --seed=14
+<<if .Playable>>godot --headless --path . --script res://tools/bot.gd -- --seed=14
 godot --path . -- --screenshot=verification/sample.png
 <<end>>```
 
-<<if .Has "sample">>The screenshot command opens a real window, captures a rendered frame, then exits.
+<<if .Playable>>The screenshot command opens a real window, captures a rendered frame, then exits.
 
 <<end>><<if .Has "menu">>The project opens at the main menu. Use **Play** to start the game or open
 `main.tscn` directly in the editor to iterate on gameplay.

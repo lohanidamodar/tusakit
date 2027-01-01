@@ -1,7 +1,8 @@
-[gd_scene load_steps=<<if eq .Controller "third-person">>6<<else>>3<<end>> format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://game/player/player_controller.gd" id="1"]
-
+<<if .Has "interact">>[ext_resource type="Script" path="res://game/interact/interactor.gd" id="interactor"]
+<<end>>
 [sub_resource type="CapsuleShape3D" id="capsule"]
 radius = 0.32
 height = 1.75
@@ -49,4 +50,7 @@ position = Vector3(0, 1.56, 0)
 current = true
 fov = 72.0
 near = 0.04
+<<end>><<if .Has "interact">>
+[node name="Interactor" type="Node" parent="."]
+script = ExtResource("interactor")
 <<end>>

@@ -1,0 +1,92 @@
+extends Node
+## Finds the thing the player is facing and uses it. Lives under the player, and
+## works the same in first and third person.
+
+signal target_changed(target: Node3D)
+
+const Interactable := preload("res://game/interact/interactable.gd")
+const Prompt := preload("res://game/interact/interact_prompt.gd")
+
+## Height of the player's eyes above their feet.
+@export var eye_height := 1.5
+## How directly the player must look. 1 is dead centre, 0 is anything ahead.
+@export_range(0.0, 1.0, 0.01) var focus := 0.72
+
+var enabled := true:
+	set(value):
+		enabled = value
+		if not enabled:
+			_aim(null)
+var target: Interactable
+var prompt := Prompt.new()
+@onready var _player: Node3D = get_parent()
+
+
+func _ready() -> void:
+	add_child(prompt)
+	prompt.pressed.connect(use)
+
+
+func _physics_process(_delta: float) -> void:
+	if enabled:
+		_aim(_best())
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("interact") and not event.is_echo() and use():
+		get_viewport().set_input_as_handled()
+
+
+func use() -> bool:
+	if not enabled or not is_instance_valid(target) or not target.enabled:
+		return false
+	target.use(_player)
+	return true
+
+
+func _best() -> Interactable:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return null
+	var eyes := _player.global_position + Vector3.UP * eye_height
+	var ahead := -camera.global_basis.z
+	var found: Interactable
+	var best := -INF
+	for node in get_tree().get_nodes_in_group(Interactable.GROUP):
+		var item := node as Interactable
+		if item == null or not item.enabled or not item.is_visible_in_tree():
+			continue
+		var at := item.global_position
+		# Measure on the ground, so a low jar is as easy to reach as a high bell.
+		var distance := Vector2(at.x - eyes.x, at.z - eyes.z).length()
+		if distance > item.reach or absf(at.y - eyes.y) > 2.5:
+			continue
+		var facing := ahead.dot(camera.global_position.direction_to(at))
+		if facing < focus:
+			continue
+		var score := facing - distance / item.reach * 0.25
+		if score > best and _can_see(eyes, item):
+			best = score
+			found = item
+	return found
+
+
+func _can_see(eyes: Vector3, item: Interactable) -> bool:
+	var query := PhysicsRayQueryParameters3D.create(eyes, item.global_position)
+	if _player is CollisionObject3D:
+		query.exclude = [(_player as CollisionObject3D).get_rid()]
+	var hit := _player.get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return true
+	# The object's own collider is not in the way.
+	var body: Node = hit.collider
+	return item.get_parent().is_ancestor_of(body) or item.get_parent() == body \
+		or item.global_position.distance_to(hit.position) < 0.35
+
+
+func _aim(next: Interactable) -> void:
+	if next == target and (next == null or prompt.visible):
+		return
+	target = next
+	prompt.show_for(next)
+	target_changed.emit(next)

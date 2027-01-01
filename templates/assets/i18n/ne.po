@@ -63,3 +63,75 @@ msgstr "क्यामेराको संवेदनशीलता"
 
 msgid "WASD to move · Mouse to look · Space to jump"
 msgstr "हिँड्न WASD · हेर्न माउस · उफ्रन Space"
+
+msgid "An evening in the courtyard"
+msgstr "चोकको एक साँझ"
+
+msgid "WASD to move · Mouse to look · E to use"
+msgstr "हिँड्न WASD · हेर्न माउस · चलाउन E"
+
+msgid "Talk to the caretaker"
+msgstr "हेरालुसँग कुरा गर्नुहोस्"
+
+msgid "Take the oil jar"
+msgstr "तेलको भाँडो लिनुहोस्"
+
+msgid "Light the three lamps"
+msgstr "तीनवटा बत्ती बाल्नुहोस्"
+
+msgid "Go back to the caretaker"
+msgstr "हेरालुकहाँ फर्कनुहोस्"
+
+msgid "The courtyard is lit"
+msgstr "चोक उज्यालो भयो"
+
+msgid "Talk"
+msgstr "कुरा गर्नुहोस्"
+
+msgid "Take the oil"
+msgstr "तेल लिनुहोस्"
+
+msgid "Light the lamp"
+msgstr "बत्ती बाल्नुहोस्"
+
+msgid "Drink"
+msgstr "पानी पिउनुहोस्"
+
+msgid "Ring the bell"
+msgstr "घण्टी बजाउनुहोस्"
+
+msgid "Sit and rest"
+msgstr "बसेर थकाइ मार्नुहोस्"
+
+msgid "Caretaker"
+msgstr "हेरालु"
+
+msgid "You came at a good time. It will be dark soon."
+msgstr "ठिक समयमा आउनुभयो। अब छिट्टै अँध्यारो हुन्छ।"
+
+msgid "The oil jar is on the rest house step. Will you light the three lamps?"
+msgstr "तेलको भाँडो पाटीको खुड्किलामा छ। तीनवटा बत्ती बालिदिनुहुन्छ?"
+
+msgid "The jar is on the rest house step, just behind me."
+msgstr "भाँडो पाटीको खुड्किलामै छ, मेरो ठीक पछाडि।"
+
+msgid "Three lamps. One by each side wall and one at the back."
+msgstr "तीनवटा बत्ती छन्। दुईतिरका पर्खालनेर एउटा-एउटा र पछाडि एउटा।"
+
+msgid "Look at that. Now people can find their way home."
+msgstr "हेर्नुहोस् त! अब मानिसहरूले घरको बाटो भेट्टाउँछन्।"
+
+msgid "Thank you. Stay as long as you like."
+msgstr "धन्यवाद। मन लागेसम्म बस्नुहोस्।"
+
+msgid "The caretaker's oil jar. Ask before you take it."
+msgstr "हेरालुको तेलको भाँडो। लिनुअघि सोध्नुहोस्।"
+
+msgid "The lamp is dry. It needs oil."
+msgstr "बत्तीमा तेल छैन। तेल चाहिन्छ।"
+
+msgid "The water is cold and sweet."
+msgstr "पानी चिसो र मीठो छ।"
+
+msgid "The stone is still warm from the sun."
+msgstr "ढुङ्गा अझै घामले न्यानो छ।"

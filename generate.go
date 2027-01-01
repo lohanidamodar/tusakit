@@ -96,7 +96,9 @@ func plan(cfg spec) ([]outputFile, error) {
 		}
 	}
 	controller := "game/starter.gd"
-	if cfg.Has("sample") {
+	if cfg.Explore() {
+		controller = "game/explore.gd"
+	} else if cfg.Has("sample") {
 		controller = "game/beacons_3d.gd"
 		if cfg.Is2D() {
 			controller = "game/beacons_2d.gd"
@@ -105,31 +107,25 @@ func plan(cfg spec) ([]outputFile, error) {
 	if err := render(controller+".tmpl", "game/main.gd"); err != nil {
 		return nil, err
 	}
-	for _, component := range []struct {
-		feature string
-		paths   []string
-	}{
-		{"menu", []string{"game/ui/main_menu.tscn", "game/ui/main_menu.gd"}},
-		{"pause", []string{"game/services/pause.gd", "game/ui/pause_menu.gd"}},
-		{"settings", []string{"game/services/settings.gd", "game/ui/settings_menu.gd"}},
-		{"save", []string{"game/services/save.gd"}},
-		{"audio", []string{"default_bus_layout.tres", "game/services/audio_feedback.gd"}},
-		{"perf", []string{"game/ui/perf_hud.gd"}},
-		{"touch", []string{"game/ui/touch_joystick.gd"}},
-		{"locale", []string{"game/services/locale.gd", "docs/LOCALIZATION.md"}},
-		{"achievements", []string{"game/services/achievements.gd"}},
-		{"steam", []string{"game/services/steam.gd", "docs/STEAM.md"}},
-		{"vat", []string{"game/crowds/vat_crowd.gd", "game/crowds/vat_crowd.gdshader", "docs/VAT.md"}},
-		{"shilpa", []string{"assets/shilpa/README.md", "assets/shilpa/vat_texture.import.example", "tools/shilpa_glb_import.gd"}},
-		{"theme", []string{"game/ui/starter_theme.tres", "docs/THEME.md"}},
-		{"sample", []string{"tools/bot.gd"}},
-	} {
-		if cfg.Has(component.feature) {
-			for _, name := range component.paths {
-				if err := render(name+".tmpl", name); err != nil {
-					return nil, err
-				}
+	for _, b := range bricks {
+		if !cfg.Has(b.name) {
+			continue
+		}
+		for _, name := range b.paths {
+			if err := render(name+".tmpl", name); err != nil {
+				return nil, err
 			}
+		}
+	}
+	if cfg.Explore() {
+		if err := render("tools/explore_bot.gd.tmpl", "tools/bot.gd"); err != nil {
+			return nil, err
+		}
+		if err := render("game/story.gd.tmpl", "game/story.gd"); err != nil {
+			return nil, err
+		}
+		if err := copyTree("templates/game/world", "game/world"); err != nil {
+			return nil, err
 		}
 	}
 	if cfg.HasController() {
@@ -154,7 +150,12 @@ func plan(cfg spec) ([]outputFile, error) {
 			}
 		}
 	}
+	manifest, err := renderManifest(cfg)
+	if err != nil {
+		return nil, err
+	}
 	files = append(files,
+		outputFile{manifestName, manifest, 0644},
 		outputFile{"godot.version", []byte(cfg.Version + "\n"), 0644},
 		outputFile{"export_presets.cfg", []byte(renderExports(cfg)), 0644},
 	)
@@ -175,7 +176,7 @@ func plan(cfg spec) ([]outputFile, error) {
 }
 
 func printPlan(w io.Writer, base string, cfg spec, files []outputFile) {
-	fmt.Fprintf(w, "Project: %s (%s, %s, %s)\n", join(base, cfg.Name), cfg.Dimension, cfg.Camera, cfg.Orientation)
+	fmt.Fprintf(w, "Project: %s (%s, %s, %s)\nTemplate: %s\n", join(base, cfg.Name), cfg.Dimension, cfg.Camera, cfg.Orientation, cfg.Template)
 	fmt.Fprintf(w, "Godot: %s | targets: %s\n", cfg.Version, strings.Join(cfg.Targets, ", "))
 	if cfg.HasController() {
 		fmt.Fprintf(w, "Player controller: %s\n", cfg.Controller)

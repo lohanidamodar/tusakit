@@ -1,0 +1,23 @@
+extends RefCounted
+
+const Quest := preload("res://game/quest/quest.gd")
+const STEPS := [
+	{"text": "First", "needs": [&"a"]},
+	{"text": "Both", "needs": [&"b", &"c"]},
+]
+
+
+func run(_tree: SceneTree, check: Callable) -> void:
+	var scratch := "user://tusakit-quest-test-%d.cfg" % OS.get_process_id()
+	var quest := Quest.new(STEPS, scratch)
+	check.call(not quest.mark(&"b"), "quest ignores a later step")
+	check.call(quest.mark(&"a") and quest.text() == "Both", "quest moves to the next step")
+	check.call(quest.mark(&"c") and not quest.mark(&"c"), "quest counts each thing once")
+	var loaded := Quest.new(STEPS, scratch)
+	loaded.restore()
+	check.call(loaded.has(&"c") and loaded.left(1) == 1, "quest progress is restored")
+	var ended := [false]
+	loaded.completed.connect(func() -> void: ended[0] = true)
+	loaded.mark(&"b")
+	check.call(loaded.is_complete() and ended[0], "quest completes")
+	DirAccess.remove_absolute(scratch)

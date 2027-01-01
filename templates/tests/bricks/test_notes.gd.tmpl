@@ -1,0 +1,38 @@
+extends RefCounted
+
+const Store := preload("res://game/debug/note_store.gd")
+
+
+func run(tree: SceneTree, check: Callable) -> void:
+	var before := Store.folder
+	Store.folder = "user://tusakit-notes-test-%d" % OS.get_process_id()
+	var stage := Node3D.new()
+	tree.root.add_child(stage)
+	var camera := Camera3D.new()
+	camera.position.z = 5.0
+	stage.add_child(camera)
+	camera.make_current()
+	var crate := MeshInstance3D.new()
+	crate.name = "Crate"
+	crate.mesh = BoxMesh.new()
+	stage.add_child(crate)
+	await tree.process_frame
+	var tool := tree.root.get_node("DevNotes")
+	check.call(tool.call("open") and tree.paused, "notes stop the game")
+	await tree.process_frame
+	await tool.call("begin", tree.root.get_visible_rect().size * 0.5)
+	(tool.get("words") as TextEdit).text = "Make it round"
+	tool.call("save")
+	var saved := Store.all()
+	check.call(saved.size() == 1 and saved[0].object.name == "Crate", "a note knows its object")
+	check.call(saved.size() == 1 and absf(saved[0].position[2] - 0.5) < 0.01, "a note sits on the surface")
+	check.call(Store.set_status(1, "fixed") and Store.all()[0].status == "fixed", "a note can be marked fixed")
+	check.call(Store.remove(1) and Store.all().is_empty(), "a note can be deleted")
+	tool.call("close")
+	check.call(not tree.paused and tree.root.get_camera_3d() == camera, "closing notes gives the game back")
+	for file in [".gdignore", "notes.json"]:
+		DirAccess.remove_absolute(Store.folder.path_join(file))
+	DirAccess.remove_absolute(Store.folder)
+	Store.folder = before
+	stage.queue_free()
+	await tree.process_frame

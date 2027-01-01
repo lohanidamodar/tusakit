@@ -1,0 +1,55 @@
+extends RefCounted
+
+const Interactable := preload("res://game/interact/interactable.gd")
+const Interactor := preload("res://game/interact/interactor.gd")
+
+
+func run(tree: SceneTree, check: Callable) -> void:
+	var stage := Node3D.new()
+	tree.root.add_child(stage)
+	var player := Node3D.new()
+	var camera := Camera3D.new()
+	camera.position.y = 1.5
+	player.add_child(camera)
+	var interactor := Interactor.new()
+	player.add_child(interactor)
+	stage.add_child(player)
+	camera.make_current()
+	var near := _thing(stage, Vector3(0, 1.5, -1.5))
+	var behind := _thing(stage, Vector3(0, 1.5, 1.0))
+	var uses := [0]
+	near.used.connect(func(_by: Node3D) -> void: uses[0] += 1)
+	for frame in 3:
+		await tree.physics_frame
+	check.call(interactor.target == near, "player aims at what is in front")
+	check.call(interactor.use() and uses[0] == 1, "using it sends one signal")
+	await tree.process_frame
+	var box: Rect2 = interactor.prompt.panel.get_global_rect()
+	var middle := tree.root.get_visible_rect().get_center()
+	check.call(absf(box.get_center().x - middle.x) < 2.0 and box.position.y > middle.y, "the prompt is centred below the view")
+	near.enabled = false
+	await tree.physics_frame
+	await tree.physics_frame
+	check.call(interactor.target == null and behind.enabled, "nothing behind the player is offered")
+	near.enabled = true
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	wall.add_child(shape)
+	wall.scale = Vector3(1, 4, 0.1)
+	wall.position = Vector3(0, 1.5, -0.7)
+	stage.add_child(wall)
+	for frame in 3:
+		await tree.physics_frame
+	check.call(interactor.target == null, "a wall blocks reach")
+	stage.queue_free()
+	await tree.process_frame
+
+
+func _thing(stage: Node3D, at: Vector3) -> Interactable:
+	var object := Node3D.new()
+	object.position = at
+	var item := Interactable.new()
+	object.add_child(item)
+	stage.add_child(object)
+	return item

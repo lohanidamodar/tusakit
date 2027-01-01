@@ -1,0 +1,89 @@
+extends RefCounted
+## A list of steps. A step is finished when everything in its "needs" has
+## happened, in any order. The world looks at `done` to restore itself.
+##     var quest := Quest.new([{"text": "Light the lamps", "needs": [&"lamp_1", &"lamp_2"]}])
+##     quest.mark(&"lamp_1")
+
+signal changed
+signal completed
+
+const VERSION := 1
+
+var steps: Array
+var done: Array[StringName] = []
+## Where to keep progress. Leave empty to keep it in memory only.
+var path := ""
+
+
+func _init(list: Array = [], save_path: String = "") -> void:
+	steps = list
+	path = save_path
+
+
+## The step to do now. Equals steps.size() when the quest is complete.
+func index() -> int:
+	for at in steps.size():
+		if left(at) > 0:
+			return at
+	return steps.size()
+
+
+func is_complete() -> bool:
+	return index() == steps.size()
+
+
+func text() -> String:
+	return "" if is_complete() else steps[index()].text
+
+
+func total(step: int) -> int:
+	return steps[step].needs.size()
+
+
+func left(step: int) -> int:
+	return steps[step].needs.filter(func(need: StringName) -> bool: return need not in done).size()
+
+
+func has(what: StringName) -> bool:
+	return what in done
+
+
+## Something happened. Returns false if it does not belong to the current step.
+func mark(what: StringName) -> bool:
+	if is_complete() or what in done or what not in steps[index()].needs:
+		return false
+	done.append(what)
+	store()
+	changed.emit()
+	if is_complete():
+		completed.emit()
+	return true
+
+
+func restart() -> void:
+	done.clear()
+	store()
+	changed.emit()
+
+
+func store() -> void:
+	if path.is_empty():
+		return
+	var data := ConfigFile.new()
+	data.set_value("quest", "version", VERSION)
+	data.set_value("quest", "done", done.map(func(what: StringName) -> String: return String(what)))
+	var temporary := path + ".tmp"
+	var failure := data.save(temporary)
+	if failure == OK:
+		failure = DirAccess.rename_absolute(temporary, path)
+	if failure != OK:
+		push_warning("Could not save the quest: %s" % error_string(failure))
+
+
+func restore() -> void:
+	done.clear()
+	var data := ConfigFile.new()
+	if path.is_empty() or data.load(path) != OK or data.get_value("quest", "version", 0) != VERSION:
+		return
+	for what: Variant in data.get_value("quest", "done", []):
+		done.append(StringName(str(what)))

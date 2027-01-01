@@ -11,13 +11,16 @@ import (
 	"strings"
 )
 
-const version = "0.2.0"
+const version = "0.3.0"
 
 const usage = `TusaKit v` + version + ` — Godot project generator
 
 Usage:
   tusakit create [game] [options]
-  tusakit verify --godot PATH [--godot-alt PATH] [--out DIR] [--screenshots]
+  tusakit add BRICK... [--project DIR] [--dry-run] [--keep-mine]
+  tusakit templates
+  tusakit bricks
+  tusakit verify --godot PATH [--godot-alt PATH] [--only CASES] [--out DIR] [--screenshots]
   tusakit install-editor --godot-version TAG --editor-sha256 HEX --templates-sha256 HEX [--out DIR]
 
 Use tusakit create --help for generation options.
@@ -29,6 +32,7 @@ const createUsage = `Usage: tusakit create [game] [options]
   --spec FILE           Read a game.yaml, which may supply the game name
   --dry-run             Print the resolved settings and file plan
   --out DIR             Existing parent directory (default current directory)
+  --template VALUE      starter, explore (see tusakit templates)
   --dimension VALUE     2d, 3d, 2.5d
   --camera VALUE        top-down, side, chase (third-person), isometric, portrait-lane
   --controller VALUE    none, first-person, third-person (3D only)
@@ -38,13 +42,27 @@ const createUsage = `Usage: tusakit create [game] [options]
   --godot-version TAG   Exact release, e.g. 4.8-stable, 4.7-stable, 4.8-rc3
   --features LIST       all, none, or comma-separated modules:
                         menu, pause, settings, save, audio, perf, touch, gamepad,
-                        locale, achievements, steam, vat, shilpa, theme, sample
+                        locale, achievements, steam, vat, shilpa, theme, interact,
+                        dialogue, quest, notes, sample (see tusakit bricks)
   --skills LIST         all, none, or comma-separated skills:
                         game-feel, maximizing-game-feel, game-ui-ux, input-systems,
                         godot-ui-designer
   --mcp-command CMD      Executable for the optional Godot MCP config
   --no-git              Skip git init in the generated directory
   --help                Show this help
+`
+
+const addUsage = `Usage: tusakit add BRICK... [options]
+
+Puts bricks into a project that TusaKit made, and keeps your edits.
+
+  --project DIR         The project (default current directory)
+  --dry-run             Print what would change
+  --keep-mine           Where you edited the same lines, keep your file and write
+                        the new one beside it as .tusakit-new
+  --help                Show this help
+
+Run tusakit bricks to see what you can add.
 `
 
 type cliArgs struct {
@@ -99,7 +117,7 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer, prompt
 		fmt.Fprintln(out, version)
 		return nil
 	case "create":
-		opts, err := parseArgs(args[1:], "spec out dimension camera controller targets orientation renderer godot-version features skills mcp-command", "yes dry-run no-git", true)
+		opts, err := parseArgs(args[1:], "spec out template dimension camera controller targets orientation renderer godot-version features skills mcp-command", "yes dry-run no-git", true)
 		if err != nil {
 			return err
 		}
@@ -132,13 +150,39 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer, prompt
 		}
 		fmt.Fprintf(out, "Created %s\nOpen %s in Godot %s.\n", dest, join(dest, "project.godot"), cfg.Version)
 		return nil
+	case "templates":
+		printTemplates(out)
+		return nil
+	case "bricks":
+		printBricks(out)
+		return nil
+	case "add":
+		names := []string{}
+		rest := args[1:]
+		for len(rest) > 0 && !strings.HasPrefix(rest[0], "-") {
+			names = append(names, csv(rest[0])...)
+			rest = rest[1:]
+		}
+		opts, err := parseArgs(rest, "project", "dry-run keep-mine", false)
+		if err != nil {
+			return err
+		}
+		if opts.flags["help"] || len(names) == 0 {
+			fmt.Fprint(out, addUsage)
+			return nil
+		}
+		dir := opts.values["project"]
+		if dir == "" {
+			dir = "."
+		}
+		return addBricks(ctx, dir, names, opts.flags["keep-mine"], opts.flags["dry-run"], out)
 	case "verify":
-		opts, err := parseArgs(args[1:], "godot godot-alt out", "screenshots", false)
+		opts, err := parseArgs(args[1:], "godot godot-alt out only", "screenshots", false)
 		if err != nil {
 			return err
 		}
 		if opts.flags["help"] {
-			fmt.Fprintln(out, "Usage: tusakit verify --godot PATH [--godot-alt PATH] [--out DIR] [--screenshots]")
+			fmt.Fprintln(out, "Usage: tusakit verify --godot PATH [--godot-alt PATH] [--only CASES] [--out DIR] [--screenshots]")
 			return nil
 		}
 		return verify(ctx, opts, out)

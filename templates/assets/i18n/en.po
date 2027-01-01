@@ -63,3 +63,75 @@ msgstr "Look sensitivity"
 
 msgid "WASD to move · Mouse to look · Space to jump"
 msgstr "WASD to move · Mouse to look · Space to jump"
+
+msgid "An evening in the courtyard"
+msgstr "An evening in the courtyard"
+
+msgid "WASD to move · Mouse to look · E to use"
+msgstr "WASD to move · Mouse to look · E to use"
+
+msgid "Talk to the caretaker"
+msgstr "Talk to the caretaker"
+
+msgid "Take the oil jar"
+msgstr "Take the oil jar"
+
+msgid "Light the three lamps"
+msgstr "Light the three lamps"
+
+msgid "Go back to the caretaker"
+msgstr "Go back to the caretaker"
+
+msgid "The courtyard is lit"
+msgstr "The courtyard is lit"
+
+msgid "Talk"
+msgstr "Talk"
+
+msgid "Take the oil"
+msgstr "Take the oil"
+
+msgid "Light the lamp"
+msgstr "Light the lamp"
+
+msgid "Drink"
+msgstr "Drink"
+
+msgid "Ring the bell"
+msgstr "Ring the bell"
+
+msgid "Sit and rest"
+msgstr "Sit and rest"
+
+msgid "Caretaker"
+msgstr "Caretaker"
+
+msgid "You came at a good time. It will be dark soon."
+msgstr "You came at a good time. It will be dark soon."
+
+msgid "The oil jar is on the rest house step. Will you light the three lamps?"
+msgstr "The oil jar is on the rest house step. Will you light the three lamps?"
+
+msgid "The jar is on the rest house step, just behind me."
+msgstr "The jar is on the rest house step, just behind me."
+
+msgid "Three lamps. One by each side wall and one at the back."
+msgstr "Three lamps. One by each side wall and one at the back."
+
+msgid "Look at that. Now people can find their way home."
+msgstr "Look at that. Now people can find their way home."
+
+msgid "Thank you. Stay as long as you like."
+msgstr "Thank you. Stay as long as you like."
+
+msgid "The caretaker's oil jar. Ask before you take it."
+msgstr "The caretaker's oil jar. Ask before you take it."
+
+msgid "The lamp is dry. It needs oil."
+msgstr "The lamp is dry. It needs oil."
+
+msgid "The water is cold and sweet."
+msgstr "The water is cold and sweet."
+
+msgid "The stone is still warm from the sun."
+msgstr "The stone is still warm from the sun."

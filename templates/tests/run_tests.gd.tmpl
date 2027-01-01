@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Movement := preload("res://game/core/movement.gd")
+<<if not .Explore>>const Movement := preload("res://game/core/movement.gd")
 
-var failures := 0
+<<end>>var failures := 0
 
 
 func _initialize() -> void:
@@ -10,7 +10,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var model := Movement.new()
+<<if not .Explore>>	var model := Movement.new()
 	var start := model.position
 	model.step(Vector2(1, -1), 1.0 / 60.0)
 	_check(is_equal_approx(start.distance_to(model.position), Movement.SPEED / 60.0), "diagonal speed")
@@ -20,7 +20,7 @@ func _run() -> void:
 	model.step(Vector2.ZERO, 0.0)
 	model.step(Vector2.ZERO, 0.0)
 	_check(model.collected == [0], "beacon triggers once")
-	for action in ["move_up", "move_down", "move_left", "move_right", "primary", "pause_game"]:
+<<end>>	for action in ["move_up", "move_down", "move_left", "move_right", "primary", "pause_game"]:
 		_check(InputMap.has_action(action), "input " + action)
 	_check_key(&"move_left", KEY_LEFT)
 	_check_key(&"move_right", KEY_RIGHT)
@@ -58,8 +58,8 @@ func _run() -> void:
 <<if .Is2D>>	_check(game is Node2D, "2D root")
 <<else>>	_check(game is Node3D, "3D root")
 <<end>><<if .Has "sample">>	_check(game.get("model") != null, "sample model")
-<<if .HasController>>	await _test_controller(game)
-<<end>><<end>><<if .Has "pause">>	var hud: Node = game.get("hud")
+<<end>><<if and .HasController .Playable>>	await _test_controller(game)
+<<end>><<if .Has "pause">>	var hud: Node = game.get("hud")
 	var overlay: Control = hud.get("pause_menu")
 	_pause_input(hud)
 	_check(paused and overlay.visible, "pause action stops the game and opens the pause menu")
@@ -90,6 +90,7 @@ func _run() -> void:
 <<end>>	if is_instance_valid(game):
 		game.queue_free()
 	await process_frame
+	await _run_folder("res://tests/bricks")
 	print("TUSAKIT_TEST_FAILURES=", failures)
 	quit(0 if failures == 0 else 1)
 
@@ -161,7 +162,7 @@ func _run() -> void:
 
 
 <<end>>
-<<end>><<if and .HasController (.Has "sample")>>func _test_controller(game: Node) -> void:
+<<end>><<if and .HasController .Playable>>func _test_controller(game: Node) -> void:
 	var body: CharacterBody3D = game.get("player_controller")
 	_check(body != null, "selected controller is in the sample")
 	if body == null:
@@ -180,7 +181,17 @@ func _run() -> void:
 	_check(body.position.distance_to(start) > 0.4, "WASD input moves the physical controller")
 
 
-<<end>>func _check(ok: bool, label: String) -> void:
+<<end>>## Every script in the folder has run(tree, check). New bricks bring their own.
+func _run_folder(folder: String) -> void:
+	if not DirAccess.dir_exists_absolute(folder):
+		return
+	for file in DirAccess.get_files_at(folder):
+		if file.ends_with(".gd"):
+			var suite: RefCounted = load(folder.path_join(file)).new()
+			await suite.call("run", self, _check)
+
+
+func _check(ok: bool, label: String) -> void:
 	if not ok:
 		failures += 1
 		push_error("Test failed: " + label)
