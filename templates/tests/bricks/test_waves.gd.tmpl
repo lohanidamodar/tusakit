@@ -1,0 +1,17 @@
+extends RefCounted
+
+const Waves := preload("res://game/waves/waves.gd")
+
+
+func run(_tree: SceneTree, check: Callable) -> void:
+	for step: float in [1.0 / 60.0, 1.0 / 7.0]:
+		var waves := Waves.new([
+			{"kind": 0, "from": 0.0, "to": 10.0, "rate": 2.0},
+			{"kind": 1, "at": 5.0, "count": 3},
+		])
+		var counts := [0, 0]
+		for tick in int(12.0 / step):
+			for kind in waves.advance(step):
+				counts[kind] += 1
+		check.call(absi(counts[0] - 20) <= 1, "a steady row arrives at its rate")
+		check.call(counts[1] == 3, "a sudden row arrives once")

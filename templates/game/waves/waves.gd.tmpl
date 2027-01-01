@@ -1,0 +1,34 @@
+extends RefCounted
+## Turns a table into arrivals. Each row is one of these:
+##     {"kind": 0, "from": 0.0, "to": 60.0, "rate": 1.0, "rate_end": 3.0}
+##     {"kind": 2, "at": 90.0, "count": 8}
+## "rate" is arrivals per second. It moves towards "rate_end" if there is one.
+
+var time := 0.0
+var _rows: Array
+var _owed := PackedFloat32Array()
+
+
+func _init(rows: Array) -> void:
+	_rows = rows
+	_owed.resize(rows.size())
+
+
+## Moves time on and returns the kind of each new arrival.
+func advance(delta: float) -> PackedInt32Array:
+	var arrivals := PackedInt32Array()
+	var before := time
+	time += delta
+	for index in _rows.size():
+		var row: Dictionary = _rows[index]
+		if row.has("at"):
+			if row.at >= before and row.at < time:
+				for number in int(row.count):
+					arrivals.append(row.kind)
+		elif time >= row.from and before < row.to:
+			var through := clampf(inverse_lerp(row.from, row.to, time), 0.0, 1.0)
+			_owed[index] += lerpf(row.rate, row.get("rate_end", row.rate), through) * delta
+			while _owed[index] >= 1.0:
+				_owed[index] -= 1.0
+				arrivals.append(row.kind)
+	return arrivals

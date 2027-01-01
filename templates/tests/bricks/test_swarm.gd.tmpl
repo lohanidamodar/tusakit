@@ -1,0 +1,34 @@
+extends RefCounted
+
+const Grid := preload("res://game/swarm/spatial_grid.gd")
+const SwarmView := preload("res://game/swarm/swarm_view.gd")
+
+
+func run(tree: SceneTree, check: Callable) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var points := PackedVector2Array()
+	for index in 300:
+		points.append(Vector2(rng.randf_range(-80, 80), rng.randf_range(-30, 30)))
+	var grid := Grid.new()
+	grid.rebuild(points)
+	var same := true
+	for question in 40:
+		var at := Vector2(rng.randf_range(-70, 70), rng.randf_range(-30, 30))
+		var got := Array(grid.near(at, 5.0))
+		var want := range(points.size()).filter(func(index: int) -> bool: return points[index].distance_to(at) <= 5.0)
+		got.sort()
+		same = same and got == want
+	check.call(same, "the grid finds the same neighbours as checking every pair")
+	grid.rebuild(PackedVector2Array([Vector2.ZERO, Vector2(0.2, 0), Vector2(9, 0)]))
+	check.call(grid.apart(0, 1.0).x < 0.0 and grid.apart(2, 1.0) == Vector2.ZERO, "crowded points step apart")
+	var view := SwarmView.new()
+	view.setup(BoxMesh.new())
+	tree.root.add_child(view)
+	view.begin()
+	for index in 200:
+		view.put(Vector3(index, 0, 0), 0.0, 1.0)
+	view.finish()
+	check.call(view.count() == 200 and view.multimesh.visible_instance_count == 200, "the swarm grows when it is full")
+	view.queue_free()
+	await tree.process_frame

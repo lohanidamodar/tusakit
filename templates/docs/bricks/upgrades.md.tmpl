@@ -1,0 +1,17 @@
+# Upgrades
+
+```gdscript
+const Upgrades := preload("res://game/upgrades/upgrades.gd")
+const Picker := preload("res://game/upgrades/upgrade_picker.gd")
+var upgrades := Upgrades.new({
+	&"swift": {"name": "Quick feet", "about": "Move faster", "max": 4},
+}, RandomNumberGenerator.new())
+var picker := Picker.new()
+
+add_child(picker)
+picker.picked.connect(func(id: StringName) -> void: upgrades.take(id))
+picker.open(upgrades, upgrades.offer())
+```
+
+Use `upgrades.rank(&"swift")` in your rules. Pause your own game while the cards
+are open. "needs" in a row names an upgrade that has to come first.

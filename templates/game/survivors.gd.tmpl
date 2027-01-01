@@ -1,0 +1,229 @@
+extends Node3D
+## Draws the night and passes input to it. The rules are in game/night.gd and
+## the numbers in game/balance.gd.
+
+const Night := preload("res://game/night.gd")
+const Balance := preload("res://game/balance.gd")
+const Movement := preload("res://game/core/movement.gd")
+const Hud := preload("res://game/hud.gd")
+const NightHud := preload("res://game/night_hud.gd")
+const SwarmView := preload("res://game/swarm/swarm_view.gd")
+const MothMesh := preload("res://game/field/moth_mesh.gd")
+const MothShader := preload("res://game/field/moth.gdshader")
+
+var model := Night.new()
+var hud := Hud.new()
+var night_hud := NightHud.new()
+var camera := Camera3D.new()
+var _moths := SwarmView.new()
+var _sparks := SwarmView.new()
+var _drops := SwarmView.new()
+var _puffs := SwarmView.new()
+var _embers := SwarmView.new()
+var _ring := MeshInstance3D.new()
+var _puff_list: Array = []
+var _shake := 0.0
+var _focus := Vector3.ZERO
+var _stride := 0.0
+<<if .Has "touch">>var joystick := preload("res://game/ui/touch_joystick.gd").new()
+<<end>>@onready var world: Node3D = $World
+@onready var keeper: Node3D = $World/Keeper
+@onready var _sun: DirectionalLight3D = $World/Moon
+@onready var _environment: Environment = ($World/Environment as WorldEnvironment).environment
+@onready var _lantern: OmniLight3D = $World/Keeper/Lantern/Light
+
+
+func _ready() -> void:
+	# The dawn changes the sky, and the next run must start dark again.
+	_environment = _environment.duplicate(true)
+	($World/Environment as WorldEnvironment).environment = _environment
+	var paint := ShaderMaterial.new()
+	paint.shader = MothShader
+	_add_swarm(_moths, MothMesh.build(), paint)
+	_add_swarm(_sparks, _ball(0.16), _glow(Color("#ffe39a"), 3.0))
+	_add_swarm(_embers, _ball(0.3), _glow(Color("#ff8a3c"), 2.6))
+	_add_swarm(_drops, _gem(), _glow(Color("#5fe0b0"), 0.6))
+	var dust := _glow(Color("#ffe9c4"), 0.5)
+	dust.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dust.albedo_color.a = 0.45
+	_add_swarm(_puffs, _ball(0.42), dust)
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.94
+	torus.outer_radius = 1.0
+	_ring.mesh = torus
+	_ring.material_override = _glow(Color("#ffd27a"), 2.0)
+	add_child(_ring)
+	add_child(camera)
+	camera.make_current()
+	_place_camera(1.0)
+	add_child(hud)
+<<if .Has "touch">>	hud.root.add_child(joystick)
+<<end>>	hud.root.add_child(night_hud)
+	hud.root.move_child(night_hud, 0)
+	night_hud.picker.picked.connect(model.choose)
+	night_hud.again.connect(_play_again)
+<<if .Has "menu">>	night_hud.title.connect(_open_menu)
+<<end>>	_draw_night(0.0)
+	hud.capture_if_requested()
+
+
+func _physics_process(delta: float) -> void:
+	var direction := Movement.input_direction()
+<<if .Has "touch">>	direction += joystick.direction
+<<end>>	advance(direction, delta)
+
+
+## The screen's up is the field's up, so input needs no turning.
+func advance(direction: Vector2, delta: float) -> void:
+	model.tick(delta, direction<<if eq .Camera "isometric">>.rotated(-PI / 4.0)<<end>>)
+	if model.state == Night.PLAYING:
+		_stride += direction.limit_length().length() * delta * 11.0
+	for event: Array in model.events:
+		_on_event(event[0], event[1])
+	model.events.clear()
+
+
+func _process(delta: float) -> void:
+	_draw_night(delta)
+	_place_camera(delta)
+
+
+func _on_event(what: StringName, place: Vector2) -> void:
+	match what:
+		&"beaten":
+			_puff_list.append([place, 0.0])
+		&"hurt":
+			_shake = 0.35
+			night_hud.flash()
+<<if .Has "audio">>			GameAudio.play_note(0.35, -4.0)
+		&"light":
+			GameAudio.play_note(1.5 + 0.05 * (model.light % 8), -16.0)
+<<end>>		&"queen":
+			night_hud.announce("The moth queen is here")
+			_shake = 0.5
+		&"level":
+			night_hud.picker.open(model.upgrades, model.choices)
+<<if .Has "audio">>			GameAudio.play_note(1.0, 0.0)
+<<end>>		&"won", &"lost":
+			night_hud.show_result(model)
+<<if .Has "save">>			GameSave.record_progress(int(model.time))
+<<end>><<if .Has "achievements">>			if what == &"won":
+				Achievements.unlock(&"saw_the_dawn")
+<<end>>
+
+func _play_again() -> void:
+	get_tree().reload_current_scene()
+
+
+<<if .Has "menu">>func _open_menu() -> void:
+	get_tree().change_scene_to_file("res://game/ui/main_menu.tscn")
+
+
+<<end>>func _draw_night(delta: float) -> void:
+	night_hud.refresh(model)
+	keeper.position = Vector3(model.at.x, 0.0, model.at.y)
+	keeper.rotation.y = lerp_angle(keeper.rotation.y, atan2(model.facing.x, model.facing.y), minf(1.0, delta * 12.0))
+	keeper.position.y = absf(sin(_stride)) * 0.07
+	keeper.rotation.z = sin(_stride) * 0.05
+	keeper.visible = model.state != Night.LOST or model.health > 0.0
+	_moths.begin()
+	var clock := Time.get_ticks_msec() * 0.001
+	for index in model.moths.size():
+		var row: Dictionary = Balance.MOTHS[model.moth_kind[index]]
+		var place := model.moths[index]
+		var to_player := model.at - place
+		var beat := fposmod(index * 0.37, 1.0)
+		var height: float = 0.55 + row.size * 0.35 + 0.16 * sin(clock * 2.5 + beat * TAU)
+		_moths.put(Vector3(place.x, height, place.y), atan2(to_player.x, to_player.y), row.size, row.color,
+			Color(beat, 1.0 if model.moth_flash[index] > 0.0 else 0.0, 0, 0))
+	_moths.finish()
+	_sparks.begin()
+	for place in model.sparks:
+		_sparks.put(Vector3(place.x, 0.95, place.y), 0.0, 1.0)
+	_sparks.finish()
+	_embers.begin()
+	for place in model.embers():
+		_embers.put(Vector3(place.x, 0.9, place.y), 0.0, 1.0)
+	_embers.finish()
+	_drops.begin()
+	for index in model.drops.size():
+		var place := model.drops[index]
+		var size := 1.0 + 0.12 * minf(model.drop_light[index], 10.0)
+		_drops.put(Vector3(place.x, 0.35 + 0.08 * sin(clock * 3.0 + index), place.y), clock * 2.0, size)
+	_drops.finish()
+	_puffs.begin()
+	for puff: Array in _puff_list:
+		puff[1] += delta * 4.0
+		_puffs.put(Vector3(puff[0].x, 0.8 + puff[1] * 0.5, puff[0].y), 0.0, maxf(0.01, (1.0 - puff[1]) * 0.9))
+	_puff_list = _puff_list.filter(func(puff: Array) -> bool: return puff[1] < 1.0)
+	_puffs.finish()
+	_ring.visible = model.burst_age < 0.35
+	_ring.position = Vector3(model.at.x, 0.5, model.at.y)
+	_ring.scale = Vector3.ONE * maxf(0.1, model.burst_reach() * model.burst_age / 0.35)
+	_light_sky()
+
+
+## Night until two thirds, then the sky slowly turns to morning.
+func _light_sky() -> void:
+	var dawn := smoothstep(0.62, 1.0, model.time / Balance.NIGHT)
+	_environment.ambient_light_color = Color("#6f7fc4").lerp(Color("#b8a6c4"), dawn)
+	_environment.ambient_light_energy = lerpf(0.26, 0.5, dawn)
+	_environment.background_color = Color("#141c3a").lerp(Color("#e8a582"), dawn)
+	_environment.fog_light_color = _environment.background_color
+	_sun.light_color = Color("#9db4ff").lerp(Color("#ffc08a"), dawn)
+	_sun.light_energy = lerpf(0.28, 0.85, dawn)
+	var flicker := 1.0 + 0.06 * sin(Time.get_ticks_msec() * 0.011)
+	_lantern.light_energy = lerpf(4.2, 1.2, dawn) * flicker * lerpf(0.45, 1.0, model.health / model.max_health())
+
+
+func _place_camera(delta: float) -> void:
+	var target := Vector3(model.at.x, 0.0, model.at.y)
+	_focus = target if delta >= 1.0 else _focus.lerp(target, 1.0 - exp(-delta * 9.0))
+	_shake = maxf(0.0, _shake - delta)
+	var view := get_viewport().get_visible_rect().size
+	# Stand farther back on a tall screen, so the sides are not cut off.
+	var away := 1.0 if view.x > view.y else 1.45
+<<if eq .Camera "top-down">>	camera.fov = 50.0
+	camera.position = _focus + Vector3(0, 20.0, 0.01) * away
+<<else if eq .Camera "isometric">>	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 15.0 * away
+	camera.position = _focus + Vector3(16, 18, 16)
+<<else>>	camera.fov = 46.0
+	camera.position = _focus + Vector3(0, 13.5, 11.0) * away
+<<end>>	camera.look_at(_focus)
+	var nudge := _shake * 0.5
+	camera.position += camera.basis.x * sin(_shake * 90.0) * nudge + camera.basis.y * cos(_shake * 70.0) * nudge * 0.6
+
+
+func _add_swarm(view: SwarmView, mesh: Mesh, paint: Material) -> void:
+	view.setup(mesh, Balance.FIELD_RADIUS + 30.0)
+	view.material_override = paint
+	view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(view)
+
+
+func _glow(color: Color, strength: float) -> StandardMaterial3D:
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = color
+	paint.emission_enabled = true
+	paint.emission = color
+	paint.emission_energy_multiplier = strength
+	return paint
+
+
+func _ball(radius: float) -> SphereMesh:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	mesh.radial_segments = 8
+	mesh.rings = 4
+	return mesh
+
+
+func _gem() -> SphereMesh:
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.15
+	mesh.height = 0.42
+	mesh.radial_segments = 4
+	mesh.rings = 1
+	return mesh

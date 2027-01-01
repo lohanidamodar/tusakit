@@ -32,6 +32,9 @@ var bricks = []brick{
 	{"interact", "Walk up to things and use them, with a prompt", true, []string{"game/interact/interactable.gd", "game/interact/interactor.gd", "game/interact/interact_prompt.gd", "tests/bricks/test_interact.gd", "docs/bricks/interact.md"}},
 	{"dialogue", "Dialogue box for people and thoughts", false, []string{"game/dialogue/dialogue_box.gd", "tests/bricks/test_dialogue.gd", "docs/bricks/dialogue.md"}},
 	{"quest", "Quest steps that save and restore", false, []string{"game/quest/quest.gd", "tests/bricks/test_quest.gd", "docs/bricks/quest.md"}},
+	{"swarm", "Hundreds of moving things without a node for each", true, []string{"game/swarm/spatial_grid.gd", "game/swarm/swarm_view.gd", "tests/bricks/test_swarm.gd", "docs/bricks/swarm.md"}},
+	{"waves", "A table of who arrives when", false, []string{"game/waves/waves.gd", "tests/bricks/test_waves.gd", "docs/bricks/waves.md"}},
+	{"upgrades", "Upgrades with ranks, and cards to pick one of three", false, []string{"game/upgrades/upgrades.gd", "game/upgrades/upgrade_picker.gd", "tests/bricks/test_upgrades.gd", "docs/bricks/upgrades.md"}},
 	{"notes", "Debug tool: press F3, fly around and pin notes to things", true, []string{"game/debug/notes.gd", "game/debug/note_store.gd", "game/debug/note_picker.gd", "game/debug/note_hand.gd", "game/debug/note_shapes.gd", "game/debug/note_panel.gd", "tools/notes.gd", "tests/bricks/test_notes.gd", "docs/bricks/notes.md"}},
 	{"sample", "The three beacons sample of the starter template", false, []string{"tools/bot.gd"}},
 }
@@ -45,7 +48,10 @@ type gameTemplate struct {
 var templates = []gameTemplate{
 	{"starter", "A small arena with three beacons, in 2D, 3D or 2.5D", nil},
 	{"explore", "Walk around a place, talk, use things and follow a quest, in first or third person", []string{"interact", "dialogue", "quest"}},
+	{"survivors", "Hold out against a growing swarm for one night and choose upgrades, seen from above", []string{"swarm", "waves", "upgrades"}},
 }
+
+var survivorsCameras = []string{"chase", "top-down", "isometric"}
 
 func brickNames() []string {
 	names := []string{}
@@ -77,7 +83,7 @@ func (b brick) fits(cfg spec) string {
 	if b.only3D && cfg.Is2D() {
 		return b.name + " needs a 3D or 2.5D project"
 	}
-	if b.name == "sample" && cfg.Explore() {
+	if b.name == "sample" && !cfg.Starter() {
 		return "sample belongs to the starter template"
 	}
 	return ""

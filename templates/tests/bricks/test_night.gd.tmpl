@@ -1,0 +1,21 @@
+extends RefCounted
+
+const Night := preload("res://game/night.gd")
+const Balance := preload("res://game/balance.gd")
+
+
+func run(_tree: SceneTree, check: Callable) -> void:
+	var idle := Night.new(3)
+	while idle.state in [Night.PLAYING, Night.CHOOSING]:
+		if idle.state == Night.CHOOSING:
+			idle.choose(idle.choices[0])
+		idle.tick(1.0 / 30.0, Vector2.ZERO)
+		idle.events.clear()
+	check.call(idle.state == Night.LOST, "standing still does not win")
+	check.call(idle.time > 20.0, "a new player has time to learn")
+	var walker := Night.new(3)
+	for tick in 600:
+		walker.at = walker.at + Vector2.RIGHT
+		walker.health = 1000.0
+		walker.tick(1.0 / 30.0, Vector2.RIGHT)
+	check.call(walker.at.length() <= Balance.FIELD_RADIUS + 0.01, "the hedge stops the player")

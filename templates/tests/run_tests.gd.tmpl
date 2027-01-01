@@ -1,6 +1,6 @@
 extends SceneTree
 
-<<if not .Explore>>const Movement := preload("res://game/core/movement.gd")
+<<if .Starter>>const Movement := preload("res://game/core/movement.gd")
 
 <<end>>var failures := 0
 
@@ -10,7 +10,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-<<if not .Explore>>	var model := Movement.new()
+<<if .Starter>>	var model := Movement.new()
 	var start := model.position
 	model.step(Vector2(1, -1), 1.0 / 60.0)
 	_check(is_equal_approx(start.distance_to(model.position), Movement.SPEED / 60.0), "diagonal speed")

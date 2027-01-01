@@ -135,3 +135,81 @@ msgstr "The water is cold and sweet."
 
 msgid "The stone is still warm from the sun."
 msgstr "The stone is still warm from the sun."
+
+msgid "Keep the lantern burning until dawn"
+msgstr "Keep the lantern burning until dawn"
+
+msgid "Lantern"
+msgstr "Lantern"
+
+msgid "Level"
+msgstr "Level"
+
+msgid "The moth queen is here"
+msgstr "The moth queen is here"
+
+msgid "Choose one"
+msgstr "Choose one"
+
+msgid "Morning has come"
+msgstr "Morning has come"
+
+msgid "The lantern went out"
+msgstr "The lantern went out"
+
+msgid "Time"
+msgstr "Time"
+
+msgid "Moths sent away"
+msgstr "Moths sent away"
+
+msgid "Play again"
+msgstr "Play again"
+
+msgid "Bright sparks"
+msgstr "Bright sparks"
+
+msgid "Sparks hit harder"
+msgstr "Sparks hit harder"
+
+msgid "More sparks"
+msgstr "More sparks"
+
+msgid "Throw one more spark"
+msgstr "Throw one more spark"
+
+msgid "Steady hand"
+msgstr "Steady hand"
+
+msgid "Throw sparks more often"
+msgstr "Throw sparks more often"
+
+msgid "Circling ember"
+msgstr "Circling ember"
+
+msgid "An ember circles you"
+msgstr "An ember circles you"
+
+msgid "Flare"
+msgstr "Flare"
+
+msgid "A ring of light pushes moths away"
+msgstr "A ring of light pushes moths away"
+
+msgid "Quick feet"
+msgstr "Quick feet"
+
+msgid "Move faster"
+msgstr "Move faster"
+
+msgid "Long arms"
+msgstr "Long arms"
+
+msgid "Gather light from farther away"
+msgstr "Gather light from farther away"
+
+msgid "More oil"
+msgstr "More oil"
+
+msgid "Hold more flame and refill some"
+msgstr "Hold more flame and refill some"

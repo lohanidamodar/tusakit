@@ -1,0 +1,28 @@
+extends RefCounted
+
+const Upgrades := preload("res://game/upgrades/upgrades.gd")
+const Picker := preload("res://game/upgrades/upgrade_picker.gd")
+const TABLE := {
+	&"a": {"name": "A", "about": "First", "max": 1},
+	&"b": {"name": "B", "about": "Second", "max": 2, "needs": &"a"},
+}
+
+
+func run(tree: SceneTree, check: Callable) -> void:
+	var upgrades := Upgrades.new(TABLE, RandomNumberGenerator.new())
+	check.call(upgrades.offer() == [&"a"], "an upgrade waits for what it needs")
+	check.call(upgrades.take(&"a") and not upgrades.take(&"a"), "an upgrade stops at its highest rank")
+	check.call(upgrades.offer() == [&"b"], "the next upgrade opens")
+	var picker := Picker.new()
+	tree.root.add_child(picker)
+	var got := []
+	picker.picked.connect(func(id: StringName) -> void: got.append(id))
+	picker.open(upgrades, upgrades.offer())
+	check.call(picker.visible and picker.buttons[0].has_focus(), "the cards open with one in focus")
+	picker.buttons[0].pressed.emit()
+	check.call(got.is_empty(), "a press meant for the game does not pick a card")
+	await tree.create_timer(0.35).timeout
+	picker.buttons[0].pressed.emit()
+	check.call(got == [&"b"] and not picker.visible, "a card can be picked")
+	picker.queue_free()
+	await tree.process_frame

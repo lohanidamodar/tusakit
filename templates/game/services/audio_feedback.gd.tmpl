@@ -1,6 +1,7 @@
 extends Node
 
 var _player := AudioStreamPlayer.new()
+var _notes: Array[AudioStreamPlayer] = []
 
 
 func _ready() -> void:
@@ -11,6 +12,22 @@ func _ready() -> void:
 
 func play_beacon() -> void:
 	_player.play()
+
+
+## The same chime at another pitch and volume, for all kinds of small events.
+func play_note(pitch: float, volume_db := 0.0) -> void:
+	if _notes.size() < 6:
+		var made := AudioStreamPlayer.new()
+		made.bus = &"SFX"
+		made.stream = _player.stream
+		add_child(made)
+		_notes.append(made)
+	# The one that has played longest gives way.
+	var next: AudioStreamPlayer = _notes.pop_front()
+	_notes.append(next)
+	next.pitch_scale = pitch
+	next.volume_db = volume_db
+	next.play()
 
 
 func _chime() -> AudioStreamWAV:

@@ -1,0 +1,47 @@
+extends RefCounted
+## Every number that decides how the night plays. Change this file first when
+## you make your own game, then run tools/bot.gd to see if it can still be won.
+
+const NIGHT := 180.0
+const FIELD_RADIUS := 24.0
+const MOST_MOTHS := 260
+
+const PLAYER := {"health": 100.0, "speed": 5.4, "radius": 0.45, "pickup": 2.0}
+
+enum { GREY, SWIFT, GREAT, QUEEN }
+
+const MOTHS := [
+	{"health": 11.0, "speed": 2.5, "damage": 7.0, "size": 0.75, "light": 1, "color": Color("#8f86c9")},
+	{"health": 8.0, "speed": 4.1, "damage": 6.0, "size": 0.6, "light": 1, "color": Color("#e08fb4")},
+	{"health": 60.0, "speed": 1.9, "damage": 15.0, "size": 1.35, "light": 5, "color": Color("#5f8fa8")},
+	{"health": 900.0, "speed": 2.6, "damage": 24.0, "size": 3.2, "light": 40, "color": Color("#e0594f")},
+]
+
+const WAVES := [
+	{"kind": GREY, "from": 1.0, "to": 60.0, "rate": 0.9, "rate_end": 3.2},
+	{"kind": SWIFT, "from": 30.0, "to": 180.0, "rate": 0.4, "rate_end": 2.8},
+	{"kind": GREY, "from": 60.0, "to": 180.0, "rate": 3.0, "rate_end": 7.0},
+	{"kind": GREY, "at": 45.0, "count": 18},
+	{"kind": GREAT, "from": 70.0, "to": 180.0, "rate": 0.2, "rate_end": 0.9},
+	{"kind": SWIFT, "at": 100.0, "count": 24},
+	{"kind": QUEEN, "at": 135.0, "count": 1},
+]
+
+## Light needed for each next level.
+const FIRST_LEVEL := 6
+const LEVEL_STEP := 4
+
+const SPARK := {"damage": 11.0, "every": 0.85, "speed": 15.0, "reach": 13.0, "life": 1.1}
+const EMBER := {"damage": 22.0, "orbit": 2.3, "turn": 2.9, "reach": 0.7}
+const BURST := {"damage": 20.0, "every": 4.2, "reach": 4.0, "push": 2.2}
+
+const UPGRADES := {
+	&"bright": {"name": "Bright sparks", "about": "Sparks hit harder", "max": 5},
+	&"many": {"name": "More sparks", "about": "Throw one more spark", "max": 4},
+	&"fast": {"name": "Steady hand", "about": "Throw sparks more often", "max": 4},
+	&"ember": {"name": "Circling ember", "about": "An ember circles you", "max": 4},
+	&"burst": {"name": "Flare", "about": "A ring of light pushes moths away", "max": 4},
+	&"feet": {"name": "Quick feet", "about": "Move faster", "max": 4},
+	&"reach": {"name": "Long arms", "about": "Gather light from farther away", "max": 3},
+	&"oil": {"name": "More oil", "about": "Hold more flame and refill some", "max": 5},
+}

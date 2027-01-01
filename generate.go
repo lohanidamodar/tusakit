@@ -98,6 +98,8 @@ func plan(cfg spec) ([]outputFile, error) {
 	controller := "game/starter.gd"
 	if cfg.Explore() {
 		controller = "game/explore.gd"
+	} else if cfg.Survivors() {
+		controller = "game/survivors.gd"
 	} else if cfg.Has("sample") {
 		controller = "game/beacons_3d.gd"
 		if cfg.Is2D() {
@@ -127,6 +129,21 @@ func plan(cfg spec) ([]outputFile, error) {
 		if err := copyTree("templates/game/world", "game/world"); err != nil {
 			return nil, err
 		}
+	}
+	if cfg.Survivors() {
+		if err := render("tools/survivors_bot.gd.tmpl", "tools/bot.gd"); err != nil {
+			return nil, err
+		}
+		for _, name := range []string{"game/night.gd", "game/night_hud.gd", "game/balance.gd", "game/field/moth.gdshader", "game/field/moth_mesh.gd", "tests/bricks/test_night.gd"} {
+			if err := render(name+".tmpl", name); err != nil {
+				return nil, err
+			}
+		}
+		content, err := embedded.ReadFile("templates/game/field/field.tscn")
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, outputFile{"game/field/field.tscn", content, 0644})
 	}
 	if cfg.HasController() {
 		for _, name := range []string{"game/player/player_controller.gd", "game/player/player_controller.tscn", "docs/CONTROLLER.md"} {

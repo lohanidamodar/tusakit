@@ -135,3 +135,81 @@ msgstr "पानी चिसो र मीठो छ।"
 
 msgid "The stone is still warm from the sun."
 msgstr "ढुङ्गा अझै घामले न्यानो छ।"
+
+msgid "Keep the lantern burning until dawn"
+msgstr "उज्यालो नहुन्जेल लालटिन निभ्न नदिनुहोस्"
+
+msgid "Lantern"
+msgstr "लालटिन"
+
+msgid "Level"
+msgstr "तह"
+
+msgid "The moth queen is here"
+msgstr "पुतलीकी रानी आइपुगी"
+
+msgid "Choose one"
+msgstr "एउटा छान्नुहोस्"
+
+msgid "Morning has come"
+msgstr "बिहान भयो"
+
+msgid "The lantern went out"
+msgstr "लालटिन निभ्यो"
+
+msgid "Time"
+msgstr "समय"
+
+msgid "Moths sent away"
+msgstr "भगाइएका पुतली"
+
+msgid "Play again"
+msgstr "फेरि खेल्नुहोस्"
+
+msgid "Bright sparks"
+msgstr "चम्किला झिल्का"
+
+msgid "Sparks hit harder"
+msgstr "झिल्काले बढी चोट पुर्‍याउँछ"
+
+msgid "More sparks"
+msgstr "थप झिल्का"
+
+msgid "Throw one more spark"
+msgstr "एउटा थप झिल्को फाल्नुहोस्"
+
+msgid "Steady hand"
+msgstr "स्थिर हात"
+
+msgid "Throw sparks more often"
+msgstr "छिटोछिटो झिल्का फाल्नुहोस्"
+
+msgid "Circling ember"
+msgstr "घुम्ने फिलिङ्गो"
+
+msgid "An ember circles you"
+msgstr "एउटा फिलिङ्गो तपाईंको वरिपरि घुम्छ"
+
+msgid "Flare"
+msgstr "ज्वाला"
+
+msgid "A ring of light pushes moths away"
+msgstr "उज्यालोको घेराले पुतलीलाई पर धकेल्छ"
+
+msgid "Quick feet"
+msgstr "छिटा पाइला"
+
+msgid "Move faster"
+msgstr "छिटो हिँड्नुहोस्"
+
+msgid "Long arms"
+msgstr "लामा हात"
+
+msgid "Gather light from farther away"
+msgstr "टाढैबाट उज्यालो बटुल्नुहोस्"
+
+msgid "More oil"
+msgstr "थप तेल"
+
+msgid "Hold more flame and refill some"
+msgstr "बढी तेल अट्छ र केही भरिन्छ"
