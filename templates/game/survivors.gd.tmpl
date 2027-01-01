@@ -25,6 +25,9 @@ var _puffs := SwarmView.new()
 var _embers := SwarmView.new()
 var _ring := MeshInstance3D.new()
 var _puff_list: Array = []
+## These show one of everything, too small to see. A phone prepares a thing when
+## it is drawn first, and the game would stop for that later.
+var _first_pictures := 4
 <<if not (.Has "feel")>>var _shake := 0.0
 <<end>>var _focus := Vector3.ZERO
 var _stride := 0.0
@@ -139,7 +142,7 @@ func _play_again() -> void:
 	keeper.position.y = absf(sin(_stride)) * 0.07
 	keeper.rotation.z = sin(_stride) * 0.05
 	keeper.visible = model.state != Night.LOST or model.health > 0.0
-	_moths.begin()
+	_begin(_moths)
 	var clock := Time.get_ticks_msec() * 0.001
 	for index in model.moths.size():
 		var row: Dictionary = Balance.MOTHS[model.moth_kind[index]]
@@ -150,30 +153,37 @@ func _play_again() -> void:
 		_moths.put(Vector3(place.x, height, place.y), atan2(to_player.x, to_player.y), row.size, row.color,
 			Color(beat, 1.0 if model.moth_flash[index] > 0.0 else 0.0, 0, 0))
 	_moths.finish()
-	_sparks.begin()
+	_begin(_sparks)
 	for place in model.sparks:
 		_sparks.put(Vector3(place.x, 0.95, place.y), 0.0, 1.0)
 	_sparks.finish()
-	_embers.begin()
+	_begin(_embers)
 	for place in model.embers():
 		_embers.put(Vector3(place.x, 0.9, place.y), 0.0, 1.0)
 	_embers.finish()
-	_drops.begin()
+	_begin(_drops)
 	for index in model.drops.size():
 		var place := model.drops[index]
 		var size := 1.0 + 0.12 * minf(model.drop_light[index], 10.0)
 		_drops.put(Vector3(place.x, 0.35 + 0.08 * sin(clock * 3.0 + index), place.y), clock * 2.0, size)
 	_drops.finish()
-	_puffs.begin()
+	_begin(_puffs)
 	for puff: Array in _puff_list:
 		puff[1] += delta * 4.0
 		_puffs.put(Vector3(puff[0].x, 0.8 + puff[1] * 0.5, puff[0].y), 0.0, maxf(0.01, (1.0 - puff[1]) * 0.9))
 	_puff_list = _puff_list.filter(func(puff: Array) -> bool: return puff[1] < 1.0)
 	_puffs.finish()
-	_ring.visible = model.burst_age < 0.35
+	_ring.visible = model.burst_age < 0.35 or _first_pictures > 0
+	_first_pictures = maxi(0, _first_pictures - 1)
 	_ring.position = Vector3(model.at.x, 0.5, model.at.y)
 	_ring.scale = Vector3.ONE * maxf(0.1, model.burst_reach() * model.burst_age / 0.35)
 	_light_sky()
+
+
+func _begin(view: SwarmView) -> void:
+	view.begin()
+	if _first_pictures > 0:
+		view.put(Vector3(model.at.x, 0.5, model.at.y), 0.0, 0.001)
 
 
 ## Night until two thirds, then the sky slowly turns to morning.
@@ -184,7 +194,7 @@ func _light_sky() -> void:
 	_environment.background_color = Color("#141c3a").lerp(Color("#e8a582"), dawn)
 	_environment.fog_light_color = _environment.background_color
 	_sun.light_color = Color("#9db4ff").lerp(Color("#ffc08a"), dawn)
-	_sun.light_energy = Sun.energy(lerpf(0.28, 0.85, dawn))
+	Sun.shine(_sun, lerpf(0.28, 0.85, dawn))
 	var flicker := 1.0 + 0.06 * sin(Time.get_ticks_msec() * 0.011)
 	_lantern.light_energy = lerpf(4.2, 1.2, dawn) * flicker * lerpf(0.45, 1.0, model.health / model.max_health())
 

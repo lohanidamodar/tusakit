@@ -96,7 +96,7 @@ func _build_world() -> void:
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-56, -31, 0)
 	light.light_color = Color("#fff1d7")
-	light.light_energy = Sun.energy(1.15)
+	Sun.shine(light, 1.15)
 	light.shadow_enabled = true
 	add_child(light)
 <<if not .HasController>>	add_child(camera)

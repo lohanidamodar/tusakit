@@ -24,7 +24,7 @@ var interactor: Interactor
 
 func _ready() -> void:
 	var sun := $World/EveningSun as DirectionalLight3D
-	sun.light_energy = Sun.energy(sun.light_energy)
+	Sun.shine(sun, sun.light_energy)
 	quest = Quest.new(Story.QUEST, quest_path)
 	quest.title = Story.QUEST_TITLE
 	quest.restore()

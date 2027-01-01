@@ -13,6 +13,7 @@ const FADE := 0.2
 const SETTLE := 3
 ## How full the bar is when the files are read. The rest is building and drawing.
 const LOADED := 0.7
+const EVERYWHERE := 16000.0
 
 var busy := false
 var _path := ""
@@ -89,9 +90,11 @@ func _process(_delta: float) -> void:
 			get_tree().change_scene_to_packed(scene)
 			await get_tree().scene_changed
 			var built := Time.get_ticks_msec() - _started
+			_draw_everything(true)
 			for picture in SETTLE:
 				_bar.value = lerpf(LOADED, 1.0, (picture + 1.0) / SETTLE)
 				await get_tree().process_frame
+			_draw_everything(false)
 			if OS.is_debug_build():
 				print("LOADING %s files=%d ms build=%d ms first_pictures=%d ms" % [
 					scene.resource_path.get_file(), files, built - files, Time.get_ticks_msec() - _started - built])
@@ -102,6 +105,19 @@ func _process(_delta: float) -> void:
 			if get_tree().current_scene != null:
 				get_tree().current_scene.process_mode = Node.PROCESS_MODE_INHERIT
 			_finish()
+
+
+# Draws the things behind the camera too. A phone prepares a thing when it is
+# drawn first, and the game would stop for that when the player turns around.
+func _draw_everything(on: bool) -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	for item: GeometryInstance3D in scene.find_children("*", "GeometryInstance3D", true, false):
+		if on and item.extra_cull_margin == 0.0:
+			item.extra_cull_margin = EVERYWHERE
+		elif not on and item.extra_cull_margin == EVERYWHERE:
+			item.extra_cull_margin = 0.0
 
 
 func _finish() -> void:
