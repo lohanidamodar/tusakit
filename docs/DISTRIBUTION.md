@@ -36,6 +36,9 @@ git tag -a v0.2.0 -m "TusaKit 0.2.0"
 git push origin v0.2.0
 ```
 
+Without a terminal, publish a release with a new `v0.2.0` tag on GitHub's release
+page. The workflow then adds the files to that release.
+
 The npm tarball ships all six native executables. Its launcher selects the
 right one without an install script or an executable download at runtime.
 The CI package job tests a local offline install. After the first npm
