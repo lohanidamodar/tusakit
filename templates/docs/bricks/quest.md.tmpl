@@ -14,3 +14,7 @@ quest.mark(&"key")
 
 `mark` ignores anything the current step does not need, so the player cannot
 skip ahead. Use `quest.has(&"lamp_1")` to put the world back after loading.
+
+Give each quest its own `title` if there is more than one. `quest.jump(2)` starts
+at the third step without saving anything. The debug tool of the `notes` brick
+uses it.

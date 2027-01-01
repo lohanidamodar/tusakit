@@ -67,7 +67,7 @@ tusakit add quest dialogue                           # put some in later
 | `interact` | Walk up to something, see a prompt and use it with the keyboard, a gamepad or a tap. |
 | `dialogue` | A dialogue box for people and thoughts. |
 | `quest` | Quest steps that save and restore. |
-| `notes` | Press F3 in a debug build to stop the game, fly around and pin notes to things. Each note keeps the object, place, camera and a picture, and `tools/notes.gd` lists them for a person or an agent. |
+| `notes` | Press F3 in a debug build to stop the game, fly around, write notes on things, mark an area, or move things by hand. Open and fixed notes are listed with before and after pictures. `notes/OPEN.md` gives an agent each open note with its picture and the line that made the object. With `quest`, it can start any quest step. |
 
 `tusakit add` reads `tusakit.yaml` in the project, which records how it was made.
 It merges only what the brick changes, so your edits stay. If you edited the same

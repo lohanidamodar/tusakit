@@ -1,0 +1,43 @@
+extends Node3D
+## Draws the collision shapes. Red stops the player, blue stops something else,
+## such as the camera, and green only notices who is inside.
+
+const RED := Color("#ff4d4d")
+const BLUE := Color("#4da3ff")
+const GREEN := Color("#5fe08a")
+
+var _materials := {}
+
+
+func draw_all(walker: CollisionObject3D) -> void:
+	for old in get_children():
+		old.queue_free()
+	for node in get_tree().root.find_children("*", "CollisionShape3D", true, false):
+		var holder := node as CollisionShape3D
+		var body := holder.get_parent() as CollisionObject3D
+		if holder.shape == null or holder.disabled or body == null or body == walker:
+			continue
+		var color := GREEN
+		if not body is Area3D:
+			var mask := walker.collision_mask if walker != null else 1
+			color = RED if body.collision_layer & mask else BLUE
+		var lines := MeshInstance3D.new()
+		lines.mesh = holder.shape.get_debug_mesh()
+		for index in lines.mesh.get_surface_count():
+			lines.set_surface_override_material(index, _material(color, index > 0))
+		add_child(lines)
+		lines.global_transform = holder.global_transform
+
+
+# The first surface of a debug mesh is its lines. The others are its sides.
+func _material(color: Color, side: bool) -> StandardMaterial3D:
+	var key := [color, side]
+	if key not in _materials:
+		var paint := StandardMaterial3D.new()
+		paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		paint.albedo_color = Color(color, 0.18) if side else color
+		if side:
+			paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_materials[key] = paint
+	return _materials[key]

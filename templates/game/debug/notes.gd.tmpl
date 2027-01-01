@@ -1,37 +1,46 @@
 extends CanvasLayer
-## Press F3 in a debug build to stop the game, fly around and pin notes to
-## things. Notes go to notes/notes.json with a picture, the object and the
-## camera, so a person or an agent can find the spot again.
+## Press F3 in a debug build to stop the game, fly around and write notes on
+## things. Each note keeps a picture, the object, its place in the project and
+## the camera, so a person or an agent can find the spot again. See
+## docs/bricks/notes.md.
 
 const Store := preload("res://game/debug/note_store.gd")
 const Picker := preload("res://game/debug/note_picker.gd")
-const TOGGLE := KEY_F3
-const GOLD := Color("#ffcf3f")
-const GREEN := Color("#7fd49a")
-const PALE := Color("#e9f6ef")
-const MUTED := Color("#adc4c5")
+const Hand := preload("res://game/debug/note_hand.gd")
+const Shapes := preload("res://game/debug/note_shapes.gd")
+const NotePanel := preload("res://game/debug/note_panel.gd")
+<<if .Has "quest">>const Quest := preload("res://game/quest/quest.gd")
+<<end>>const WAYS := [&"move", &"turn", &"resize"]
+const EYES := 1.56
 
 var active := false
+## True while the player walks about and G or F3 comes back to the tool.
+var walking := false
 var camera: Camera3D
-var notes: Array = []
+var panel: NotePanel
 var board: Control
-var editor: PanelContainer
-var words: TextEdit
-var list: VBoxContainer
+var hand := Hand.new()
+var changing := false
+var shapes: Shapes
 var _picker := Picker.new()
-var _side: PanelContainer
-var _about: Label
-var _heading: Label
-var _message: Label
 var _draft := {}
 var _image: Image
+var _was: Image
 var _speed := 8.0
+var _running := false
 var _was_paused := false
 var _was_mouse := Input.MOUSE_MODE_VISIBLE
 var _game_camera: Camera3D
+var _walker: CharacterBody3D
+var _walker_mode := Node.PROCESS_MODE_INHERIT
+var _hidden: Array[CanvasLayer] = []
 var _taking := false
 var _look_again := 0.0
 var _mark := Vector2.INF
+var _area := PackedVector2Array()
+var _pressed := Vector2.INF
+var _dragging := false
+var _build := ""
 
 
 func _ready() -> void:
@@ -44,37 +53,80 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.is_echo():
-		return
-	if event.keycode == TOGGLE:
+	if event is InputEventKey and event.pressed and _on_key(event):
 		get_viewport().set_input_as_handled()
-		if active:
+
+
+# Returns true if the key was for this tool.
+func _on_key(event: InputEventKey) -> bool:
+	var key := event.keycode if event.keycode != KEY_NONE else event.physical_keycode
+	if event.is_echo():
+		return active and not panel.editor.visible
+	if key == KEY_F3 or walking and key == KEY_G:
+		if active or walking and key == KEY_F3:
 			close()
 		else:
 			open()
-	elif active and event.keycode == KEY_ESCAPE:
-		get_viewport().set_input_as_handled()
-		if editor.visible:
+		return true
+	if not active or _taking:
+		return active
+	if panel.editor.visible:
+		if key == KEY_ESCAPE:
 			cancel()
+		elif key in [KEY_ENTER, KEY_KP_ENTER] and not event.shift_pressed:
+			save()
 		else:
-			close()
-	elif active and editor.visible and words.has_focus() \
-			and event.keycode in [KEY_ENTER, KEY_KP_ENTER] and not event.shift_pressed:
-		get_viewport().set_input_as_handled()
-		save()
+			return false
+		return true
+	match key:
+		KEY_ESCAPE:
+			if panel.viewer.visible:
+				panel.viewer.hide()
+			elif changing:
+				_ask(&"hand", null)
+			else:
+				close()
+		KEY_N:
+			_ask(&"note", null)
+		KEY_M:
+			_ask(&"hand", null)
+		KEY_G:
+			_ask(&"walk", null)
+		KEY_C:
+			_ask(&"shapes", null)
+		KEY_T:
+			_ask(&"time", null)
+		KEY_TAB:
+			_ask(&"panels", null)
+		KEY_1, KEY_2, KEY_3:
+			if changing:
+				_ask(WAYS[key - KEY_1], null)
+		KEY_DELETE:
+			if changing:
+				_ask(&"take_away", null)
+	return true
 
 
+## Stops the game and starts to fly where its camera is.
 func open() -> bool:
 	_game_camera = get_viewport().get_camera_3d()
 	if active or _game_camera == null or not OS.is_debug_build():
 		return false
 	if board == null:
-		_build()
+		_make()
 	active = true
-	_was_paused = get_tree().paused
-	_was_mouse = Input.mouse_mode
+	if not walking:
+		_was_paused = get_tree().paused
+		_was_mouse = Input.mouse_mode
+	walking = false
+	_running = false
+	_walker = _find_walker()
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	for node in get_tree().root.find_children("*", "CanvasLayer", true, false):
+		if node != self and node.visible:
+			_hidden.append(node)
+			node.hide()
 	camera = Camera3D.new()
 	camera.process_mode = Node.PROCESS_MODE_ALWAYS
 	camera.fov = _game_camera.fov if _game_camera.projection == Camera3D.PROJECTION_PERSPECTIVE else 60.0
@@ -82,184 +134,469 @@ func open() -> bool:
 	camera.global_transform = _game_camera.global_transform.orthonormalized()
 	camera.rotation.z = 0.0
 	camera.make_current()
+	board.show()
 	show()
+	panel.show()
+	panel.say("")
+	_build = build()
+	_show_keys()
 	refresh()
 	return true
 
 
+## Gives the game back as it was.
 func close() -> void:
-	if not active or _taking:
+	if _taking:
 		return
-	cancel()
-	active = false
+	if active:
+		_leave()
+	elif not walking:
+		return
+	walking = false
 	hide()
-	camera.queue_free()
-	camera = null
-	if is_instance_valid(_game_camera):
-		_game_camera.make_current()
 	Input.mouse_mode = _was_mouse
 	get_tree().paused = _was_paused
 
 
 func refresh() -> void:
-	notes = Store.all()
-	for old in list.get_children():
-		old.queue_free()
-	if notes.is_empty():
-		list.add_child(_text("Click anything to write a note.", 16, MUTED))
-	for note: Dictionary in notes:
-		var fixed: bool = note.status == "fixed"
-		list.add_child(_text("%d  %s" % [note.id, note.text], 16, GREEN if fixed else PALE))
-		var row := HBoxContainer.new()
-		list.add_child(row)
-		_button(row, "Go to", go_to.bind(note))
-		_button(row, "Open again" if fixed else "Fixed", _set_status.bind(note.id, "open" if fixed else "fixed"))
-		_button(row, "Delete", _delete.bind(note.id))
+	panel.show_notes(Store.all(), quests())
 
 
+## The quests that are going on, if the game has the quest brick.
+func quests() -> Array:
+<<if .Has "quest">>	return Quest.going()
+<<else>>	return []
+<<end>>
+
+## Flies to the view of a note, in its own scene and at its own quest step.
 func go_to(note: Dictionary) -> void:
-	camera.position = Store.vector(note.camera.position)
-	camera.rotation_degrees = Store.vector(note.camera.rotation_degrees)
+	panel.viewer.hide()
+	var map: String = note.get("map", "")
+	if map != _map() and ResourceLoader.exists(map):
+		close()
+		get_tree().change_scene_to_file(map)
+		await get_tree().scene_changed
+		for frame in 5:
+			await get_tree().physics_frame
+		if not open():
+			return
+<<if .Has "quest">>	for quest: Quest in Quest.going():
+		if note.get("quest", {}).has(quest.title):
+			quest.play_from(note.quest[quest.title])
+<<end>>	camera.position = Store.vector(note.camera.position)
+	camera.rotation_degrees = Store.vector(note.camera.rotation)
+	camera.fov = note.camera.fov
+	refresh()
 
 
 ## Starts a note on whatever is at this place on the screen.
-func begin(at: Vector2) -> void:
-	if editor.visible or _taking:
+func begin(at: Vector2, area := PackedVector2Array()) -> void:
+	if not active or _taking or panel.editor.visible:
 		return
 	var hit := _hit(at)
-	var spot: Vector3 = hit.get("position", camera.project_position(at, 10.0))
+	var scene := get_tree().current_scene
 	_draft = {
-		"position": Store.row(spot),
+		"tool": "fly",
+		"map": _map(),
+		"point": Store.row(hit.get("position", camera.project_position(at, 10.0))),
 		"normal": Store.row(hit.get("normal", Vector3.ZERO)),
 		"camera": {
 			"position": Store.row(camera.global_position),
-			"rotation_degrees": Store.row(camera.global_rotation_degrees),
+			"quaternion": _four(camera.global_basis.get_rotation_quaternion()),
+			"rotation": Store.row(camera.global_rotation_degrees),
 			"fov": camera.fov,
 		},
+		"lighting": _lighting(),
+		"build": _build,
 	}
-	var scene := get_tree().current_scene
-	if scene != null:
-		_draft.scene = scene.scene_file_path
 	if not hit.is_empty():
-		_draft.object = _describe(hit)
-	await _take_picture(at)
+		_draft.object = Picker.describe(hit, scene)
+		_draft.solid = _solid(hit)
+	if is_instance_valid(_walker):
+		_draft.player = {"position": Store.row(_walker.global_position), "turn": snappedf(_walker.global_rotation_degrees.y, 0.1)}
+	if not area.is_empty():
+		_draft.area = Array(area).map(func(point: Vector2) -> Array: return [snappedf(point.x / board.size.x, 0.0001), snappedf(point.y / board.size.y, 0.0001)])
+		_draft.objects = _inside(area)
+<<if .Has "quest">>	for quest: Quest in Quest.going():
+		_draft.get_or_add("quest", {})[quest.title] = quest.done.map(func(what: StringName) -> String: return String(what))
+<<end>>	var edits := hand.edits(scene)
+	if not edits.is_empty():
+		_draft.edits = edits
+		_draft.object = {"name": edits[-1].name, "path": edits[-1].path, "code": edits[-1].code}
+	_image = await _take_picture(at, area)
+	if not edits.is_empty():
+		hand.put_back()
+		_was = await _take_picture()
+		hand.again()
 	if _draft.is_empty():
 		return
-	_heading.text = _name(hit)
-	words.text = ""
-	editor.show()
-	words.grab_focus()
+	if _image != null:
+		_draft.screen = [_image.get_width(), _image.get_height()]
+	panel.write(_name(hit) if area.is_empty() else "Marked area", at)
 
 
 func save() -> void:
-	var text := words.text.strip_edges()
+	var text: String = panel.words.text.strip_edges()
 	if text.is_empty() or _draft.is_empty():
 		return
 	var note := {"text": text}
 	note.merge(_draft)
-	var saved := Store.add(note, _image)
+	var saved := Store.add(note, _image, _was)
 	if saved.is_empty():
-		_message.text = "Could not save. Check notes/notes.json."
+		panel.say("Could not save. Check notes/notes.json.")
 		return
-	_message.text = "Saved note %d" % saved.id
+	panel.say("Note %d is saved.%s" % [saved.id, " Everything you moved is back in place." if hand.is_busy() else ""])
 	cancel()
+	_stop_changing()
+	panel.tab = &"open"
 	refresh()
 
 
 func cancel() -> void:
 	_draft = {}
 	_image = null
-	if editor != null:
-		editor.hide()
+	_was = null
+	_area.clear()
+	panel.editor.hide()
 
 
-func _set_status(id: int, status: String) -> void:
-	Store.set_status(id, status)
-	refresh()
+## Takes the picture of a note again, for after a fix. Returns what went wrong, or "".
+func retake(id: int) -> String:
+	var note := Store.find(id)
+	if note.is_empty():
+		return "There is no note %d." % id
+	if not active and not open():
+		return "There is no 3D camera in %s." % _map()
+	await go_to(note)
+	if _map() != note.map:
+		return "The scene %s is gone." % note.map
+	if is_instance_valid(_walker) and note.has("player"):
+		_walker.global_position = Store.vector(note.player.position)
+		_walker.global_rotation_degrees.y = note.player.turn
+	# Shadows, textures and particles settle first.
+	for frame in 20:
+		await get_tree().process_frame
+	var spot := Store.vector(note.point)
+	var at := Vector2.INF if camera.is_position_behind(spot) else camera.unproject_position(spot)
+	var area := PackedVector2Array()
+	for point: Array in note.get("area", []):
+		area.append(Vector2(point[0], point[1]) * board.size)
+	var now := await _take_picture(at, area)
+	if now == null:
+		return "A picture needs a window. Run this without --headless."
+	return "" if Store.retake(id, now, _build) else "The picture could not be written."
 
 
-func _delete(id: int) -> void:
-	Store.remove(id)
-	refresh()
+## The commit, with "+changes" if something is not committed.
+static func build() -> String:
+	if not OS.has_feature("editor"):
+		return str(ProjectSettings.get_setting("application/config/version", "exported"))
+	var folder := ProjectSettings.globalize_path("res://")
+	var commit := []
+	if OS.execute("git", ["-C", folder, "rev-parse", "--short", "HEAD"], commit) != 0:
+		return "no commit"
+	var changes := []
+	OS.execute("git", ["-C", folder, "status", "--porcelain", "--untracked-files=no"], changes)
+	return str(commit[0]).strip_edges() + ("" if str(changes[0]).strip_edges().is_empty() else "+changes")
 
 
-# A picture of the view with a ring on the spot, and none of the panels.
-func _take_picture(at: Vector2) -> void:
-	_image = null
-	if DisplayServer.get_name() == "headless":
+func _ask(what: StringName, value: Variant) -> void:
+	match what:
+		&"note":
+			begin(_place_to_write())
+		&"save":
+			save()
+		&"cancel":
+			cancel()
+		&"close":
+			close()
+		&"walk":
+			_walk()
+		&"time":
+			_run_time(not _running)
+		&"shapes":
+			_toggle_shapes()
+		&"panels":
+			panel.visible = not panel.visible
+		&"hand":
+			if changing:
+				_stop_changing()
+			else:
+				changing = true
+				panel.say("")
+		&"move", &"turn", &"resize":
+			hand.way = WAYS.find(what) as Hand.Way
+		&"take_away":
+			if is_instance_valid(hand.target):
+				hand.take_away()
+				hand.let_go()
+		&"tab":
+			panel.tab = value
+			refresh()
+		&"view":
+			panel.look_at_note(value)
+		&"close_viewer":
+			panel.viewer.hide()
+		&"go":
+			go_to(value)
+		&"fixed", &"reopen":
+			Store.set_status(value.id, "fixed" if what == &"fixed" else "open")
+			panel.viewer.hide()
+			refresh()
+		&"delete":
+			Store.remove(value.id)
+			refresh()
+<<if .Has "quest">>		&"quest":
+			value[0].jump(value[1])
+			panel.say("Started at this step. Press G to walk from here.")
+			refresh()
+<<end>>	if active:
+		_show_keys()
+
+
+# A note about things that were moved belongs to the last of them.
+func _place_to_write() -> Vector2:
+	if hand.is_busy() and is_instance_valid(hand.target) and not camera.is_position_behind(hand.middle()):
+		return camera.unproject_position(hand.middle()).clamp(Vector2.ZERO, board.size)
+	return board.get_local_mouse_position().clamp(Vector2.ZERO, board.size)
+
+
+func _show_keys() -> void:
+	var on: Array[StringName] = []
+	if _running:
+		on.append(&"time")
+	if shapes.visible:
+		on.append(&"shapes")
+	panel.show_keys(WAYS[hand.way] if changing else &"", on)
+
+
+func _stop_changing() -> void:
+	changing = false
+	hand.forget()
+	_show_keys()
+
+
+# Stops flying. The game is still paused after this.
+func _leave() -> void:
+	cancel()
+	_stop_changing()
+	_run_time(false)
+	shapes.hide()
+	panel.viewer.hide()
+	active = false
+	board.hide()
+	camera.queue_free()
+	camera = null
+	for node in _hidden:
+		if is_instance_valid(node):
+			node.show()
+	_hidden.clear()
+	if is_instance_valid(_game_camera):
+		_game_camera.make_current()
+
+
+# Puts the player under the flying camera and lets the game go on.
+func _walk() -> void:
+	if not is_instance_valid(_walker):
+		panel.say("This game has no player who walks.")
 		return
+	var from := camera.global_position
+	var ask := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 200.0, _walker.collision_mask, [_walker.get_rid()])
+	var floor_hit := _walker.get_world_3d().direct_space_state.intersect_ray(ask)
+	if floor_hit.is_empty():
+		panel.say("There is no ground below to stand on.")
+		return
+	var turn := camera.global_rotation.y
+	_leave()
+	_walker.global_position = floor_hit.position + Vector3.UP * 0.05
+	_walker.global_rotation.y = turn
+	_walker.velocity = Vector3.ZERO
+	_walker.reset_physics_interpolation()
+	walking = true
+	hide()
+	get_tree().paused = false
+	Input.mouse_mode = _was_mouse
+
+
+# The game goes on around the flying camera, without the player.
+func _run_time(on: bool) -> void:
+	if _running == on:
+		return
+	_running = on
+	if is_instance_valid(_walker):
+		if on:
+			_walker_mode = _walker.process_mode
+		_walker.process_mode = Node.PROCESS_MODE_DISABLED if on else _walker_mode
+	get_tree().paused = not on
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _toggle_shapes() -> void:
+	shapes.visible = not shapes.visible
+	if shapes.visible:
+		shapes.draw_all(_walker)
+		panel.say("Red stops the player. Blue stops only other things, such as the camera. Green notices who is inside.")
+	else:
+		panel.say("")
+
+
+# The body that carries the game's camera.
+func _find_walker() -> CharacterBody3D:
+	var node: Node = _game_camera
+	while node != null and not node is CharacterBody3D:
+		node = node.get_parent()
+	return node as CharacterBody3D
+
+
+# A picture of the view without panels, with the spot or the area marked.
+func _take_picture(at := Vector2.INF, area := PackedVector2Array()) -> Image:
+	if DisplayServer.get_name() == "headless":
+		return null
 	_taking = true
-	_mark = at
-	_side.hide()
-	_about.hide()
-	var hidden: Array[CanvasLayer] = []
-	for node in get_tree().root.find_children("*", "CanvasLayer", true, false):
-		if node != self and node.visible:
-			hidden.append(node)
-			node.hide()
+	var had_panel := panel.visible
+	var had_shapes := shapes.visible
+	panel.hide()
+	shapes.hide()
+	_mark = at if area.is_empty() else Vector2.INF
+	_area = area
 	board.queue_redraw()
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
-	_image = get_viewport().get_texture().get_image()
-	for node in hidden:
-		if is_instance_valid(node):
-			node.show()
-	_side.show()
-	_about.show()
+	var image := get_viewport().get_texture().get_image()
+	panel.visible = had_panel
+	shapes.visible = had_shapes
 	_mark = Vector2.INF
+	_area = PackedVector2Array()
 	_taking = false
+	return image
 
 
 func _process(delta: float) -> void:
 	if not active:
 		return
 	board.queue_redraw()
-	if _taking:
+	if _taking or panel.editor.visible or panel.viewer.visible:
 		return
 	_look_again -= delta
-	if _look_again <= 0.0:
+	if _look_again <= 0.0 and not _dragging:
 		_look_again = 0.1
-		_about.text = "" if editor.visible else _name(_hit(board.get_local_mouse_position()))
-	if editor.visible:
-		return
+		var mouse := board.get_local_mouse_position()
+		var over := get_viewport().gui_get_hovered_control()
+		panel.tag(_name(_hit(mouse)) if over == board else "", mouse)
 	var way := Vector3(
 		Input.get_axis("move_left", "move_right"),
-		float(Input.is_physical_key_pressed(KEY_E)) - float(Input.is_physical_key_pressed(KEY_Q)),
+		0.0,
 		Input.get_axis("move_up", "move_down"))
-	if way != Vector3.ZERO:
+	var rise := float(Input.is_physical_key_pressed(KEY_E)) - float(Input.is_physical_key_pressed(KEY_Q))
+	if way != Vector3.ZERO or rise != 0.0:
 		var fast := 4.0 if Input.is_key_pressed(KEY_SHIFT) else 1.0
-		camera.position += camera.basis * way.limit_length() * _speed * fast * delta
+		camera.position += (camera.basis * way + Vector3.UP * rise).limit_length() * _speed * fast * delta
 
 
 func _on_board_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_RIGHT:
+	if _taking or panel.editor.visible:
+		return
+	if event is InputEventMouseMotion:
+		_on_drag(event)
+	elif event is InputEventMouseButton:
+		match event.button_index:
+			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT:
+				if event.pressed:
+					_pressed = event.position
+					_dragging = false
+				else:
+					_on_release(event)
+			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+				if event.pressed:
+					var up: bool = event.button_index == MOUSE_BUTTON_WHEEL_UP
+					_speed = clampf(_speed * (1.25 if up else 0.8), 0.5, 200.0)
+					panel.say("Flying at %.1f metres a second." % _speed)
+
+
+func _on_drag(event: InputEventMouseMotion) -> void:
+	var left := event.button_mask & MOUSE_BUTTON_MASK_LEFT
+	var right := event.button_mask & MOUSE_BUTTON_MASK_RIGHT
+	if not left and not right or _pressed == Vector2.INF:
+		return
+	if not _dragging:
+		if event.position.distance_to(_pressed) < 5.0:
+			return
+		_dragging = true
+		panel.tag("", Vector2.ZERO)
+		_area = PackedVector2Array([_pressed]) if right else PackedVector2Array()
+		# Only a drag that starts on the chosen thing changes it. Others look around.
+		if changing and left and not _on_target(_pressed):
+			hand.let_go()
+	if right:
+		if event.position.distance_to(_area[-1]) > 6.0:
+			_area.append(event.position)
+	elif changing and is_instance_valid(hand.target):
+		hand.drag(camera, event.position - event.relative, event.position, event.shift_pressed)
+	else:
 		camera.rotation.y -= event.relative.x * 0.004
 		camera.rotation.x = clampf(camera.rotation.x - event.relative.y * 0.004, -1.5, 1.5)
-	elif event is InputEventMouseButton and event.pressed:
-		match event.button_index:
-			MOUSE_BUTTON_LEFT:
-				begin(event.position)
-			MOUSE_BUTTON_WHEEL_UP:
-				_speed = minf(_speed * 1.25, 200.0)
-			MOUSE_BUTTON_WHEEL_DOWN:
-				_speed = maxf(_speed / 1.25, 0.5)
+
+
+func _on_release(event: InputEventMouseButton) -> void:
+	var area := _area
+	var dragged := _dragging
+	_area = PackedVector2Array()
+	_dragging = false
+	_pressed = Vector2.INF
+	if dragged:
+		if event.button_index == MOUSE_BUTTON_RIGHT and area.size() > 4:
+			begin(_middle(area), area)
+	elif event.button_index == MOUSE_BUTTON_LEFT:
+		if changing:
+			_choose(event.position)
+		else:
+			begin(event.position)
+
+
+func _choose(at: Vector2) -> void:
+	var hit := _hit(at)
+	if hit.is_empty():
+		hand.let_go()
+	elif hit.index >= 0:
+		panel.say("This is one of many in a MultiMesh, so it cannot be moved by hand. Write a note about it instead.")
+	else:
+		hand.choose(hit.node, get_tree().current_scene)
+		panel.say("Chosen: " + str(hand.target.name))
+
+
+func _on_target(at: Vector2) -> bool:
+	if not is_instance_valid(hand.target):
+		return false
+	var hit := _hit(at)
+	return not hit.is_empty() and (hit.node == hand.target or hand.target.is_ancestor_of(hit.node))
 
 
 func _draw_board() -> void:
 	if camera == null:
 		return
+	if _area.size() > 2:
+		var ring := _area.duplicate()
+		ring.append(ring[0])
+		board.draw_polyline(ring, Color.BLACK, 7.0, true)
+		board.draw_polyline(ring, NotePanel.GOLD, 3.0, true)
 	if _mark != Vector2.INF:
 		board.draw_arc(_mark, 18.0, 0.0, TAU, 40, Color.BLACK, 7.0, true)
-		board.draw_arc(_mark, 18.0, 0.0, TAU, 40, GOLD, 3.0, true)
+		board.draw_arc(_mark, 18.0, 0.0, TAU, 40, NotePanel.GOLD, 3.0, true)
+	if _taking or not panel.visible:
 		return
+	var corners := hand.corners()
+	for a in corners.size():
+		for side: int in [1, 2, 4]:
+			if a & side == 0 and not camera.is_position_behind(corners[a]) and not camera.is_position_behind(corners[a | side]):
+				board.draw_line(camera.unproject_position(corners[a]), camera.unproject_position(corners[a | side]), NotePanel.GOLD, 2.0, true)
 	var font := ThemeDB.fallback_font
-	for note: Dictionary in notes:
-		var spot := Store.vector(note.position)
-		if camera.is_position_behind(spot):
+	for note: Dictionary in panel.notes_here():
+		var spot := Store.vector(note.point)
+		if note.get("map", "") != _map() or camera.is_position_behind(spot):
 			continue
 		var at := camera.unproject_position(spot)
 		var top := at - Vector2(0, 30)
-		var color := GREEN if note.status == "fixed" else GOLD
+		var color := NotePanel.GREEN if note.status == "fixed" else NotePanel.GOLD
 		board.draw_line(at, top, color, 2.0, true)
 		board.draw_circle(top, 14.0, Color.BLACK)
 		board.draw_circle(top, 12.0, color)
@@ -267,7 +604,11 @@ func _draw_board() -> void:
 
 
 func _hit(at: Vector2) -> Dictionary:
-	return _picker.pick(get_tree().root, camera.project_ray_origin(at), camera.project_ray_normal(at))
+	var had := shapes.visible
+	shapes.hide()
+	var hit := _picker.pick(get_tree().root, camera.project_ray_origin(at), camera.project_ray_normal(at))
+	shapes.visible = had
+	return hit
 
 
 func _name(hit: Dictionary) -> String:
@@ -277,24 +618,61 @@ func _name(hit: Dictionary) -> String:
 	return "%s in %s" % [node.name, node.get_parent().name]
 
 
-func _describe(hit: Dictionary) -> Dictionary:
-	var node: Node = hit.node
-	var mesh: Mesh = hit.mesh
+# Whether the player would bump into this spot, and into what.
+func _solid(hit: Dictionary) -> Dictionary:
+	var away: Vector3 = hit.normal * 0.25
+	var mask := _walker.collision_mask if is_instance_valid(_walker) else 1
+	var ask := PhysicsRayQueryParameters3D.create(hit.position + away, hit.position - away, mask)
+	ask.hit_from_inside = true
+	var found := camera.get_world_3d().direct_space_state.intersect_ray(ask)
+	return {"solid": false} if found.is_empty() else {"solid": true, "what": str(found.collider.name)}
+
+
+func _lighting() -> Array:
+	var suns := []
+	for node in get_tree().root.find_children("*", "DirectionalLight3D", true, false):
+		var sun := node as DirectionalLight3D
+		if sun.is_visible_in_tree():
+			suns.append({"name": str(sun.name), "rotation": Store.row(sun.global_rotation_degrees), "color": "#" + sun.light_color.to_html(false), "energy": snappedf(sun.light_energy, 0.01)})
+	return suns
+
+
+# The names of what can be seen in the area, looked up on a grid of points.
+func _inside(area: PackedVector2Array) -> Array:
+	var found := []
+	var box := Rect2(area[0], Vector2.ZERO)
+	for point in area:
+		box = box.expand(point)
+	for x in 7:
+		for y in 7:
+			var at := box.position + box.size * (Vector2(x, y) + Vector2(0.5, 0.5)) / 7.0
+			if Geometry2D.is_point_in_polygon(at, area):
+				var hit := _hit(at)
+				if not hit.is_empty() and _name(hit) not in found:
+					found.append(_name(hit))
+	return found
+
+
+static func _middle(area: PackedVector2Array) -> Vector2:
+	var total := Vector2.ZERO
+	for point in area:
+		total += point
+	return total / area.size()
+
+
+static func _four(turn: Quaternion) -> Array:
+	return [turn.x, turn.y, turn.z, turn.w].map(func(part: float) -> float: return snappedf(part, 0.00001))
+
+
+func _map() -> String:
 	var scene := get_tree().current_scene
-	var inside := scene != null and scene.is_ancestor_of(node)
-	var facts := {"name": str(node.name), "path": str(scene.get_path_to(node) if inside else node.get_path())}
-	if not mesh.resource_path.is_empty():
-		facts.mesh = mesh.resource_path
-	var above: Node = node
-	while above != null:
-		if not above.scene_file_path.is_empty():
-			facts.scene = above.scene_file_path
-			break
-		above = above.get_parent()
-	return facts
+	return scene.scene_file_path if scene != null else ""
 
 
-func _build() -> void:
+func _make() -> void:
+	shapes = Shapes.new()
+	shapes.hide()
+	add_child(shapes)
 	board = Control.new()
 	add_child(board)
 	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -305,73 +683,7 @@ func _build() -> void:
 	board.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	board.gui_input.connect(_on_board_input)
 	board.draw.connect(_draw_board)
-	_about = _text("", 17, GOLD)
-	board.add_child(_about)
-	_about.position = Vector2(24, 20)
-	_side = PanelContainer.new()
-	board.add_child(_side)
-	_side.add_theme_stylebox_override("panel", _sheet(Color("#132a36f0"), 14, 16))
-	_side.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
-	_side.offset_left = -360.0
-	_side.offset_right = -16.0
-	_side.offset_top = 16.0
-	_side.offset_bottom = -16.0
-	var stack := VBoxContainer.new()
-	_side.add_child(stack)
-	stack.add_child(_text("Notes", 24, GOLD))
-	stack.add_child(_text("WASD, Q and E fly. Hold the right mouse button to look. Scroll changes speed. F3 goes back to the game.", 15, MUTED))
-	_message = _text("", 15, GREEN)
-	stack.add_child(_message)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	stack.add_child(scroll)
-	list = VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(list)
-	editor = PanelContainer.new()
-	board.add_child(editor)
-	editor.add_theme_stylebox_override("panel", _sheet(Color("#132a36fa"), 14, 18))
-	editor.position = Vector2(24, 60)
-	var form := VBoxContainer.new()
-	editor.add_child(form)
-	_heading = _text("", 17, GOLD)
-	form.add_child(_heading)
-	words = TextEdit.new()
-	words.custom_minimum_size = Vector2(460, 110)
-	words.placeholder_text = "What should change here?"
-	words.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	form.add_child(words)
-	var row := HBoxContainer.new()
-	form.add_child(row)
-	_button(row, "Save (Enter)", save)
-	_button(row, "Cancel (Esc)", cancel)
-	editor.hide()
-
-
-func _sheet(color: Color, radius: int, padding: int) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = color
-	box.set_corner_radius_all(radius)
-	box.set_content_margin_all(padding)
-	return box
-
-
-func _text(text: String, size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", color)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size.x = 300.0
-	return label
-
-
-func _button(row: HBoxContainer, text: String, action: Callable) -> void:
-	var button := Button.new()
-	button.text = text
-	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 15)
-	button.pressed.connect(action)
-	row.add_child(button)
+	panel = NotePanel.new()
+	board.add_child(panel)
+	panel.build()
+	panel.asked.connect(_ask)

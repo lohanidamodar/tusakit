@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Store := preload("res://game/debug/note_store.gd")
+const Hand := preload("res://game/debug/note_hand.gd")
 
 
 func run(tree: SceneTree, check: Callable) -> void:
@@ -20,19 +21,53 @@ func run(tree: SceneTree, check: Callable) -> void:
 	var tool := tree.root.get_node("DevNotes")
 	check.call(tool.call("open") and tree.paused, "notes stop the game")
 	await tree.process_frame
-	await tool.call("begin", tree.root.get_visible_rect().size * 0.5)
-	(tool.get("words") as TextEdit).text = "Make it round"
-	tool.call("save")
-	var saved := Store.all()
-	check.call(saved.size() == 1 and saved[0].object.name == "Crate", "a note knows its object")
-	check.call(saved.size() == 1 and absf(saved[0].position[2] - 0.5) < 0.01, "a note sits on the surface")
-	check.call(Store.set_status(1, "fixed") and Store.all()[0].status == "fixed", "a note can be marked fixed")
-	check.call(Store.remove(1) and Store.all().is_empty(), "a note can be deleted")
+	await _write(tree, tool, "Make it round")
+	var note := Store.find(1)
+	check.call(note.get("object", {}).get("name", "") == "Crate", "a note knows its object")
+	check.call(absf(note.get("point", [0, 0, 0])[2] - 0.5) < 0.01, "a note sits on the surface")
+	_test_hand(tool.get("hand"), crate, check)
+	await _write(tree, tool, "Like this")
+	var edits: Array = Store.find(2).get("edits", [])
+	check.call(edits.size() == 1 and edits[0].moved == [1.0, 0.0, 0.0] and edits[0].scaled == 2.0, "a note keeps changes made by hand")
+	check.call(crate.transform.is_equal_approx(Transform3D.IDENTITY), "things go back after the note is saved")
+	_test_store(check)
 	tool.call("close")
 	check.call(not tree.paused and tree.root.get_camera_3d() == camera, "closing notes gives the game back")
-	for file in [".gdignore", "notes.json"]:
+	for file in DirAccess.get_files_at(Store.folder):
 		DirAccess.remove_absolute(Store.folder.path_join(file))
+	DirAccess.remove_absolute(Store.folder.path_join(".gdignore"))
 	DirAccess.remove_absolute(Store.folder)
 	Store.folder = before
 	stage.queue_free()
 	await tree.process_frame
+
+
+func _write(tree: SceneTree, tool: Node, text: String) -> void:
+	await tool.call("begin", tree.root.get_visible_rect().size * 0.5)
+	(tool.get("panel").words as TextEdit).text = text
+	tool.call("save")
+
+
+func _test_hand(hand: Hand, crate: Node3D, check: Callable) -> void:
+	hand.choose(crate, crate.get_parent())
+	check.call(hand.target == crate, "a click takes the thing")
+	hand.move(Vector3.RIGHT)
+	hand.resize(2.0)
+	hand.put_back()
+	check.call(crate.position == Vector3.ZERO, "changes can be hidden")
+	hand.again()
+	check.call(crate.position == Vector3.RIGHT, "changes can be shown again")
+
+
+func _test_store(check: Callable) -> void:
+	var open := FileAccess.get_file_as_string(Store.folder.path_join("OPEN.md"))
+	check.call("## 1. Make it round" in open and "move it by (1.0, 0.0, 0.0) m" in open, "OPEN.md says what to do")
+	var first := Image.create_empty(40, 20, false, Image.FORMAT_RGB8)
+	first.save_png(Store.picture(1))
+	check.call(Store.retake(1, first, "test") and Store.find(1).has("retaken"), "a picture can be taken again")
+	check.call(Image.load_from_file(Store.picture(1, "-compare")).get_width() == 88, "before and now are side by side")
+	check.call(Store.set_status(1, "fixed", "Rounded") and Store.find(1).change == "Rounded", "a note can be marked fixed")
+	open = FileAccess.get_file_as_string(Store.folder.path_join("OPEN.md"))
+	check.call("1 open, 1 fixed" in open and not "Make it round" in open, "OPEN.md leaves out fixed notes")
+	check.call(Store.set_status(1, "open") and not Store.find(1).has("retaken"), "an opened note needs a new picture")
+	check.call(Store.remove(1) and Store.remove(2) and Store.all().is_empty(), "a note can be deleted")

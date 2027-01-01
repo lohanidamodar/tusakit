@@ -1,5 +1,6 @@
 extends RefCounted
-## Finds the visible triangle under a ray. Works on meshes without colliders.
+## Finds the visible triangle under a ray, also on meshes without colliders, and
+## says what it belongs to: its node, its scene or script, and the line there.
 
 var _triangles := {}
 
@@ -19,12 +20,66 @@ func pick(root: Node, from: Vector3, direction: Vector3) -> Dictionary:
 			continue
 		for index in many.multimesh.instance_count:
 			var place := many.global_transform * many.multimesh.get_instance_transform(index)
-			_try(best, many, many.multimesh.mesh, place, from, direction)
+			_try(best, many, many.multimesh.mesh, place, from, direction, index)
 	return best
 
 
+## The facts of a hit for a note.
+static func describe(hit: Dictionary, scene: Node) -> Dictionary:
+	var facts := place_of(hit.node, scene)
+	var mesh: Mesh = hit.mesh
+	if mesh.resource_path.is_absolute_path() and not "::" in mesh.resource_path:
+		facts.mesh = mesh.resource_path
+	if hit.index >= 0:
+		facts.instance = hit.index
+	return facts
+
+
+static func place_of(node: Node, scene: Node) -> Dictionary:
+	var inside := scene != null and (scene == node or scene.is_ancestor_of(node))
+	var facts := {
+		"name": str(node.name),
+		"path": str(scene.get_path_to(node) if inside else node.get_path()),
+		"code": code_of(node),
+	}
+	var above := node
+	while above != null and above != scene:
+		var script := above.get_script() as Script
+		if script != null:
+			facts.script = script.resource_path
+			break
+		above = above.get_parent()
+	return facts
+
+
+## Where the node was made, as "res://scene.tscn:120" or "res://script.gd:40".
+static func code_of(node: Node) -> String:
+	if node.owner != null:
+		var path := node.owner.scene_file_path
+		# The inside of an imported model is not text. Say where the model was placed.
+		if path.get_extension() != "tscn":
+			return code_of(node.owner)
+		var parent := str(node.owner.get_path_to(node.get_parent()))
+		return _line(path, '[node name="%s"' % node.name, ' parent="%s"' % parent)
+	var maker := node.get_parent()
+	while maker != null:
+		var script := maker.get_script() as Script
+		if script != null:
+			return _line(script.resource_path, '"%s"' % node.name)
+		maker = maker.get_parent()
+	return node.scene_file_path
+
+
+static func _line(path: String, first: String, second: String = "") -> String:
+	var lines := FileAccess.get_file_as_string(path).split("\n") if FileAccess.file_exists(path) else PackedStringArray()
+	for index in lines.size():
+		if first in lines[index] and (second.is_empty() or second in lines[index]):
+			return "%s:%d" % [path, index + 1]
+	return path
+
+
 # Keeps the hit in `best` if it is nearer than the one already there.
-func _try(best: Dictionary, node: Node3D, mesh: Mesh, place: Transform3D, from: Vector3, direction: Vector3) -> void:
+func _try(best: Dictionary, node: Node3D, mesh: Mesh, place: Transform3D, from: Vector3, direction: Vector3, index: int = -1) -> void:
 	var into := place.affine_inverse()
 	var start := into * from
 	var way := (into.basis * direction).normalized()
@@ -38,6 +93,7 @@ func _try(best: Dictionary, node: Node3D, mesh: Mesh, place: Transform3D, from: 
 	if distance < best.get("distance", INF):
 		best.distance = distance
 		best.node = node
+		best.index = index
 		best.mesh = mesh
 		best.position = at
 		best.normal = (into.basis.transposed() * (hit.normal as Vector3)).normalized()

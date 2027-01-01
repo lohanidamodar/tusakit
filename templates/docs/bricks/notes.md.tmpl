@@ -1,14 +1,42 @@
 # Notes
 
-Press **F3** in a debug build. The game stops and you can fly around. Click
-anything and write what should change. Each note keeps the object, the place, the
-camera and a picture in `notes/`. Press F3 again to go back to the game.
+Press **F3** in a debug build. The game stops and you can fly around and write
+down what should change. The keys are on the screen:
+
+| Key | What it does |
+| --- | --- |
+| Click, or N | Write a note on that spot. Enter saves it. |
+| Drag | Look around. W A S D, E and Q fly. Shift is faster, and the wheel sets the speed. |
+| Drag with the right button | Mark an area instead of one spot |
+| M | Move (1), turn (2), resize (3) or take away (Del) things, then N to send it as a note |
+| G | Walk as the player from here, and G again to fly |
+| C | Show collisions |
+| T | Let time run |
+| Tab, Esc, F3 | Hide the panels, go back a step, close |
+
+Things you move go back to their place when the note is saved. The note keeps
+what you did in numbers, and a picture of it.
+
+The list on the right shows open and fixed notes. Click one to see its pictures
+side by side.<<if .Has "quest">> The Quests tab starts any step of a quest, without touching the saved
+game.<<end>>
+
+## Ask an agent to fix them
+
+Say "fix my notes". Everything an agent needs is in `notes/OPEN.md`: each open
+note with its picture, the object, the scene or script line that made it, and
+these commands:
 
 ```sh
-godot --headless --path . --script res://tools/notes.gd
-godot --headless --path . --script res://tools/notes.gd -- --fixed=3
+godot --headless --path . --script res://tools/notes.gd -- show 3
+godot --path . --script res://tools/notes.gd -- shot 3
+godot --headless --path . --script res://tools/notes.gd -- fixed 3 what changed
 ```
 
-The first command lists open notes, so you can ask an agent to work through them.
+`shot` opens the same view again and puts before and now side by side in
+`notes/003-compare.png`. It needs a window. `fixed` refuses until that picture
+was taken. `shot open` takes all of them, `reopen 3` opens a note again, and
+`list --all` also shows the fixed ones.
+
 Release builds do not open the tool. Commit `notes/` to share it, or add it to
 `.gitignore`.
