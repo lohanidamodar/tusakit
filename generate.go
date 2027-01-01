@@ -95,6 +95,11 @@ func plan(cfg spec) ([]outputFile, error) {
 			return nil, err
 		}
 	}
+	if !cfg.Is2D() {
+		if err := render("game/core/sun.gd.tmpl", "game/core/sun.gd"); err != nil {
+			return nil, err
+		}
+	}
 	if cfg.NativeMobile() {
 		if err := render("game/core/phone.gd.tmpl", "game/core/phone.gd"); err != nil {
 			return nil, err

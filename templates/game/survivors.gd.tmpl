@@ -5,6 +5,7 @@ extends Node3D
 const Night := preload("res://game/night.gd")
 const Balance := preload("res://game/balance.gd")
 const Movement := preload("res://game/core/movement.gd")
+const Sun := preload("res://game/core/sun.gd")
 const Hud := preload("res://game/hud.gd")
 const NightHud := preload("res://game/night_hud.gd")
 const SwarmView := preload("res://game/swarm/swarm_view.gd")
@@ -183,7 +184,7 @@ func _light_sky() -> void:
 	_environment.background_color = Color("#141c3a").lerp(Color("#e8a582"), dawn)
 	_environment.fog_light_color = _environment.background_color
 	_sun.light_color = Color("#9db4ff").lerp(Color("#ffc08a"), dawn)
-	_sun.light_energy = lerpf(0.28, 0.85, dawn)
+	_sun.light_energy = Sun.energy(lerpf(0.28, 0.85, dawn))
 	var flicker := 1.0 + 0.06 * sin(Time.get_ticks_msec() * 0.011)
 	_lantern.light_energy = lerpf(4.2, 1.2, dawn) * flicker * lerpf(0.45, 1.0, model.health / model.max_health())
 

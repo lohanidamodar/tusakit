@@ -1,6 +1,7 @@
 extends Node3D
 
 const Movement := preload("res://game/core/movement.gd")
+const Sun := preload("res://game/core/sun.gd")
 const Hud := preload("res://game/hud.gd")
 const GOLD := Color("#fec679")
 const MINT := Color("#75e9ba")
@@ -95,7 +96,7 @@ func _build_world() -> void:
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-56, -31, 0)
 	light.light_color = Color("#fff1d7")
-	light.light_energy = 1.15
+	light.light_energy = Sun.energy(1.15)
 	light.shadow_enabled = true
 	add_child(light)
 <<if not .HasController>>	add_child(camera)

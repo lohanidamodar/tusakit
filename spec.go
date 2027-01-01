@@ -114,6 +114,11 @@ func (s spec) renderers() rendererSet {
 	if s.Is2D() || contains(s.Targets, "web") {
 		return rendererSet{"gl_compatibility", "gl_compatibility", "gl_compatibility"}
 	}
+	// Measured on a mid-range Android phone: the same frame rate as Mobile, and
+	// about half the wait before the first picture.
+	if contains(s.Targets, "android") {
+		return rendererSet{"forward_plus", "gl_compatibility", "gl_compatibility"}
+	}
 	return rendererSet{"forward_plus", "mobile", "gl_compatibility"}
 }
 

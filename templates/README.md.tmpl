@@ -106,8 +106,10 @@ end in `.mobile`: `rendering/scaling_3d/scale` draws the 3D part smaller, and
 `display/window/stretch/scale` makes text and buttons larger. Measure on a real
 phone before you change them.
 
-The first start on a phone is slower than later ones, because the phone prepares
-the materials once and keeps them. The export preset bakes part of that work into
+The first pictures take longest, because the phone prepares every kind of
+material then. Fewer kinds open faster.
+<<if eq .PhoneRenderer "mobile">>
+The Mobile renderer also makes its shaders at the first start. The export preset bakes part of that work into
 the game. This needs a visible editor with the phone's renderer, so a build for
 players is best made with:
 
@@ -116,7 +118,11 @@ godot --path . --rendering-method mobile --export-release Android
 ```
 
 An export with `--headless` works too, but skips the baking.
-
+<<else>>
+Phones use the Compatibility renderer, which opens faster than Mobile on a
+mid-range phone. Look at the game with it on your computer too, because light and
+colors differ a little: `godot --path . --rendering-method gl_compatibility`.
+<<end>>
 <<end>><<if has .Targets "android">>### Android debug export
 
 Install OpenJDK 17 and the Android SDK components for this Godot release.

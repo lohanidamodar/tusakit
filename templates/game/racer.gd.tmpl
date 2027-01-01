@@ -5,6 +5,7 @@ extends Node3D
 const Rally := preload("res://game/rally.gd")
 const Course := preload("res://game/course.gd")
 const Movement := preload("res://game/core/movement.gd")
+const Sun := preload("res://game/core/sun.gd")
 const Hud := preload("res://game/hud.gd")
 const RallyHud := preload("res://game/rally_hud.gd")
 const Scenery := preload("res://game/loop/scenery.gd")
@@ -29,7 +30,9 @@ var _stand := Vector3.INF
 func _ready() -> void:
 <<if .Has "demo">>	if Demo.on():
 		rally.race.laps = Demo.LAPS
-<<end>>	_scenery.name = "Scenery"
+<<end>>	var sun := $World/Sun as DirectionalLight3D
+	sun.light_energy = Sun.energy(sun.light_energy)
+	_scenery.name = "Scenery"
 	add_child(_scenery)
 	_scenery.build(rally.track)
 	for index in rally.carts.size():
