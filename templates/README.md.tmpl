@@ -12,6 +12,19 @@ Change the words and steps in `game/story.gd`, and the place in
 `game/world/courtyard.tscn`. The caretaker, lamps and things to use are ordinary
 nodes, so you can move, copy or delete them in the editor.
 
+<<else if .Survivors>>Moths come for your lantern. Move with WASD or the arrow keys. Sparks fly by
+themselves. Gather the light that moths leave, choose upgrades, and hold out for
+three minutes until dawn.<<if .Has "touch">> Tap and drag on the lower left for the touch stick.<<end>><<if .Has "pause">> Escape pauses.<<end>>
+
+Every number is in `game/balance.gd`: the moths, the waves and the upgrades. After
+a change, run the bot over several nights to see if it can still be won:
+
+```sh
+godot --headless --path . --script res://tools/bot.gd -- --seed=14 --runs=5
+```
+
+The rules are in `game/night.gd` without any nodes, and `game/main.gd` draws them.
+
 <<else if .Has "sample">>Move with WASD or the arrow keys to light the three beacons.
 <<if eq .Dimension "3d">>Press Space to hop. <<end>><<if .Has "gamepad">>The left gamepad stick also moves. <<end>><<if .Has "touch">>Tap and drag on the lower left for the touch stick. <<end>><<if .Has "pause">>Escape<<if .Has "gamepad">> or Start<<end>> pauses.<<end>>
 

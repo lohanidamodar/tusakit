@@ -1,0 +1,24 @@
+shader_type spatial;
+render_mode cull_disabled;
+// Flaps the wings. INSTANCE_CUSTOM.x is where in the beat this moth is, y is
+// how brightly it flashes after a hit. UV.x is 0 at the body and 1 at the tip.
+
+varying float flash;
+
+void vertex() {
+	float beat = sin(TIME * 15.0 + INSTANCE_CUSTOM.x * 6.28);
+	VERTEX.y += UV.x * (beat * 0.34 + 0.1);
+	VERTEX.x *= 1.0 - UV.x * abs(beat) * 0.18;
+	flash = INSTANCE_CUSTOM.y;
+}
+
+void fragment() {
+	// Dark body, pale spot on each wing. Instance colours arrive as they are
+	// written, so turn them into linear light here.
+	vec3 tint = pow(COLOR.rgb, vec3(2.2));
+	float spot = smoothstep(0.17, 0.13, distance(UV, vec2(0.62, 0.45)));
+	vec3 wing = mix(tint * 0.55, tint * 1.25, UV.x) + spot * vec3(0.85, 0.75, 0.5);
+	ALBEDO = mix(mix(tint * 0.25, wing, step(0.01, UV.x)), vec3(1.0), flash);
+	EMISSION = tint * 0.22 + flash * vec3(1.0, 0.85, 0.6);
+	ROUGHNESS = 0.9;
+}

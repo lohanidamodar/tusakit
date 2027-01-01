@@ -1,0 +1,15 @@
+# Waves
+
+```gdscript
+const Waves := preload("res://game/waves/waves.gd")
+var waves := Waves.new([
+	{"kind": 0, "from": 0.0, "to": 60.0, "rate": 1.0, "rate_end": 3.0},
+	{"kind": 2, "at": 90.0, "count": 8},
+])
+
+for kind in waves.advance(delta):
+	spawn(kind)
+```
+
+The first row sends one a second, growing to three. The second sends eight at
+once. It can also be customers, cars or birds.

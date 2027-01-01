@@ -1,0 +1,32 @@
+extends RefCounted
+## One moth as one mesh. Swap this for your own model when you have one.
+
+
+static func build() -> ArrayMesh:
+	var made := SurfaceTool.new()
+	made.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# The body is a long diamond with UV.x at 0, so it does not flap.
+	var ring := [Vector3(0.09, 0, 0), Vector3(0, 0.09, 0), Vector3(-0.09, 0, 0), Vector3(0, -0.09, 0)]
+	for side in 4:
+		for tip: Vector3 in [Vector3(0, 0, 0.42), Vector3(0, 0, -0.34)]:
+			_triangle(made, [ring[side], ring[(side + 1) % 4], tip], [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+	for side: float in [-1.0, 1.0]:
+		var root_front := Vector3(side * 0.05, 0.03, 0.22)
+		var root_back := Vector3(side * 0.05, 0.03, -0.2)
+		var front := Vector3(side * 0.78, 0.03, 0.42)
+		var middle := Vector3(side * 0.62, 0.03, -0.02)
+		var back := Vector3(side * 0.46, 0.03, -0.46)
+		_triangle(made, [root_front, front, middle], [Vector2(0.02, 0.8), Vector2(1.0, 1.0), Vector2(0.8, 0.45)])
+		_triangle(made, [root_front, middle, root_back], [Vector2(0.02, 0.8), Vector2(0.8, 0.45), Vector2(0.02, 0.2)])
+		_triangle(made, [root_back, middle, back], [Vector2(0.02, 0.2), Vector2(0.8, 0.45), Vector2(0.7, 0.0)])
+		# Feelers.
+		_triangle(made, [Vector3(0, 0.05, 0.36), Vector3(side * 0.2, 0.16, 0.62), Vector3(side * 0.03, 0.05, 0.38)],
+			[Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+	made.generate_normals()
+	return made.commit()
+
+
+static func _triangle(made: SurfaceTool, points: Array, uvs: Array) -> void:
+	for index in 3:
+		made.set_uv(uvs[index])
+		made.add_vertex(points[index])

@@ -9,6 +9,12 @@ signal completed
 
 const VERSION := 1
 
+## Tools turn this off, so that they never touch the player's progress.
+static var saving := true
+static var _all: Array[WeakRef] = []
+
+## The name in the debug tool. Give each quest its own.
+var title := "Quest"
 var steps: Array
 var done: Array[StringName] = []
 ## Where to keep progress. Leave empty to keep it in memory only.
@@ -18,6 +24,13 @@ var path := ""
 func _init(list: Array = [], save_path: String = "") -> void:
 	steps = list
 	path = save_path
+	_all.append(weakref(self))
+
+
+## Every quest in use now, for the debug tool.
+static func going() -> Array:
+	_all = _all.filter(func(held: WeakRef) -> bool: return held.get_ref() != null)
+	return _all.map(func(held: WeakRef) -> RefCounted: return held.get_ref())
 
 
 ## The step to do now. Equals steps.size() when the quest is complete.
@@ -66,8 +79,24 @@ func restart() -> void:
 	changed.emit()
 
 
+## Starts at a step, with everything before it done. Only for trying things out:
+## nothing is saved from here on, so the player's progress stays as it was.
+func jump(step: int) -> void:
+	var before := []
+	for at in step:
+		before.append_array(steps[at].needs)
+	play_from(before)
+
+
+## The same with exactly these things done.
+func play_from(things: Array) -> void:
+	path = ""
+	done.assign(things.map(func(what: Variant) -> StringName: return StringName(str(what))))
+	changed.emit()
+
+
 func store() -> void:
-	if path.is_empty():
+	if path.is_empty() or not saving:
 		return
 	var data := ConfigFile.new()
 	data.set_value("quest", "version", VERSION)
@@ -83,7 +112,7 @@ func store() -> void:
 func restore() -> void:
 	done.clear()
 	var data := ConfigFile.new()
-	if path.is_empty() or data.load(path) != OK or data.get_value("quest", "version", 0) != VERSION:
+	if path.is_empty() or not saving or data.load(path) != OK or data.get_value("quest", "version", 0) != VERSION:
 		return
 	for what: Variant in data.get_value("quest", "done", []):
 		done.append(StringName(str(what)))

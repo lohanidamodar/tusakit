@@ -62,6 +62,11 @@ func _ready() -> void:
 		words.add_theme_color_override("font_color", UI.INK)
 		words.add_theme_color_override("font_outline_color", Color("#132a36c0"))
 		words.add_theme_constant_override("outline_size", 7)
+<<end>><<if .Survivors>>	# The night has its own display.
+	left.hide()
+	right.hide()
+	controls.add_theme_color_override("font_outline_color", Color("#132a36c0"))
+	controls.add_theme_constant_override("outline_size", 7)
 <<end>><<if .Has "perf">>	var perf := preload("res://game/ui/perf_hud.gd").new()
 	root.add_child(perf)
 	perf.position = Vector2(42, 100)
@@ -83,7 +88,7 @@ func show_task(text: String, count: int, total: int) -> void:
 	task.text = text
 	score.text = "%d / %d" % [count, total]
 	score.get_parent().visible = total > 1
-<<else>>	update_progress(0)
+<<else if .Starter>>	update_progress(0)
 
 
 func update_progress(count: int) -> void:

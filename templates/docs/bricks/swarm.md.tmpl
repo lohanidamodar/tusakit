@@ -1,0 +1,13 @@
+# Swarm
+
+Hundreds of moving things without a node for each.
+
+- `game/swarm/spatial_grid.gd` finds neighbours. Call `rebuild(points)` once per
+  tick, then `near(place, radius)` for hits and `apart(index, gap)` to keep a crowd
+  from collapsing into one spot. It works in 2D too. Points beyond 64 metres from
+  the middle still work, only slower.
+- `game/swarm/swarm_view.gd` draws them. Call `setup(mesh)`, then each frame
+  `begin()`, `put(place, facing, size, color)` and `finish()`.
+
+Keep positions and health in packed arrays in your rules, as `game/night.gd` does
+in the survivors template. For animated models, use the `vat` brick.

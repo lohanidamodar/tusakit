@@ -1,0 +1,242 @@
+extends RefCounted
+## The rules of the night, without any nodes. Everything happens on a plane.
+## The scene draws this, and the bot and the tests play it directly.
+
+const Balance := preload("res://game/balance.gd")
+const Grid := preload("res://game/swarm/spatial_grid.gd")
+const Waves := preload("res://game/waves/waves.gd")
+const Upgrades := preload("res://game/upgrades/upgrades.gd")
+
+enum { PLAYING, CHOOSING, LOST, WON }
+
+var state := PLAYING
+var time := 0.0
+var at := Vector2.ZERO
+var facing := Vector2.DOWN
+var health: float = Balance.PLAYER.health
+var level := 1
+var light := 0
+var beaten := 0
+var upgrades: Upgrades
+var choices: Array[StringName] = []
+## What happened since the scene last looked: [name, place].
+var events: Array = []
+
+var moths := PackedVector2Array()
+var moth_kind := PackedInt32Array()
+var moth_health := PackedFloat32Array()
+## Counts down after a hit, so the scene can flash it.
+var moth_flash := PackedFloat32Array()
+var sparks := PackedVector2Array()
+var spark_speed := PackedVector2Array()
+var spark_life := PackedFloat32Array()
+var drops := PackedVector2Array()
+var drop_light := PackedInt32Array()
+var burst_age := 10.0
+
+var _grid := Grid.new()
+var _waves := Waves.new(Balance.WAVES)
+var _rng := RandomNumberGenerator.new()
+var _spark_wait := 0.5
+var _burst_wait := 1.0
+var _hurt_wait := 0.0
+
+
+func _init(seed_value: int = 0) -> void:
+	if seed_value == 0:
+		_rng.randomize()
+	else:
+		_rng.seed = seed_value
+	upgrades = Upgrades.new(Balance.UPGRADES, _rng)
+
+
+func max_health() -> float:
+	return Balance.PLAYER.health + 20.0 * upgrades.rank(&"oil")
+
+
+func light_needed() -> int:
+	return Balance.FIRST_LEVEL + Balance.LEVEL_STEP * (level - 1)
+
+
+func embers() -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var count := upgrades.rank(&"ember")
+	for index in count:
+		out.append(at + Vector2.from_angle(time * Balance.EMBER.turn + TAU * index / count) * Balance.EMBER.orbit)
+	return out
+
+
+func burst_reach() -> float:
+	return Balance.BURST.reach + 0.5 * upgrades.rank(&"burst")
+
+
+func choose(id: StringName) -> void:
+	if state != CHOOSING or id not in choices or not upgrades.take(id):
+		return
+	if id == &"oil":
+		health = minf(max_health(), health + 45.0)
+	state = PLAYING
+	_check_level()
+
+
+func tick(delta: float, direction: Vector2) -> void:
+	if state != PLAYING:
+		return
+	time += delta
+	if time >= Balance.NIGHT:
+		state = WON
+		events.append([&"won", at])
+		return
+	var way := direction.limit_length()
+	if way.length() > 0.05:
+		facing = way.normalized()
+	at += way * Balance.PLAYER.speed * (1.0 + 0.1 * upgrades.rank(&"feet")) * delta
+	at = at.limit_length(Balance.FIELD_RADIUS)
+	for kind in _waves.advance(delta):
+		_arrive(kind)
+	_grid.rebuild(moths)
+	_move_moths(delta)
+	_weapons(delta)
+	_move_sparks(delta)
+	_clear_beaten()
+	_gather(delta)
+
+
+func _arrive(kind: int) -> void:
+	if moths.size() >= Balance.MOST_MOTHS and kind != Balance.QUEEN:
+		return
+	# From just outside the view, all around, also from beyond the hedge.
+	moths.append(at + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(17.0, 20.0))
+	moth_kind.append(kind)
+	moth_health.append(Balance.MOTHS[kind].health)
+	moth_flash.append(0.0)
+	if kind == Balance.QUEEN:
+		events.append([&"queen", moths[-1]])
+
+
+func _move_moths(delta: float) -> void:
+	_hurt_wait -= delta
+	for index in moths.size():
+		var row: Dictionary = Balance.MOTHS[moth_kind[index]]
+		var to_player := at - moths[index]
+		var distance := to_player.length()
+		var touch: float = Balance.PLAYER.radius + row.size * 0.4
+		var step := Vector2.ZERO
+		if distance > touch:
+			step = to_player / distance * row.speed
+		elif _hurt_wait <= 0.0:
+			_hurt_wait = 0.45
+			_hurt(row.damage)
+		step += _grid.apart(index, 0.85) * 2.4
+		moths[index] += step * delta
+		moth_flash[index] = maxf(0.0, moth_flash[index] - delta)
+
+
+func _hurt(damage: float) -> void:
+	health -= damage
+	events.append([&"hurt", at])
+	if health <= 0.0 and state == PLAYING:
+		health = 0.0
+		state = LOST
+		events.append([&"lost", at])
+
+
+func _weapons(delta: float) -> void:
+	_spark_wait -= delta
+	if _spark_wait <= 0.0:
+		_throw_sparks()
+	for ember in embers():
+		for index in _grid.near(ember, Balance.EMBER.reach + 0.4):
+			_hit(index, Balance.EMBER.damage * delta * 2.0)
+	burst_age += delta
+	if upgrades.rank(&"burst") > 0:
+		_burst_wait -= delta
+		if _burst_wait <= 0.0:
+			_burst_wait = Balance.BURST.every
+			burst_age = 0.0
+			events.append([&"burst", at])
+			for index in _grid.near(at, burst_reach()):
+				_hit(index, Balance.BURST.damage * (0.6 + 0.4 * upgrades.rank(&"burst")))
+				if moth_kind[index] != Balance.QUEEN:
+					moths[index] += at.direction_to(moths[index]) * Balance.BURST.push
+
+
+func _throw_sparks() -> void:
+	var targets := Array(_grid.near(at, Balance.SPARK.reach))
+	if targets.is_empty():
+		return
+	_spark_wait = Balance.SPARK.every / (1.0 + 0.22 * upgrades.rank(&"fast"))
+	targets.sort_custom(func(a: int, b: int) -> bool:
+		return moths[a].distance_squared_to(at) < moths[b].distance_squared_to(at))
+	for number in 1 + upgrades.rank(&"many"):
+		var aim := at.direction_to(moths[targets[number % targets.size()]])
+		# Spare sparks fan out around targets that already have one.
+		aim = aim.rotated(0.16 * (number / targets.size()) * (1 if number % 2 == 0 else -1))
+		sparks.append(at + aim * 0.4)
+		spark_speed.append(aim * Balance.SPARK.speed)
+		spark_life.append(Balance.SPARK.life)
+	events.append([&"spark", at])
+
+
+func _move_sparks(delta: float) -> void:
+	var damage: float = Balance.SPARK.damage * (1.0 + 0.3 * upgrades.rank(&"bright"))
+	for index in range(sparks.size() - 1, -1, -1):
+		sparks[index] += spark_speed[index] * delta
+		spark_life[index] -= delta
+		var spent := spark_life[index] <= 0.0
+		for moth in _grid.near(sparks[index], 1.9):
+			var reach: float = 0.3 + Balance.MOTHS[moth_kind[moth]].size * 0.45
+			if moth_health[moth] > 0.0 and moths[moth].distance_to(sparks[index]) < reach:
+				_hit(moth, damage)
+				spent = true
+				break
+		if spent:
+			sparks.remove_at(index)
+			spark_speed.remove_at(index)
+			spark_life.remove_at(index)
+
+
+func _hit(index: int, damage: float) -> void:
+	if moth_health[index] > 0.0:
+		moth_health[index] -= damage
+		moth_flash[index] = 0.12
+
+
+func _clear_beaten() -> void:
+	for index in range(moths.size() - 1, -1, -1):
+		if moth_health[index] > 0.0:
+			continue
+		beaten += 1
+		events.append([&"beaten", moths[index]])
+		drops.append(moths[index])
+		drop_light.append(Balance.MOTHS[moth_kind[index]].light)
+		moths.remove_at(index)
+		moth_kind.remove_at(index)
+		moth_health.remove_at(index)
+		moth_flash.remove_at(index)
+
+
+func _gather(delta: float) -> void:
+	var reach: float = Balance.PLAYER.pickup * (1.0 + 0.5 * upgrades.rank(&"reach"))
+	for index in range(drops.size() - 1, -1, -1):
+		var distance := drops[index].distance_to(at)
+		if distance < 0.5:
+			light += drop_light[index]
+			drops.remove_at(index)
+			drop_light.remove_at(index)
+			events.append([&"light", at])
+		elif distance < reach:
+			drops[index] = drops[index].move_toward(at, 11.0 * delta)
+	_check_level()
+
+
+func _check_level() -> void:
+	if state == PLAYING and light >= light_needed():
+		choices = upgrades.offer()
+		light -= light_needed()
+		level += 1
+		if choices.is_empty():
+			health = minf(max_health(), health + 10.0)
+			return
+		state = CHOOSING
+		events.append([&"level", at])

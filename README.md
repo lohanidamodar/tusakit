@@ -49,6 +49,7 @@ A template decides what kind of game you start with. A brick is one feature.
 tusakit templates                                    # see the templates
 tusakit create evening-walk --yes --template explore # first person
 tusakit create evening-walk --yes --template explore --controller third-person
+tusakit create long-night --yes --template survivors
 
 tusakit bricks                                       # see the bricks
 cd my-game
@@ -59,15 +60,19 @@ tusakit add quest dialogue                           # put some in later
 | --- | --- |
 | `starter` (default) | A small arena with three beacons, in 2D, 3D or 2.5D. |
 | `explore` | A courtyard at dusk. Talk to the caretaker, take the oil jar and light three lamps. The words and quest steps are in `game/story.gd`, and the place is an ordinary scene you can edit. A bot plays the whole quest as a test. |
+| `survivors` | A swarm of moths comes for your lantern, and you have to hold out until dawn. Seen from above, in 3D or 2.5D, with a `chase`, `top-down` or `isometric` camera. Every number is in `game/balance.gd`, and a bot plays whole nights to show whether it can be won. |
 
-`explore` uses four bricks that also work alone:
+The templates are built from bricks that also work alone:
 
 | Brick | What it does |
 | --- | --- |
 | `interact` | Walk up to something, see a prompt and use it with the keyboard, a gamepad or a tap. |
 | `dialogue` | A dialogue box for people and thoughts. |
 | `quest` | Quest steps that save and restore. |
-| `notes` | Press F3 in a debug build to stop the game, fly around and pin notes to things. Each note keeps the object, place, camera and a picture, and `tools/notes.gd` lists them for a person or an agent. |
+| `swarm` | Hundreds of moving things in one draw, with a fast way to find neighbours. |
+| `waves` | A table of who arrives when. |
+| `upgrades` | Upgrades with ranks, and cards to pick one of three. |
+| `notes` | Press F3 in a debug build to stop the game, fly around, write notes on things, mark an area, or move things by hand. Open and fixed notes are listed with before and after pictures. `notes/OPEN.md` gives an agent each open note with its picture and the line that made the object. With `quest`, it can start any quest step. |
 
 `tusakit add` reads `tusakit.yaml` in the project, which records how it was made.
 It merges only what the brick changes, so your edits stay. If you edited the same
@@ -79,7 +84,7 @@ Projects made before 0.3.0 have no `tusakit.yaml`, so `add` does not work in the
 
 | Flag | Choices and defaults |
 | --- | --- |
-| `--template` | `starter` (default) or `explore`. `explore` is 3D and uses `first-person` unless you choose `third-person`. |
+| `--template` | `starter` (default), `explore` or `survivors`. `explore` is 3D and uses `first-person` unless you choose `third-person`. `survivors` has no controller. |
 | `--dimension` | `2d`, `3d` (default), `2.5d`. The 2.5D sample renders in 3D and simulates on the ground plane. |
 | `--camera` | `top-down` (2D default), `side`, `chase` (3D/2.5D default), `isometric`, or `portrait-lane`. |
 | `--controller` | `none` (default), `first-person`, or `third-person`. The optional controllers require `3d` and select their matching camera. |
@@ -87,7 +92,7 @@ Projects made before 0.3.0 have no `tusakit.yaml`, so `add` does not work in the
 | `--orientation` | `landscape` by default. `portrait-lane` requires and defaults to `portrait`. |
 | `--renderer` | `auto`, `forward_plus`, `mobile`, `compatibility`. Auto uses Forward+ for desktop 3D, Mobile for phones, and Compatibility for 2D or Web-enabled projects. |
 | `--godot-version` | Exact Godot 4 release tag. Defaults to `4.8-stable`. Examples include `4.7-stable` and `4.8-rc3`. |
-| `--features` | `all`, `none`, or a comma-separated list. Defaults to menu, pause, settings, save, audio, gamepad, locale, theme and sample, plus touch for Android or iOS. |
+| `--features` | `all`, `none`, or a comma-separated list. Defaults to menu, pause, settings, save, audio, gamepad, locale, theme and sample, plus touch for Android or iOS. Templates other than `starter` get notes instead of sample. |
 | `--skills` | `all` (default), `none`, or a list of `game-feel`, `maximizing-game-feel`, `game-ui-ux`, `input-systems`, `godot-ui-designer`. Both agent directories receive the selected skills and licences. |
 | `--mcp-command` | Executable for an optional Godot MCP configuration. Set `mcp_args` in YAML to include arguments. |
 | `--out` | Existing parent directory, default current directory. The project slug names a new child directory. |
@@ -99,8 +104,9 @@ Projects made before 0.3.0 have no `tusakit.yaml`, so `add` does not work in the
 
 Feature names are `menu`, `pause`, `settings`, `save`, `audio`, `perf`, `touch`,
 `gamepad`, `locale`, `achievements`, `steam`, `vat`, `shilpa`, `theme`,
-`interact`, `dialogue`, `quest`, `notes`, and `sample`. `interact` and `notes` need
-3D or 2.5D, and `all` leaves them out in 2D. The Steam and achievement modules provide integration stubs. The
+`interact`, `dialogue`, `quest`, `swarm`, `waves`, `upgrades`, `notes`, and
+`sample`. `interact`, `swarm` and `notes` need 3D or 2.5D, and `all` leaves them
+out in 2D. The Steam and achievement modules provide integration stubs. The
 3D starter previews a generic VAT renderer. For Shilpa's own atlas format,
 retain the shader and metadata supplied with the kit.
 

@@ -49,10 +49,18 @@ func contains(values []string, value string) bool { return slices.Contains(value
 func (s spec) Has(feature string) bool            { return contains(s.Features, feature) }
 func (s spec) Is2D() bool                         { return s.Dimension == "2d" }
 func (s spec) Explore() bool                      { return s.Template == "explore" }
-func (s spec) Playable() bool                     { return s.Explore() || s.Has("sample") }
-func (s spec) HasController() bool                { return s.Controller != "" && s.Controller != "none" }
-func (s spec) Portrait() bool                     { return s.Orientation == "portrait" }
-func (s spec) Minor() string                      { return minorVersion.FindString(s.Version) }
+func (s spec) Survivors() bool                    { return s.Template == "survivors" }
+func (s spec) Starter() bool                      { return s.Template == "starter" }
+func (s spec) Playable() bool                     { return !s.Starter() || s.Has("sample") }
+
+// WorldScene is the place that main.tscn holds, or "".
+func (s spec) WorldScene() string {
+	return map[string]string{"explore": "res://game/world/courtyard.tscn", "survivors": "res://game/field/field.tscn"}[s.Template]
+}
+
+func (s spec) HasController() bool { return s.Controller != "" && s.Controller != "none" }
+func (s spec) Portrait() bool      { return s.Orientation == "portrait" }
+func (s spec) Minor() string       { return minorVersion.FindString(s.Version) }
 func (s spec) NativeMobile() bool {
 	return contains(s.Targets, "android") || contains(s.Targets, "ios")
 }
@@ -145,10 +153,10 @@ func readSpec(path string) (spec, error) {
 
 func defaultFeatures(cfg spec) []string {
 	all := []string{"menu", "pause", "settings", "save", "audio", "gamepad", "locale", "theme"}
-	if cfg.Explore() {
-		all = append(all, "notes")
-	} else {
+	if cfg.Starter() {
 		all = append(all, "sample")
+	} else {
+		all = append(all, "notes")
 	}
 	if hasMobileTarget(cfg.Targets) {
 		all = append(all, "touch")
@@ -200,8 +208,12 @@ func resolve(opts cliArgs, in *bufio.Reader, out io.Writer) (spec, error) {
 		}
 		p.fill("3D player controller", &cfg.Controller, "first-person", controllers[1:])
 	}
-	p.fill("Dimension", &cfg.Dimension, "3d", dimensions)
-	if cfg.Dimension == "3d" {
+	dimensionChoices := dimensions
+	if cfg.Survivors() {
+		dimensionChoices = []string{"3d", "2.5d"}
+	}
+	p.fill("Dimension", &cfg.Dimension, "3d", dimensionChoices)
+	if cfg.Dimension == "3d" && !cfg.Survivors() {
 		p.fill("3D player controller", &cfg.Controller, "none", controllers)
 	}
 	camera := "chase"
@@ -209,6 +221,9 @@ func resolve(opts cliArgs, in *bufio.Reader, out io.Writer) (spec, error) {
 	if cfg.Is2D() {
 		camera = "top-down"
 		cameraChoices = []string{"top-down", "side", "isometric", "portrait-lane"}
+	}
+	if cfg.Survivors() {
+		cameraChoices = survivorsCameras
 	}
 	switch cfg.Controller {
 	case "first-person":
@@ -330,6 +345,9 @@ func normalize(cfg spec) (spec, error) {
 	}
 	if cfg.Explore() && !cfg.HasController() {
 		return cfg, errors.New("the explore template needs a first-person or third-person controller")
+	}
+	if cfg.Survivors() && (cfg.Is2D() || cfg.HasController() || !contains(survivorsCameras, cfg.Camera)) {
+		return cfg, fmt.Errorf("the survivors template is 3D or 2.5D without a controller, and its camera is one of %s", strings.Join(survivorsCameras, ", "))
 	}
 	if cfg.Features, err = resolveBricks(cfg); err != nil {
 		return cfg, err

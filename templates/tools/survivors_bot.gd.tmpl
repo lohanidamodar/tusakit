@@ -1,0 +1,60 @@
+extends SceneTree
+## Plays whole nights without a window and prints how they went, so you can see
+## what a change in game/balance.gd does.
+##     godot --headless --path . --script res://tools/bot.gd -- --seed=14 --runs=5
+
+const Night := preload("res://game/night.gd")
+const Balance := preload("res://game/balance.gd")
+
+
+func _initialize() -> void:
+	var first := 14
+	var runs := 1
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--seed="):
+			first = int(arg.trim_prefix("--seed="))
+		elif arg.begins_with("--runs="):
+			runs = int(arg.trim_prefix("--runs="))
+	var dawns := 0
+	for number in runs:
+		var night := play(first + number)
+		dawns += int(night.state == Night.WON)
+		print("NIGHT=", "DAWN" if night.state == Night.WON else "LOST", " TIME=%d" % night.time,
+			" LEVEL=", night.level, " BEATEN=", night.beaten, " HEALTH=%d" % night.health, " SEED=", first + number)
+	print("DAWNS=%d/%d" % [dawns, runs])
+	quit(0 if dawns > 0 else 1)
+
+
+static func play(seed_value: int) -> Night:
+	var night := Night.new(seed_value)
+	while night.state == Night.PLAYING or night.state == Night.CHOOSING:
+		if night.state == Night.CHOOSING:
+			night.choose(night.choices[0])
+		else:
+			night.tick(1.0 / 30.0, steer(night))
+			night.events.clear()
+	return night
+
+
+## Away from moths, towards light, and not into the hedge.
+static func steer(night: Night) -> Vector2:
+	var way := Vector2.ZERO
+	for index in night.moths.size():
+		var away := night.at - night.moths[index]
+		var distance := maxf(away.length(), 0.3)
+		if distance < 6.0:
+			way += away / distance * (6.0 - distance) / distance
+	var nearest := INF
+	var pull := Vector2.ZERO
+	for drop in night.drops:
+		var distance := night.at.distance_to(drop)
+		if distance < nearest:
+			nearest = distance
+			pull = night.at.direction_to(drop)
+	way += pull * 1.6
+	var edge := night.at.length() / Balance.FIELD_RADIUS
+	if edge > 0.6:
+		# Turn along the hedge, so a chase goes round and not into a corner.
+		way -= night.at.normalized() * (edge - 0.6) * 9.0
+		way += night.at.orthogonal().normalized() * (edge - 0.6) * 5.0
+	return way.limit_length()

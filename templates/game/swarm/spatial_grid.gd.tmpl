@@ -1,0 +1,66 @@
+extends RefCounted
+## Finds neighbours among hundreds of points without checking every pair.
+## Call rebuild once per tick, then ask as often as you like.
+
+const CELL := 2.0
+const SIDE := 64
+
+var _first := PackedInt32Array()
+var _next := PackedInt32Array()
+var _points := PackedVector2Array()
+
+
+func _init() -> void:
+	_first.resize(SIDE * SIDE)
+
+
+func rebuild(points: PackedVector2Array) -> void:
+	_points = points
+	_first.fill(-1)
+	_next.resize(points.size())
+	for index in points.size():
+		var cell := _cell(points[index])
+		_next[index] = _first[cell]
+		_first[cell] = index
+
+
+## Every point within `radius` of `at`.
+func near(at: Vector2, radius: float) -> PackedInt32Array:
+	var found := PackedInt32Array()
+	var low := _column(at - Vector2.ONE * radius)
+	var high := _column(at + Vector2.ONE * radius)
+	for y in range(low.y, high.y + 1):
+		for x in range(low.x, high.x + 1):
+			var index := _first[y * SIDE + x]
+			while index >= 0:
+				if _points[index].distance_squared_to(at) <= radius * radius:
+					found.append(index)
+				index = _next[index]
+	return found
+
+
+## Which way to step so that a crowd does not collapse into one spot.
+func apart(index: int, gap: float) -> Vector2:
+	var at := _points[index]
+	var push := Vector2.ZERO
+	var counted := 0
+	for other in near(at, gap):
+		if other == index:
+			continue
+		var away := at - _points[other]
+		var distance := away.length()
+		# Two on the same spot: split them by number, the same way each time.
+		push += Vector2.from_angle(index) if distance < 0.001 else away / distance * (1.0 - distance / gap)
+		counted += 1
+		if counted == 5:
+			break
+	return push
+
+
+func _column(at: Vector2) -> Vector2i:
+	return Vector2i((at / CELL).floor()).clamp(Vector2i.ONE * -SIDE / 2, Vector2i.ONE * (SIDE / 2 - 1)) + Vector2i.ONE * (SIDE / 2)
+
+
+func _cell(at: Vector2) -> int:
+	var column := _column(at)
+	return column.y * SIDE + column.x

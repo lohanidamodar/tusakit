@@ -23,6 +23,7 @@ var interactor: Interactor
 
 func _ready() -> void:
 	quest = Quest.new(Story.QUEST, quest_path)
+	quest.title = Story.QUEST_TITLE
 	quest.restore()
 	if quest.is_complete():
 		quest.restart()

@@ -1,0 +1,179 @@
+extends RefCounted
+## Moves, turns and resizes things by hand in the debug tool. Nothing is written
+## to the project: the changes go into a note, and then everything goes back.
+
+const Store := preload("res://game/debug/note_store.gd")
+const Picker := preload("res://game/debug/note_picker.gd")
+
+enum Way { MOVE, TURN, RESIZE }
+
+var way := Way.MOVE
+var target: Node3D
+## Node to where it was: {transform, visible}.
+var _before := {}
+var _after := {}
+
+
+## Takes the whole thing the node belongs to. Choosing the same thing again
+## takes the one around it.
+func choose(node: Node3D, scene: Node) -> void:
+	var thing := node
+	while _parent(thing, scene) != null and not _is_place(thing.get_parent(), scene):
+		thing = _parent(thing, scene)
+	var inside := is_instance_valid(target) and (target == thing or target.is_ancestor_of(thing))
+	if inside and _parent(target, scene) != null:
+		thing = _parent(target, scene)
+	target = thing
+
+
+func let_go() -> void:
+	target = null
+
+
+func is_busy() -> bool:
+	return not _before.is_empty()
+
+
+## Follows the mouse from one place on the screen to another.
+func drag(camera: Camera3D, from: Vector2, to: Vector2, lift: bool) -> void:
+	if not is_instance_valid(target):
+		return
+	match way:
+		Way.MOVE:
+			# Metres for each pixel at the thing. Going away from the camera is
+			# quicker when looking along the ground, up to a limit near the horizon.
+			var depth := maxf(0.1, -(camera.global_transform.affine_inverse() * middle()).z)
+			var size := 2.0 * depth * tan(deg_to_rad(camera.fov) * 0.5) / camera.get_viewport().get_visible_rect().size.y
+			var change := (to - from) * size
+			if lift:
+				move(Vector3.UP * -change.y)
+			else:
+				var right := camera.global_basis.x
+				var near := right.cross(Vector3.UP)
+				move(right * change.x + near * change.y / maxf(0.25, camera.global_basis.z.y))
+		Way.TURN:
+			turn((to.x - from.x) * 0.5)
+		Way.RESIZE:
+			resize(exp((from.y - to.y) * 0.005))
+
+
+func move(step: Vector3) -> void:
+	_remember()
+	target.global_position += step
+
+
+func turn(degrees: float) -> void:
+	_remember()
+	_around_foot(Basis(Vector3.UP, deg_to_rad(degrees)))
+
+
+func resize(times: float) -> void:
+	_remember()
+	_around_foot(Basis.from_scale(Vector3.ONE * times))
+
+
+func take_away() -> void:
+	_remember()
+	target.hide()
+
+
+## Shows everything as it was, until again() is called.
+func put_back() -> void:
+	_after.clear()
+	for node: Node3D in _before:
+		if is_instance_valid(node):
+			_after[node] = {"transform": node.transform, "visible": node.visible}
+	_apply(_before)
+
+
+func again() -> void:
+	_apply(_after)
+
+
+func forget() -> void:
+	put_back()
+	_before.clear()
+	_after.clear()
+	let_go()
+
+
+## What was changed, in numbers.
+func edits(scene: Node) -> Array:
+	var found := []
+	for node: Node3D in _before:
+		if not is_instance_valid(node):
+			continue
+		var old: Transform3D = _before[node].transform
+		var edit := {"action": "change" if node.visible else "remove"}
+		edit.merge(Picker.place_of(node, scene))
+		edit.at = Store.row(old.origin)
+		edit.to = Store.row(node.position)
+		if not node.position.is_equal_approx(old.origin):
+			edit.moved = Store.row(node.position - old.origin)
+		var turned := (node.basis.orthonormalized() * old.basis.orthonormalized().inverse()).get_euler()
+		if turned.length() > 0.001:
+			edit.turned = Store.row(turned * 180.0 / PI)
+		var times := node.scale.x / old.basis.get_scale().x
+		if not is_equal_approx(times, 1.0):
+			edit.scaled = snappedf(times, 0.001)
+		if edit.action == "remove" or edit.has("moved") or edit.has("turned") or edit.has("scaled"):
+			found.append(edit)
+	return found
+
+
+## The corners of the chosen thing in the world, for the outline.
+func corners() -> PackedVector3Array:
+	var found := PackedVector3Array()
+	if not is_instance_valid(target):
+		return found
+	var into := target.global_transform.affine_inverse()
+	var box := AABB()
+	var parts := target.find_children("*", "GeometryInstance3D", true, false)
+	if target is GeometryInstance3D:
+		parts.append(target)
+	for index in parts.size():
+		var part := parts[index] as GeometryInstance3D
+		var around: AABB = into * part.global_transform * part.get_aabb()
+		box = around if index == 0 else box.merge(around)
+	for corner in 8:
+		found.append(target.global_transform * box.get_endpoint(corner))
+	return found
+
+
+func middle() -> Vector3:
+	var all := corners()
+	return (all[0] + all[7]) * 0.5
+
+
+# Turns or resizes around the thing's own origin, or around its foot if that is far away.
+func _around_foot(change: Basis) -> void:
+	var box := AABB(middle(), Vector3.ZERO)
+	for corner in corners():
+		box = box.expand(corner)
+	var foot := target.global_position
+	if not box.grow(0.5).has_point(foot):
+		foot = Vector3(middle().x, box.position.y, middle().z)
+	var place := target.global_transform
+	target.global_transform = Transform3D(change * place.basis, foot + change * (place.origin - foot))
+
+
+func _remember() -> void:
+	if target not in _before:
+		_before[target] = {"transform": target.transform, "visible": target.visible}
+
+
+static func _apply(places: Dictionary) -> void:
+	for node: Node3D in places:
+		if is_instance_valid(node):
+			node.transform = places[node].transform
+			node.visible = places[node].visible
+
+
+# The level itself: the running scene, or a scene placed directly in it.
+static func _is_place(node: Node, scene: Node) -> bool:
+	return node == scene or node.get_parent() == scene and node.get_child_count() > 0 and not node.scene_file_path.is_empty()
+
+
+static func _parent(node: Node, scene: Node) -> Node3D:
+	var above := node.get_parent()
+	return null if above == scene else above as Node3D

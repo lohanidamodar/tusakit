@@ -1,0 +1,41 @@
+extends RefCounted
+## Ranks the player has, and what to offer next. The table looks like this:
+##     {&"swift": {"name": "Quick feet", "about": "Move faster", "max": 4}}
+## "needs" names an upgrade that has to come first.
+
+var table: Dictionary
+var ranks := {}
+var _rng: RandomNumberGenerator
+
+
+func _init(upgrade_table: Dictionary, rng: RandomNumberGenerator) -> void:
+	table = upgrade_table
+	_rng = rng
+
+
+func rank(id: StringName) -> int:
+	return ranks.get(id, 0)
+
+
+func can_take(id: StringName) -> bool:
+	var row: Dictionary = table[id]
+	return rank(id) < row.max and (not row.has("needs") or rank(row.needs) > 0)
+
+
+func take(id: StringName) -> bool:
+	if not can_take(id):
+		return false
+	ranks[id] = rank(id) + 1
+	return true
+
+
+## Up to `count` different upgrades the player can take now.
+func offer(count := 3) -> Array[StringName]:
+	var open: Array[StringName] = []
+	for id: StringName in table:
+		if can_take(id):
+			open.append(id)
+	var picked: Array[StringName] = []
+	while not open.is_empty() and picked.size() < count:
+		picked.append(open.pop_at(_rng.randi_range(0, open.size() - 1)))
+	return picked

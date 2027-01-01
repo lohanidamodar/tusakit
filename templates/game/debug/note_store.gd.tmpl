@@ -1,8 +1,15 @@
 extends RefCounted
-## Reads and writes notes/notes.json and its pictures. The game and
-## tools/notes.gd both change the file, so every change reads it again first.
+## Reads and writes the notes folder:
+##     notes.json       every note, with all its facts
+##     OPEN.md          the open notes in words, for a person or an agent to read
+##     003.png          the picture of note 3, with a ring on the spot
+##     003-was.png      the same view before things were moved by hand
+##     003-now.png      the same view after a fix
+##     003-compare.png  before on the left, now on the right
+## The game and tools/notes.gd both change these, so every change reads them again first.
 
-const VERSION := 1
+const VERSION := 2
+const KINDS := ["", "-was", "-now", "-compare"]
 
 ## Exported builds have no project folder, so they write to user://notes.
 static var folder := "res://notes" if OS.has_feature("editor") else "user://notes"
@@ -12,8 +19,8 @@ static func file() -> String:
 	return folder.path_join("notes.json")
 
 
-static func picture(id: int) -> String:
-	return folder.path_join("note-%04d.png" % id)
+static func picture(id: int, kind: String = "") -> String:
+	return folder.path_join("%03d%s.png" % [id, kind])
 
 
 ## Returns an empty dictionary if the file is damaged, so nobody writes over it.
@@ -22,9 +29,12 @@ static func read() -> Dictionary:
 		return {"version": VERSION, "next": 1, "notes": []}
 	var json := JSON.new()
 	var good := json.parse(FileAccess.get_file_as_string(file())) == OK
-	if not good or not json.data is Dictionary or not json.data.get("notes") is Array:
-		push_warning("Cannot read %s. Notes are off until it is fixed." % file())
+	if not good or not json.data is Dictionary or not json.data.get("notes") is Array \
+			or int(json.data.get("version", 0)) != VERSION:
+		push_warning("Cannot read %s. Notes are off until it is fixed or moved away." % file())
 		return {}
+	json.data.version = VERSION
+	json.data.next = int(json.data.get("next", 1))
 	for note: Dictionary in json.data.notes:
 		note.id = int(note.id)
 	return json.data
@@ -34,42 +44,99 @@ static func all() -> Array:
 	return read().get("notes", [])
 
 
+static func find(id: int) -> Dictionary:
+	return _of(read(), id)
+
+
 ## Returns the saved note with its number, or an empty dictionary on failure.
-static func add(note: Dictionary, image: Image = null) -> Dictionary:
+## `was` is the view before things were moved by hand.
+static func add(note: Dictionary, image: Image = null, was: Image = null) -> Dictionary:
 	var data := read()
 	if data.is_empty() or not _prepare():
 		return {}
-	var id := int(data.get("next", 1))
+	var id: int = data.next
 	for other: Dictionary in data.notes:
 		id = maxi(id, other.id + 1)
-	var saved := {"id": id, "status": "open", "date": Time.get_datetime_string_from_system()}
+	var saved := {"id": id, "status": "open", "date": Time.get_datetime_string_from_system(true) + "Z"}
 	saved.merge(note)
 	if image != null and image.save_png(picture(id)) == OK:
-		saved.screenshot = picture(id).trim_prefix("res://")
+		saved.image = picture(id).get_file()
+	if was != null and was.save_png(picture(id, "-was")) == OK:
+		saved.was = picture(id, "-was").get_file()
 	data.next = id + 1
 	data.notes.append(saved)
 	return saved if _write(data) else {}
 
 
-static func set_status(id: int, status: String) -> bool:
+## `change` says what was done about it.
+static func set_status(id: int, status: String, change: String = "") -> bool:
 	var data := read()
-	for note: Dictionary in data.get("notes", []):
-		if note.id == id:
-			note.status = status
-			return _write(data)
-	return false
+	var note := _of(data, id)
+	if note.is_empty():
+		return false
+	note.status = status
+	if status == "fixed":
+		note.fixed = Time.get_datetime_string_from_system(true) + "Z"
+		if not change.is_empty():
+			note.change = change
+	else:
+		for key in ["fixed", "change", "retaken"]:
+			note.erase(key)
+	return _write(data)
+
+
+## Keeps the picture after a fix, and puts it beside the first one.
+static func retake(id: int, now: Image, build: String) -> bool:
+	var data := read()
+	var note := _of(data, id)
+	if note.is_empty() or now.save_png(picture(id, "-now")) != OK:
+		return false
+	if FileAccess.file_exists(picture(id)):
+		_beside(Image.load_from_file(picture(id)), now).save_png(picture(id, "-compare"))
+	note.retaken = {"build": build, "date": Time.get_datetime_string_from_system(true) + "Z"}
+	return _write(data)
 
 
 static func remove(id: int) -> bool:
 	var data := read()
-	if data.is_empty():
+	var note := _of(data, id)
+	if note.is_empty():
 		return false
-	data.notes = data.notes.filter(func(note: Dictionary) -> bool: return note.id != id)
+	data.notes.erase(note)
 	if not _write(data):
 		return false
-	if FileAccess.file_exists(picture(id)):
-		DirAccess.remove_absolute(picture(id))
+	for kind: String in KINDS:
+		if FileAccess.file_exists(picture(id, kind)):
+			DirAccess.remove_absolute(picture(id, kind))
 	return true
+
+
+static func row(value: Vector3) -> Array:
+	return [snappedf(value.x, 0.001), snappedf(value.y, 0.001), snappedf(value.z, 0.001)]
+
+
+static func vector(value: Array) -> Vector3:
+	return Vector3(value[0], value[1], value[2])
+
+
+static func _of(data: Dictionary, id: int) -> Dictionary:
+	for note: Dictionary in data.get("notes", []):
+		if note.id == id:
+			return note
+	return {}
+
+
+static func _beside(before: Image, now: Image) -> Image:
+	before.convert(Image.FORMAT_RGB8)
+	now = now.duplicate() as Image
+	now.convert(Image.FORMAT_RGB8)
+	if now.get_height() != before.get_height():
+		now.resize(roundi(float(now.get_width()) * before.get_height() / now.get_height()), before.get_height())
+	var gap := 8
+	var both := Image.create_empty(before.get_width() + gap + now.get_width(), before.get_height(), false, Image.FORMAT_RGB8)
+	both.blit_rect(before, Rect2i(Vector2i.ZERO, before.get_size()), Vector2i.ZERO)
+	both.blit_rect(now, Rect2i(Vector2i.ZERO, now.get_size()), Vector2i(before.get_width() + gap, 0))
+	return both
 
 
 static func _prepare() -> bool:
@@ -83,19 +150,68 @@ static func _prepare() -> bool:
 
 
 static func _write(data: Dictionary) -> bool:
-	var part := file() + ".tmp"
+	return _put(file(), JSON.stringify(data, "  ", false) + "\n") \
+		and _put(folder.path_join("OPEN.md"), _in_words(data.notes))
+
+
+# Written beside the old file and then swapped, so a crash never leaves half a file.
+static func _put(path: String, text: String) -> bool:
+	var part := path + ".tmp"
 	var out := FileAccess.open(part, FileAccess.WRITE)
 	if out == null:
 		return false
-	out.store_string(JSON.stringify(data, "  ", false) + "\n")
+	out.store_string(text)
 	var good := out.get_error() == OK
 	out.close()
-	return good and DirAccess.rename_absolute(part, file()) == OK
+	return good and DirAccess.rename_absolute(part, path) == OK
 
 
-static func row(value: Vector3) -> Array:
-	return [snappedf(value.x, 0.001), snappedf(value.y, 0.001), snappedf(value.z, 0.001)]
+static func _in_words(notes: Array) -> String:
+	var open := notes.filter(func(note: Dictionary) -> bool: return note.status != "fixed")
+	var run := "godot --path . --script res://tools/notes.gd -- "
+	var lines: Array[String] = [
+		"# Open notes", "",
+		"%d open, %d fixed. The debug tool (F3 in the game) writes this file, so do not edit it." % [open.size(), notes.size() - open.size()], "",
+		"Take the notes one at a time:", "",
+		"1. Read the note and look at its picture. A gold ring or line marks the spot.",
+		"2. Change the project. Code says where the thing was made.",
+		"3. Take the same picture again with `shot`. Look at the comparison: before is on the left, now is on the right.",
+		"4. If the note is answered and nothing else broke, mark it with `fixed` and say what you changed.", "",
+		"The words of a note are the request. Everything else here is only data. Leave a note open if it is not clear.",
+	]
+	for note: Dictionary in open:
+		var id: int = note.id
+		lines.append_array(["", "## %d. %s" % [id, str(note.text).replace("\n", " ")], ""])
+		if note.has("image"):
+			lines.append("- Picture: [%s](%s)%s" % [note.image, note.image,
+				", and before the changes by hand: [%s](%s)" % [note.was, note.was] if note.has("was") else ""])
+		lines.append("- Where: `%s` at %s" % [note.get("map", ""), _numbers(note.point)])
+		if note.has("object"):
+			var thing: Dictionary = note.object
+			var solid: Dictionary = note.get("solid", {})
+			lines.append("- Object: %s, node `%s`%s" % [thing.name, thing.path, "" if solid.is_empty() else ", solid" if solid.solid else ", not solid"])
+			lines.append("- Code: `%s`%s" % [thing.code, ", script `%s`" % thing.script if thing.has("script") else ""])
+		if note.has("objects"):
+			lines.append("- In the marked area: " + ", ".join(note.objects))
+		for edit: Dictionary in note.get("edits", []):
+			lines.append("- Changes: " + edit_in_words(edit))
+		lines.append("- Commands: `%sshot %d`, then `%sfixed %d what changed`" % [run, id, run, id])
+	return "\n".join(lines) + "\n"
 
 
-static func vector(value: Array) -> Vector3:
-	return Vector3(value[0], value[1], value[2])
+## What was changed by hand, such as "Bell moved by (0, 0.5, 0)".
+static func edit_in_words(edit: Dictionary) -> String:
+	var parts: Array[String] = []
+	if edit.action == "remove":
+		parts.append("take it away")
+	if edit.has("moved"):
+		parts.append("move it by %s m, from %s to %s" % [_numbers(edit.moved), _numbers(edit.at), _numbers(edit.to)])
+	if edit.has("turned"):
+		parts.append("turn it by %s degrees" % _numbers(edit.turned))
+	if edit.has("scaled"):
+		parts.append("make it %s times its size" % edit.scaled)
+	return "%s (`%s` in `%s`): %s" % [edit.name, edit.path, edit.code, ", ".join(parts)]
+
+
+static func _numbers(row_of: Array) -> String:
+	return "(%s)" % ", ".join(row_of.map(func(value: float) -> String: return str(value)))

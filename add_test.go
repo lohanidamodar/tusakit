@@ -184,6 +184,21 @@ func TestExploreTemplate(t *testing.T) {
 	}
 }
 
+func TestSurvivorsTemplate(t *testing.T) {
+	files := snapshot(t, newProject(t, "--template", "survivors", "--features", "none"))
+	for _, name := range []string{"game/night.gd", "game/balance.gd", "game/field/field.tscn", "game/swarm/spatial_grid.gd", "game/waves/waves.gd", "game/upgrades/upgrades.gd", "tools/bot.gd"} {
+		if files[name] == "" {
+			t.Errorf("missing %s", name)
+		}
+	}
+	for _, args := range [][]string{{"--dimension", "2d"}, {"--controller", "first-person"}, {"--camera", "side"}, {"--features", "sample"}} {
+		all := append([]string{"create", "x", "--yes", "--dry-run", "--template", "survivors"}, args...)
+		if _, err := tusakit(all...); err == nil {
+			t.Errorf("expected survivors with %v to fail", args)
+		}
+	}
+}
+
 // A project's own manifest must make the same project again.
 func TestManifestRoundTrip(t *testing.T) {
 	first := newProject(t, "--template", "explore", "--targets", "windows,web")

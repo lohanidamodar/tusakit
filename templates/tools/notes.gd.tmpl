@@ -1,32 +1,121 @@
 extends SceneTree
-## Lists open notes, or changes one:
+## Works with the notes of the F3 debug tool from the command line:
 ##     godot --headless --path . --script res://tools/notes.gd
-##     godot --headless --path . --script res://tools/notes.gd -- --fixed=3
-## Options: --all, --fixed=NUMBER, --open=NUMBER
+##     godot --headless --path . --script res://tools/notes.gd -- show 3
+##     godot --path . --script res://tools/notes.gd -- shot 3
+##     godot --headless --path . --script res://tools/notes.gd -- fixed 3 what changed
 
+const HELP := "Commands:
+  list [--all]          open notes, or every note
+  show 3                everything about note 3, and its pictures
+  shot 3 5, shot open   take the pictures again, for after a fix (needs a window)
+  fixed 3 what changed  mark note 3 as fixed (needs a new picture first)
+  reopen 3              open note 3 again"
 const Store := preload("res://game/debug/note_store.gd")
 
 
 func _initialize() -> void:
-	var everything := false
-	for arg in OS.get_cmdline_user_args():
-		if arg == "--all":
-			everything = true
-		for status: String in ["fixed", "open"]:
-			if arg.begins_with("--%s=" % status):
-				var id := int(arg.get_slice("=", 1))
-				var found := Store.set_status(id, status)
-				print("Note %d is %s." % [id, status] if found else "There is no note %d." % id)
-				quit(0 if found else 1)
-				return
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var words := Array(OS.get_cmdline_user_args())
+	var everything := "--all" in words
+	words.erase("--all")
+	var command: String = words.pop_front() if not words.is_empty() else "list"
+	var id := int(words[0]) if not words.is_empty() else 0
+	if command == "list":
+		_list(everything)
+		quit()
+	elif command == "shot" and not words.is_empty():
+		await _shoot(words)
+	elif command not in ["show", "fixed", "reopen"] or words.is_empty():
+		print(HELP)
+		quit(2)
+	elif Store.find(id).is_empty():
+		_stop("There is no note %s." % words[0])
+	elif command == "show":
+		_show(Store.find(id))
+		quit()
+	elif command == "reopen":
+		Store.set_status(id, "open")
+		print("Note %d is open." % id)
+		quit()
+	elif not Store.find(id).has("retaken"):
+		_stop("Take the picture again and compare first: shot %d" % id)
+	elif words.size() < 2:
+		_stop("Say what you changed: fixed %d what changed" % id)
+	else:
+		Store.set_status(id, "fixed", " ".join(words.slice(1)))
+		print("Note %d is fixed." % id)
+		quit()
+
+
+func _stop(why: String) -> void:
+	print(why)
+	quit(1)
+
+
+func _list(everything: bool) -> void:
 	var shown := 0
 	for note: Dictionary in Store.all():
 		if everything or note.status == "open":
 			shown += 1
-			print("%d (%s) %s" % [note.id, note.status, note.text])
-			print("   object: %s" % note.get("object", {}).get("path", "none"))
-			print("   place: %s   scene: %s" % [note.position, note.get("scene", "")])
-			print("   picture: %s" % note.get("screenshot", "none"))
+			var thing: Dictionary = note.get("object", {})
+			print("%d (%s) %s\n   %s, %s" % [note.id, note.status, note.text, thing.get("name", "no object"), thing.get("code", note.get("map", ""))])
 	if shown == 0:
 		print("No notes.")
-	quit(0)
+	else:
+		print("All of it: ", _real(Store.folder.path_join("OPEN.md")))
+
+
+func _show(note: Dictionary) -> void:
+	print(JSON.stringify(note, "  ", false))
+	for edit: Dictionary in note.get("edits", []):
+		print("By hand: ", Store.edit_in_words(edit))
+	for kind: String in Store.KINDS:
+		if FileAccess.file_exists(Store.picture(note.id, kind)):
+			print(_real(Store.picture(note.id, kind)))
+
+
+func _shoot(words: Array) -> void:
+	if DisplayServer.get_name() == "headless":
+		_stop("A picture needs a window. Run this without --headless, or with xvfb-run on a machine without a screen.")
+		return
+	var wanted := words.map(func(word: String) -> int: return int(word))
+	if words[0] == "open":
+		wanted = Store.all().filter(func(note: Dictionary) -> bool: return note.status == "open") \
+			.map(func(note: Dictionary) -> int: return note.id)
+<<if .Has "quest">>	# The player's own progress is not touched.
+	preload("res://game/quest/quest.gd").saving = false
+<<end>>	var failed := 0
+	for id: int in wanted:
+		var problem := await _shoot_one(id)
+		if problem.is_empty():
+			print("Note %d: %s" % [id, _real(Store.picture(id, "-compare"))])
+		else:
+			failed += 1
+			print("Note %d: %s" % [id, problem])
+	quit(mini(failed, 1))
+
+
+# Every note gets a fresh scene, so that one cannot change the next.
+func _shoot_one(id: int) -> String:
+	var note := Store.find(id)
+	if note.is_empty():
+		return "There is no such note."
+	if not ResourceLoader.exists(note.map):
+		return "The scene %s is gone." % note.map
+	var tool := root.get_node("DevNotes")
+	tool.call("close")
+	if note.has("screen"):
+		root.size = Vector2i(int(note.screen[0]), int(note.screen[1]))
+	change_scene_to_file(note.map)
+	await scene_changed
+	for frame in 20:
+		await physics_frame
+	return await tool.call("retake", id)
+
+
+func _real(path: String) -> String:
+	return ProjectSettings.globalize_path(path)
