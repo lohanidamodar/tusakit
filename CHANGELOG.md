@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.3.0)
+## 0.3.0
 
 - Added templates. `--template explore` starts a first- or third-person game with a place, a caretaker, a quest and a bot that plays it.
 - `--template survivors` starts a game about holding out against a swarm for one night, with a bot that plays whole nights.
