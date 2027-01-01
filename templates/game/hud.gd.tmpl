@@ -16,9 +16,17 @@ var previous_pause := false
 func _ready() -> void:
 	layer = 5
 	process_mode = Node.PROCESS_MODE_ALWAYS
+<<if .NativeMobile>>	# A phone can have a camera or round corners in the picture.
+	var area := Control.new()
+	add_child(area)
+	area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fit_area(area)
+	get_viewport().size_changed.connect(_fit_area.bind(area))
 	root = Control.new()
+	area.add_child(root)
+<<else>>	root = Control.new()
 	add_child(root)
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+<<end>>	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	UI.apply(root)
 	var left := VBoxContainer.new()
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -92,10 +100,15 @@ func _ready() -> void:
 <<end>><<end>><<if .Has "perf">>	var perf := preload("res://game/ui/perf_hud.gd").new()
 	root.add_child(perf)
 	perf.position = Vector2(42, 100)
-<<end>><<if .Has "pause">><<if .Has "touch">>	if DisplayServer.is_touchscreen_available():
+<<end>><<if and (.Has "touch") .Playable>><<if or .Racer .HasController (and .Starter (eq .Dimension "3d"))>><<if not .Shop>>	var action := preload("res://game/ui/touch_button.gd").new()
+	action.words = "<<if .Racer>>Drift<<else>>Jump<<end>>"
+	root.add_child(action)
+<<end>><<end>><<end>><<if .Has "pause">><<if .Has "touch">>	if DisplayServer.is_touchscreen_available():
 		_corner_button("Pause", GamePause.suspend)
-<<end>>	root.add_child(pause_menu)
-	pause_menu.resume_requested.connect(GamePause.resume)
+<<end>><<if .NativeMobile>>	# The menu darkens the whole screen, so it lies outside the safe area.
+	add_child(pause_menu)
+<<else>>	root.add_child(pause_menu)
+<<end>>	pause_menu.resume_requested.connect(GamePause.resume)
 <<if .Has "menu">>	pause_menu.title_requested.connect(_return_to_title)
 <<end>>	GamePause.changed.connect(_show_pause)
 	GamePause.enter_game()
@@ -121,7 +134,20 @@ func update_progress(count: int) -> void:
 	score.get_parent().hide()
 <<end>><<end>>
 
-func capture_if_requested() -> void:
+<<if .NativeMobile>>func _fit_area(area: Control) -> void:
+	area.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var window := DisplayServer.window_get_size()
+	if not OS.has_feature("mobile") or window.x <= 0 or window.y <= 0:
+		return
+	var safe := DisplayServer.get_display_safe_area()
+	var scale_down := get_viewport().get_visible_rect().size / Vector2(window)
+	area.offset_left = maxf(0.0, safe.position.x * scale_down.x)
+	area.offset_top = maxf(0.0, safe.position.y * scale_down.y)
+	area.offset_right = -maxf(0.0, (window.x - safe.end.x) * scale_down.x)
+	area.offset_bottom = -maxf(0.0, (window.y - safe.end.y) * scale_down.y)
+
+
+<<end>>func capture_if_requested() -> void:
 <<if .Has "pause">>	if Screenshot.requested("--pause-screenshot="):
 		GamePause.suspend()
 		Screenshot.capture(get_viewport(), "--pause-screenshot=")

@@ -1,0 +1,31 @@
+extends RefCounted
+
+const TouchButton := preload("res://game/ui/touch_button.gd")
+
+
+func run(tree: SceneTree, check: Callable) -> void:
+	var button := TouchButton.new()
+	button.words = "Jump"
+	tree.root.add_child(button)
+	button.show()
+	await tree.process_frame
+	var middle := button.get_global_transform() * (button.size * 0.5)
+	button._input(_touch(0, Vector2(20, 20), true))
+	check.call(not Input.is_action_pressed("primary"), "another place does not press the button")
+	button._input(_touch(1, middle, true))
+	check.call(Input.is_action_pressed("primary"), "a second finger presses the button")
+	button._input(_touch(0, middle, false))
+	check.call(Input.is_action_pressed("primary"), "lifting the other finger changes nothing")
+	button._input(_touch(1, middle, false))
+	check.call(not Input.is_action_pressed("primary"), "lifting the finger lets go")
+	button._input(_touch(1, middle, true))
+	button.free()
+	check.call(not Input.is_action_pressed("primary"), "the action ends when the button goes away")
+
+
+func _touch(finger: int, at: Vector2, pressed: bool) -> InputEventScreenTouch:
+	var event := InputEventScreenTouch.new()
+	event.index = finger
+	event.position = at
+	event.pressed = pressed
+	return event

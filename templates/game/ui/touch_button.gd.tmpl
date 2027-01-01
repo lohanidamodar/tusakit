@@ -1,0 +1,64 @@
+extends Control
+## A round button for a touch screen that presses an action of the input map.
+##     var button := TouchButton.new()
+##     button.action = &"primary"
+##     button.words = "Jump"
+##     hud.root.add_child(button)
+## It works while other fingers steer or look, which ordinary buttons do not.
+
+const UI := preload("res://game/ui/ui.gd")
+const RADIUS := 54.0
+
+var action := &"primary"
+var words := ""
+var _finger := -1
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	custom_minimum_size = Vector2.ONE * RADIUS * 2.0
+	set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	# Under the right thumb, above the Pause button.
+	offset_left = -176.0
+	offset_right = offset_left + RADIUS * 2.0
+	offset_bottom = -106.0
+	offset_top = offset_bottom - RADIUS * 2.0
+	var text := UI.label(words, 18)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	add_child(text)
+	text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	visible = DisplayServer.is_touchscreen_available()
+
+
+func _input(event: InputEvent) -> void:
+	if not event is InputEventScreenTouch or not is_visible_in_tree():
+		return
+	var touch := event as InputEventScreenTouch
+	if touch.pressed and _finger < 0:
+		var here := get_global_transform().affine_inverse() * touch.position
+		if here.distance_to(size * 0.5) < RADIUS * 1.15:
+			_finger = touch.index
+			Input.action_press(action)
+			queue_redraw()
+			get_viewport().set_input_as_handled()
+	elif not touch.pressed and touch.index == _finger:
+		_release()
+		get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_PAUSED, NOTIFICATION_EXIT_TREE]:
+		_release()
+
+
+func _release() -> void:
+	if _finger >= 0:
+		_finger = -1
+		Input.action_release(action)
+		queue_redraw()
+
+
+func _draw() -> void:
+	draw_circle(size * 0.5, RADIUS, Color("#acead460" if _finger >= 0 else "#132a3690"), true, -1.0, true)
+	draw_circle(size * 0.5, RADIUS, Color("#acead4a0"), false, 2.0, true)

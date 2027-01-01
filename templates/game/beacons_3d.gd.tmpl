@@ -116,6 +116,10 @@ func _build_world() -> void:
 	camera.fov = 56.0
 	camera.look_at(Vector3(0, 0, -1.0))
 <<else>>	camera.fov = 45.0
+<<end>><<if .Portrait>>	# Phones differ in height, so keep what fits across a 9:16 screen.
+	camera.keep_aspect = Camera3D.KEEP_WIDTH
+	camera.size *= 9.0 / 16.0
+	camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(camera.fov) * 0.5) * 9.0 / 16.0))
 <<end>><<end>>	_box(Vector3(20.0, 0.55, 12.0), Vector3(0, -0.33, 0), Color("#284859"))
 	_box(Vector3(23.0, 0.9, 15.0), Vector3(0, -1.05, 0), Color("#1a3449"))
 	for x in range(-9, 10):

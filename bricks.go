@@ -30,7 +30,7 @@ var bricks = []brick{
 	{"hints", "Hints with button pictures that go away when the player has done it", false, []string{"game/hints/hints.gd", "tests/bricks/test_hints.gd", "docs/bricks/hints.md"}, []string{"controls"}, true},
 	{"loading", "Loading screen for every change of scene", false, []string{"game/loading/loading.gd", "tests/bricks/test_loading.gd", "docs/bricks/loading.md"}, nil, true},
 	{"perf", "Frame rate display in debug builds", false, []string{"game/ui/perf_hud.gd"}, nil, false},
-	{"touch", "Touch stick", false, []string{"game/ui/touch_joystick.gd"}, nil, false},
+	{"touch", "Touch stick, and a round button for an action", false, []string{"game/ui/touch_joystick.gd", "game/ui/touch_button.gd", "tests/bricks/test_touch.gd"}, nil, false},
 	{"gamepad", "Gamepad buttons and sticks", false, nil, nil, false},
 	{"locale", "English and Nepali text", false, []string{"game/services/locale.gd", "docs/LOCALIZATION.md"}, nil, true},
 	{"achievements", "Achievement stub", false, []string{"game/services/achievements.gd"}, nil, true},

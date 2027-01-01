@@ -12,6 +12,7 @@ var settings_menu := preload("res://game/ui/settings_menu.gd").new()
 <<end>>
 
 func _ready() -> void:
+	UI.apply(self)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var shade := ColorRect.new()
 	shade.color = Color("#081521b8")
