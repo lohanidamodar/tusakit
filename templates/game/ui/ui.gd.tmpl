@@ -92,15 +92,27 @@ static func scroll(stack: VBoxContainer) -> VBoxContainer:
 	var fit := func() -> void:
 		if not box.is_inside_tree():
 			return
-		var room := maxf(120.0, box.get_viewport_rect().size.y / box.get_global_transform().get_scale().y - 330.0)
+		_let_through(rows)
+		var room := maxf(120.0, box.get_viewport_rect().size.y / box.get_global_transform().get_scale().y - 262.0)
 		box.custom_minimum_size.y = minf(rows.get_combined_minimum_size().y, room)
 	rows.minimum_size_changed.connect(fit)
+	box.scroll_deadzone = 12
 	box.resized.connect(fit)
 	box.visibility_changed.connect(fit)
 <<if .Has "comfort">>	var settings: Node = Engine.get_main_loop().root.get_node("GameSettings")
 	settings.connect(&"comfort_changed", fit)
 	box.tree_exiting.connect(func() -> void: settings.disconnect(&"comfort_changed", fit), CONNECT_ONE_SHOT)
 <<end>>	return rows
+
+
+# A finger that starts on a button can still pull the list.
+static func _let_through(item: Node) -> void:
+	if item is Control and not item is Slider and (item as Control).mouse_filter == Control.MOUSE_FILTER_STOP:
+		(item as Control).mouse_filter = Control.MOUSE_FILTER_PASS
+	if item is OptionButton:
+		(item as OptionButton).action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
+	for part in item.get_children():
+		_let_through(part)
 
 
 static func label(text: String, font_size: int, color: Color = INK) -> Label:

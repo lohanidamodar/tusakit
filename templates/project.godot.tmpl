@@ -24,7 +24,8 @@ window/size/window_height_override=630
 window/handheld/orientation=0
 <<end>>window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-<<if has .Targets "android">>window/frame_pacing/android/swappy_mode=0
+<<if and .NativeMobile (not .Is2D)>>window/stretch/scale.mobile=1.25
+<<end>><<if has .Targets "android">>window/frame_pacing/android/swappy_mode=0
 <<end>>
 [rendering]
 
@@ -33,7 +34,8 @@ renderer/rendering_method.mobile="<<.PhoneRenderer>>"
 renderer/rendering_method.web="<<.WebRenderer>>"
 anti_aliasing/quality/use_taa=false
 anti_aliasing/quality/msaa_3d=0
-<<if .NativeMobile>>textures/vram_compression/import_etc2_astc=true
+<<if and .NativeMobile (not .Is2D)>>scaling_3d/scale.mobile=0.7
+<<end>><<if .NativeMobile>>textures/vram_compression/import_etc2_astc=true
 <<end>>
 <<if not .Is2D>>[physics]
 
@@ -47,6 +49,7 @@ locale/include_text_server_data=true
 <<end>><<if .Autoloads>>[autoload]
 
 <<if .Has "locale">>GameLocale="*res://game/services/locale.gd"
+<<end>><<if .NativeMobile>>GamePhone="*res://game/core/phone.gd"
 <<end>><<if .Has "settings">>GameSettings="*res://game/services/settings.gd"
 <<end>><<if .Has "controls">>GameControls="*res://game/input/controls.gd"
 <<end>><<if .Has "comfort">>GameComfort="*res://game/comfort/comfort.gd"

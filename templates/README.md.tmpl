@@ -98,7 +98,15 @@ debug exports. iOS CI exports an Xcode project when the `IOS_TEAM_ID` repository
 variable is set. Set `GODOT_EXPORTS=false` to run the test job alone. Add your own
 identifiers and signing before releasing.
 
-<<if has .Targets "android">>### Android debug export
+<<if and .NativeMobile (not .Is2D)>>### Speed on a phone
+
+Phones draw a cheaper picture than computers. `game/core/phone.gd` keeps one
+shadow picture and turns glow off. Project Settings holds the rest in values that
+end in `.mobile`: `rendering/scaling_3d/scale` draws the 3D part smaller, and
+`display/window/stretch/scale` makes text and buttons larger. Measure on a real
+phone before you change them.
+
+<<end>><<if has .Targets "android">>### Android debug export
 
 Install OpenJDK 17 and the Android SDK components for this Godot release.
 Set the **Java SDK Path** and **Android SDK Path** in Godot's Editor Settings.
