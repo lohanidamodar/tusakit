@@ -1,0 +1,70 @@
+extends RefCounted
+## Something that takes time and then has things to take: a stove, an oven, a
+## workbench. Keeps no nodes.
+##     var oven := Station.new(6.0, 2, 8.0)   # six seconds, two cakes, burnt after eight more
+##     oven.start()
+##     oven.advance(delta)
+##     if oven.take(): hands.append(&"cake")
+
+enum { EMPTY, WORKING, READY, SPOILED }
+
+var state := EMPTY
+## How many things are left to take.
+var left := 0
+var seconds: float
+var makes: int
+## How long finished things stay good. 0 is for ever.
+var keeps: float
+var _clock := 0.0
+
+
+func _init(work_seconds: float, count: int, good_for := 0.0) -> void:
+	seconds = work_seconds
+	makes = count
+	keeps = good_for
+
+
+func start() -> bool:
+	if state != EMPTY:
+		return false
+	state = WORKING
+	_clock = 0.0
+	return true
+
+
+## Returns true when it is just ready or just spoiled.
+func advance(delta: float) -> bool:
+	_clock += delta
+	if state == WORKING and _clock >= seconds:
+		state = READY
+		left = makes
+		_clock = 0.0
+		return true
+	if state == READY and keeps > 0.0 and _clock >= keeps:
+		state = SPOILED
+		left = 0
+		return true
+	return false
+
+
+func take() -> bool:
+	if state != READY:
+		return false
+	left -= 1
+	if left == 0:
+		state = EMPTY
+	return true
+
+
+func clear() -> void:
+	state = EMPTY
+	left = 0
+
+
+## From 0 to 1: how far the work is, or how near to spoiled.
+func part() -> float:
+	if state == WORKING:
+		return clampf(_clock / seconds, 0.0, 1.0)
+	if state == READY and keeps > 0.0:
+		return clampf(_clock / keeps, 0.0, 1.0)
+	return 0.0

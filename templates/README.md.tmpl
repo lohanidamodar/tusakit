@@ -40,6 +40,22 @@ godot --headless --path . --script res://tools/bot.gd
 
 The rules are in `game/rally.gd` without any nodes, and `game/main.gd` draws them.
 
+<<else if .Shop>>Keep the stall for three days. Walk with WASD, look with the mouse and press E to
+use the kettle, the pan, the biscuits and the counter. People show what they want
+over their heads. Sel roti burns when it stays in the pan, and the basket takes
+what nobody wants. After a day with enough coins you choose an improvement.
+
+What is sold, the days and every number are in `game/goods.gd`. After a change,
+the bot shows if the goals are fair. `--step` is the seconds between two things
+you do, so a higher number is a slower player:
+
+```sh
+godot --headless --path . --script res://tools/bot.gd -- --step=2.5
+```
+
+The rules are in `game/shop.gd` without any nodes, and `game/main.gd` draws them.
+The stall is `game/stall/stall.tscn`, an ordinary scene you can edit.
+
 <<else if .Has "sample">>Move with WASD or the arrow keys to light the three beacons.
 <<if eq .Dimension "3d">>Press Space to hop. <<end>><<if .Has "gamepad">>The left gamepad stick also moves. <<end>><<if .Has "touch">>Tap and drag on the lower left for the touch stick. <<end>><<if .Has "pause">>Escape<<if .Has "gamepad">> or Start<<end>> pauses.<<end>>
 

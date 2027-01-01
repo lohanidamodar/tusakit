@@ -54,6 +54,7 @@ func (s spec) Racer() bool                        { return s.Template == "racer"
 
 // OwnView says that the template has its own camera, display and rules.
 func (s spec) OwnView() bool  { return len(templateOf(s.Template).cameras) != 0 }
+func (s spec) Shop() bool     { return s.Template == "shop" }
 func (s spec) Starter() bool  { return s.Template == "starter" }
 func (s spec) Playable() bool { return !s.Starter() || s.Has("sample") }
 
@@ -209,11 +210,11 @@ func resolve(opts cliArgs, in *bufio.Reader, out io.Writer) (spec, error) {
 	p := promptReader{in: in, out: out, enabled: !opts.flags["yes"]}
 	p.fill("Game slug", &cfg.Name, "", nil)
 	p.fill("Template", &cfg.Template, "starter", templateNames())
-	if cfg.Explore() {
+	if own := templateOf(cfg.Template).controllers; own != nil {
 		if cfg.Dimension == "" {
 			cfg.Dimension = "3d"
 		}
-		p.fill("3D player controller", &cfg.Controller, "first-person", controllers[1:])
+		p.fill("3D player controller", &cfg.Controller, own[0], own)
 	}
 	dimensionChoices := dimensions
 	if cfg.OwnView() {
@@ -350,8 +351,8 @@ func normalize(cfg spec) (spec, error) {
 	if contains(cfg.Targets, "web") && cfg.WebRenderer() != "gl_compatibility" {
 		return cfg, errors.New("Web requires auto or compatibility rendering")
 	}
-	if cfg.Explore() && !cfg.HasController() {
-		return cfg, errors.New("the explore template needs a first-person or third-person controller")
+	if own := templateOf(cfg.Template).controllers; own != nil && !contains(own, cfg.Controller) {
+		return cfg, fmt.Errorf("the %s template needs a %s controller", cfg.Template, strings.Join(own, " or "))
 	}
 	if own := templateOf(cfg.Template).cameras; own != nil && (cfg.Is2D() || cfg.HasController() || !contains(own, cfg.Camera)) {
 		return cfg, fmt.Errorf("the %s template is 3D or 2.5D without a controller, and its camera is one of %s", cfg.Template, strings.Join(own, ", "))

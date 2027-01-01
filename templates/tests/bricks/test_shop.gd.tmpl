@@ -1,0 +1,63 @@
+extends RefCounted
+
+const Shop := preload("res://game/shop.gd")
+const Goods := preload("res://game/goods.gd")
+const Station := preload("res://game/stations/station.gd")
+
+
+func run(tree: SceneTree, check: Callable) -> void:
+	_test_rules(check)
+	await _test_reach(tree, check)
+
+
+func _test_rules(check: Callable) -> void:
+	var shop := Shop.new(5)
+	shop.use(&"kettle")
+	shop.tick(Goods.KETTLE.seconds)
+	shop.use(&"kettle")
+	check.call(shop.hands == [&"tea"] and shop.kettle.left == Goods.KETTLE.count - 1, "tea comes from the kettle")
+	shop.orders.seats[1] = {"wants": [&"tea"], "left": 30.0, "patience": 30.0, "number": 1}
+	check.call(shop.prompt_for(&"seat_2") == "Serve", "the prompt says who wants it")
+	shop.use(&"seat_2")
+	check.call(shop.hands.is_empty() and shop.coins == Goods.GOODS[&"tea"].price + Goods.TIP, "a quick glass earns a tip")
+	for number in Goods.HANDS + 1:
+		shop.use(&"jar")
+	check.call(shop.hands.size() == Goods.HANDS, "hands hold only so much")
+	var lazy := Shop.new(5)
+	while lazy.state == Shop.OPEN:
+		lazy.tick(0.1)
+	check.call(lazy.coins == 0 and lazy.gone > 0 and lazy.choices.is_empty(), "doing nothing earns nothing")
+	lazy.next_day()
+	check.call(lazy.state == Shop.OPEN and lazy.day == 1, "a bad day is not the end")
+
+
+# Stands in front of everything and looks at it, like a player would.
+func _test_reach(tree: SceneTree, check: Callable) -> void:
+	var game: Node3D = (load("res://main.tscn") as PackedScene).instantiate()
+	tree.root.add_child(game)
+	game.set_physics_process(false)
+	var shop: Shop = game.get("shop")
+	shop.kettle.start()
+	shop.kettle.advance(100.0)
+	shop.hands = [&"tea"]
+	for seat in Goods.SEATS:
+		shop.orders.seats[seat] = {"wants": [&"tea"], "left": 30.0, "patience": 30.0, "number": seat}
+	game.call("_draw_stall")
+	var player: CharacterBody3D = game.get("player_controller")
+	var interactor: Node = player.get_node("Interactor")
+	for id: StringName in [&"kettle", &"pan", &"jar", &"bin", &"seat_1", &"seat_2", &"seat_3"]:
+		var item: Node3D
+		for other: Node3D in game.call("_things"):
+			if other.get("id") == id:
+				item = other
+		player.velocity = Vector3.ZERO
+		player.position = Vector3(clampf(item.global_position.x, -2.2, 2.2), 0.05, 0.3)
+		var eyes := player.position + Vector3.UP * 1.56
+		var way := eyes.direction_to(item.global_position)
+		player.rotation.y = atan2(-way.x, -way.z)
+		(player.get("pivot") as Node3D).rotation.x = asin(way.y)
+		for frame in 4:
+			await tree.physics_frame
+		check.call(interactor.get("target") == item, "the player can reach %s" % id)
+	game.queue_free()
+	await tree.process_frame

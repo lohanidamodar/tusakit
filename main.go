@@ -32,7 +32,7 @@ const createUsage = `Usage: tusakit create [game] [options]
   --spec FILE           Read a game.yaml, which may supply the game name
   --dry-run             Print the resolved settings and file plan
   --out DIR             Existing parent directory (default current directory)
-  --template VALUE      starter, explore, survivors, racer (see tusakit templates)
+  --template VALUE      starter, explore, survivors, racer, shop (see tusakit templates)
   --dimension VALUE     2d, 3d, 2.5d
   --camera VALUE        top-down, side, chase (third-person), isometric, portrait-lane
   --controller VALUE    none, first-person, third-person (3D only)
@@ -44,7 +44,8 @@ const createUsage = `Usage: tusakit create [game] [options]
                         menu, pause, settings, save, audio, perf, touch, gamepad,
                         locale, achievements, steam, vat, shilpa, theme, interact,
                         dialogue, quest, swarm, waves, upgrades,
-                        track, race, notes, sample (see tusakit bricks)
+                        track, race, orders, stations, notes, sample
+                        (see tusakit bricks)
   --skills LIST         all, none, or comma-separated skills:
                         game-feel, maximizing-game-feel, game-ui-ux, input-systems,
                         godot-ui-designer

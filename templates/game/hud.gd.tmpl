@@ -44,7 +44,7 @@ func _ready() -> void:
 <<if .Playable>>	var hint := "WASD / arrows to move"
 <<if .HasController>>	hint = "WASD to move · Mouse to look · Space to jump"
 <<end>><<if .Racer>>	hint = "WASD / arrows to drive · Hold Space in a bend to drift"
-<<end>><<if .Explore>>	hint = "WASD to move · Mouse to look · E to use"
+<<end>><<if or .Explore .Shop>>	hint = "WASD to move · Mouse to look · E to use"
 <<end>>	var controls := UI.label(hint, 16, UI.MUTED)
 	root.add_child(controls)
 	controls.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -54,6 +54,7 @@ func _ready() -> void:
 	controls.offset_bottom = -25
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 <<end>><<if and .Playable (eq .Controller "first-person")>>	var reticle := UI.label("·", 34)
+	reticle.name = "Reticle"
 	root.add_child(reticle)
 	reticle.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	reticle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -63,7 +64,7 @@ func _ready() -> void:
 		words.add_theme_color_override("font_color", UI.INK)
 		words.add_theme_color_override("font_outline_color", Color("#132a36c0"))
 		words.add_theme_constant_override("outline_size", 7)
-<<end>><<if .OwnView>>	# This game has its own display.
+<<end>><<if or .OwnView .Shop>>	# This game has its own display.
 	left.hide()
 	right.hide()
 	controls.add_theme_color_override("font_outline_color", Color("#132a36c0"))

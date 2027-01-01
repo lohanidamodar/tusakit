@@ -252,3 +252,102 @@ msgstr "उत्कृष्ट फन्को"
 
 msgid "Race again"
 msgstr "फेरि दौडनुहोस्"
+
+msgid "Three days at the tea stall"
+msgstr "चिया पसलमा तीन दिन"
+
+msgid "Day %d"
+msgstr "दिन %d"
+
+msgid "%d of %d coins"
+msgstr "%d / %d रुपैयाँ"
+
+msgid "Three good days"
+msgstr "तीन राम्रा दिन"
+
+msgid "Three days are over"
+msgstr "तीन दिन सकिए"
+
+msgid "A good day"
+msgstr "राम्रो दिन"
+
+msgid "The stall is closed"
+msgstr "पसल बन्द भयो"
+
+msgid "Coins today"
+msgstr "आजको कमाइ"
+
+msgid "Happy people"
+msgstr "खुसी ग्राहक"
+
+msgid "Left unserved"
+msgstr "नपाई फर्किए"
+
+msgid "All coins"
+msgstr "जम्मा कमाइ"
+
+msgid "Next day"
+msgstr "भोलि"
+
+msgid "Choose an improvement"
+msgstr "एउटा सुधार छान्नुहोस्"
+
+msgid "Put the kettle on"
+msgstr "चिया बसाल्नुहोस्"
+
+msgid "Pour milk tea"
+msgstr "दूध चिया हाल्नुहोस्"
+
+msgid "Fry sel roti"
+msgstr "सेल रोटी पकाउनुहोस्"
+
+msgid "Take a sel roti"
+msgstr "सेल रोटी लिनुहोस्"
+
+msgid "Clean the pan"
+msgstr "कराही सफा गर्नुहोस्"
+
+msgid "Take a biscuit"
+msgstr "बिस्कुट लिनुहोस्"
+
+msgid "Your hands are full"
+msgstr "हात भरिएका छन्"
+
+msgid "Put everything down"
+msgstr "सबै राख्नुहोस्"
+
+msgid "Serve"
+msgstr "दिनुहोस्"
+
+msgid "This is not what they want"
+msgstr "उहाँले यो माग्नुभएको होइन"
+
+msgid "Bigger kettle"
+msgstr "ठूलो चियादानी"
+
+msgid "Two more glasses each time"
+msgstr "हरेक पटक दुई गिलास बढी"
+
+msgid "Hotter fire"
+msgstr "चर्को आगो"
+
+msgid "Tea and sel roti are ready sooner"
+msgstr "चिया र सेल रोटी छिटो पाक्छन्"
+
+msgid "Tray"
+msgstr "किस्ती"
+
+msgid "Carry one more thing"
+msgstr "एउटा थप चीज बोक्नुहोस्"
+
+msgid "Bench outside"
+msgstr "बाहिर बेन्च"
+
+msgid "People wait longer"
+msgstr "मानिसहरू बढी बेर पर्खन्छन्"
+
+msgid "Warm welcome"
+msgstr "न्यानो स्वागत"
+
+msgid "Bigger tips"
+msgstr "बढी बक्सिस"

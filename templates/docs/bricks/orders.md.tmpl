@@ -1,0 +1,15 @@
+# Orders
+
+```gdscript
+const Orders := preload("res://game/orders/orders.gd")
+var orders := Orders.new(3, RandomNumberGenerator.new())   # three seats
+orders.open([&"tea", &"cake"], 9.0, 30.0)   # one every 9 seconds, who waits 30
+
+for event in orders.advance(delta):
+	print(event)                            # [&"came", 0] or [&"left", 0]
+if orders.serve(0, &"tea") == Orders.DONE:
+	print("Happy")
+```
+
+`seats` says who waits where, what they still want and how much patience is left.
+They can also be patients, passengers or broken robots.

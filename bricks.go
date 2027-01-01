@@ -37,6 +37,8 @@ var bricks = []brick{
 	{"upgrades", "Upgrades with ranks, and cards to pick one of three", false, []string{"game/upgrades/upgrades.gd", "game/upgrades/upgrade_picker.gd", "tests/bricks/test_upgrades.gd", "docs/bricks/upgrades.md"}},
 	{"track", "A closed track from a few points, with its road and a way to find where you are on it", false, []string{"game/track/track.gd", "tests/bricks/test_track.gd", "docs/bricks/track.md"}},
 	{"race", "Countdown, laps, places and times", false, []string{"game/race/race.gd", "tests/bricks/test_race.gd", "docs/bricks/race.md"}},
+	{"orders", "People who come, want things and wait for a while", false, []string{"game/orders/orders.gd", "tests/bricks/test_orders.gd", "docs/bricks/orders.md"}},
+	{"stations", "Things that take time, get ready and can spoil, such as a stove", false, []string{"game/stations/station.gd", "tests/bricks/test_stations.gd", "docs/bricks/stations.md"}},
 	{"notes", "Debug tool: press F3, fly around and pin notes to things", true, []string{"game/debug/notes.gd", "game/debug/note_store.gd", "game/debug/note_picker.gd", "game/debug/note_hand.gd", "game/debug/note_shapes.gd", "game/debug/note_panel.gd", "tools/notes.gd", "tests/bricks/test_notes.gd", "docs/bricks/notes.md"}},
 	{"sample", "The three beacons sample of the starter template", false, []string{"tools/bot.gd"}},
 }
@@ -49,8 +51,8 @@ type gameTemplate struct {
 	// when the game can be finished. The starter picks these in plan.
 	scene, main, bot, marker string
 	files                    []string
-	// Empty means any.
-	cameras []string
+	// Empty means any camera and controller. With cameras, there is no controller.
+	cameras, controllers []string
 }
 
 var templates = []gameTemplate{
@@ -59,7 +61,8 @@ var templates = []gameTemplate{
 		name: "explore", about: "Walk around a place, talk, use things and follow a quest, in first or third person",
 		needs: []string{"interact", "dialogue", "quest"},
 		scene: "game/world/courtyard.tscn", main: "game/explore.gd", bot: "tools/explore_bot.gd", marker: "QUEST=COMPLETE",
-		files: []string{"game/story.gd", "game/world/courtyard.tscn", "game/world/bell.gd", "game/world/lamp.gd"},
+		files:       []string{"game/story.gd", "game/world/courtyard.tscn", "game/world/bell.gd", "game/world/lamp.gd"},
+		controllers: []string{"first-person", "third-person"},
 	},
 	{
 		name: "survivors", about: "Hold out against a growing swarm for one night and choose upgrades, seen from above",
@@ -75,6 +78,14 @@ var templates = []gameTemplate{
 		files: []string{"game/rally.gd", "game/cart.gd", "game/driver.gd", "game/course.gd", "game/rally_hud.gd", "game/loop/loop.tscn",
 			"game/loop/scenery.gd", "game/loop/cart_model.gd", "tests/bricks/test_rally.gd"},
 		cameras: []string{"chase", "top-down"},
+	},
+	{
+		name: "shop", about: "Keep a tea stall for three days: brew, fry, serve, and choose what to improve",
+		needs: []string{"interact", "orders", "stations", "upgrades"},
+		scene: "game/stall/stall.tscn", main: "game/stall_keeper.gd", bot: "tools/shop_bot.gd", marker: "GOALS=3/3",
+		files: []string{"game/shop.gd", "game/goods.gd", "game/shop_hud.gd", "game/stall/stall.tscn", "game/stall/customer.gd",
+			"game/stall/goods_model.gd", "game/stall/bar.gd", "tests/bricks/test_shop.gd"},
+		controllers: []string{"first-person"},
 	},
 }
 

@@ -85,7 +85,7 @@ func _can_see(eyes: Vector3, item: Interactable) -> bool:
 
 
 func _aim(next: Interactable) -> void:
-	if next == target and (next == null or prompt.visible):
+	if next == target and (next == null or prompt.visible and prompt.words() == next.prompt):
 		return
 	target = next
 	prompt.show_for(next)

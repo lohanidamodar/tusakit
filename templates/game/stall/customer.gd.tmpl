@@ -1,0 +1,124 @@
+extends Node3D
+## One person: walks to the counter, shows what they want, and walks away.
+
+const GoodsModel := preload("res://game/stall/goods_model.gd")
+const Bar := preload("res://game/stall/bar.gd")
+const CLOTHES := [Color("#b8434a"), Color("#3f7fa8"), Color("#d79a35"), Color("#4f8a5b"), Color("#8a5aa3"), Color("#c96a86"), Color("#4b5a8c")]
+const SKINS := [Color("#a86b47"), Color("#c08a61"), Color("#8c5638")]
+
+var seat := 0
+## True when they stand at the counter.
+var waiting := false
+var _goal := Vector3.ZERO
+var _leaving := false
+var _stride := 0.0
+var _hop := 0.0
+var _body := Node3D.new()
+var _wish := Node3D.new()
+var _things := Node3D.new()
+var _bar := Bar.new()
+var _shown: Array = []
+
+
+func arrive(number: int, place: Vector3, from_side: float) -> void:
+	position = Vector3(from_side * 13.0, 0.0, place.z - 1.6)
+	_goal = place
+	var cloth := _paint(CLOTHES[number % CLOTHES.size()])
+	var skin := _paint(SKINS[number % SKINS.size()])
+	var hair := _paint(Color("#2b2428") if number % 5 != 0 else Color("#b9b4b0"))
+	add_child(_body)
+	_tube(0.2, 0.36, 0.95, Vector3(0, 0.5, 0), _paint(CLOTHES[(number * 3 + 2) % CLOTHES.size()].darkened(0.25)))
+	_tube(0.17, 0.25, 0.5, Vector3(0, 1.15, 0), cloth)
+	_ball(0.17, Vector3(0, 1.55, 0), skin)
+	_ball(0.185, Vector3(0, 1.6, -0.045), hair)
+	if number % 2 == 0:
+		_ball(0.08, Vector3(0, 1.6, -0.22), hair)
+	else:
+		_tube(0.13, 0.17, 0.12, Vector3(0, 1.75, 0), _paint(CLOTHES[(number + 3) % CLOTHES.size()]))
+	for side: float in [-1.0, 1.0]:
+		_ball(0.02, Vector3(side * 0.06, 1.57, 0.16), hair)
+		_ball(0.055, Vector3(side * 0.24, 0.95, 0.12), skin)
+	add_child(_wish)
+	_wish.position = Vector3(0, 2.02, 0.15)
+	_wish.hide()
+	_wish.add_child(_things)
+	_wish.add_child(_bar)
+	_bar.position.y = -0.1
+
+
+## Shows what is still wanted and how much patience is left.
+func show_order(person: Dictionary) -> void:
+	if person.wants != _shown:
+		_shown = person.wants.duplicate()
+		for old in _things.get_children():
+			old.queue_free()
+		for index in _shown.size():
+			var thing := GoodsModel.make(_shown[index])
+			thing.scale = Vector3.ONE * 1.5
+			thing.rotation.x = 0.7
+			thing.position = Vector3((index - (_shown.size() - 1) * 0.5) * 0.34, 0.03, 0)
+			_things.add_child(thing)
+	var part: float = person.left / person.patience
+	_bar.show_part(part, Color("#7fd49a") if part > 0.5 else (Color("#ffcf3f") if part > 0.25 else Color("#ff6b57")))
+
+
+func leave(happy: bool) -> void:
+	_leaving = true
+	_wish.hide()
+	_hop = 0.5 if happy else 0.0
+	_goal = Vector3((1.0 if seat % 2 == 0 else -1.0) * 14.0, 0.0, position.z - 1.4)
+
+
+func _process(delta: float) -> void:
+	_hop = maxf(0.0, _hop - delta)
+	_body.position.y = sin(_hop * TAU * 2.0) * 0.12 if _hop > 0.0 else absf(sin(_stride)) * 0.05
+	if _hop > 0.0:
+		return
+	var away := _goal - position
+	away.y = 0.0
+	if away.length() > 0.08:
+		var step := away.normalized()
+		position += step * minf(away.length(), 3.6 * delta)
+		_body.rotation.y = lerp_angle(_body.rotation.y, atan2(step.x, step.z), minf(1.0, delta * 9.0))
+		_stride += delta * 11.0
+	elif _leaving:
+		queue_free()
+	else:
+		_stride = 0.0
+		_body.rotation.y = lerp_angle(_body.rotation.y, 0.0, minf(1.0, delta * 9.0))
+		waiting = true
+		_wish.show()
+
+
+func _tube(top: float, bottom: float, height: float, at: Vector3, paint: Material) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = top
+	mesh.bottom_radius = bottom
+	mesh.height = height
+	mesh.radial_segments = 14
+	mesh.rings = 1
+	_add(mesh, at, paint)
+
+
+func _ball(radius: float, at: Vector3, paint: Material) -> void:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	mesh.radial_segments = 14
+	mesh.rings = 7
+	_add(mesh, at, paint)
+
+
+func _add(mesh: Mesh, at: Vector3, paint: Material) -> void:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.position = at
+	part.material_override = paint
+	_body.add_child(part)
+
+
+func _paint(color: Color) -> StandardMaterial3D:
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = color
+	paint.roughness = 0.9
+	return paint

@@ -1,0 +1,32 @@
+extends RefCounted
+## What the stall sells, the days and every number. Change this file first when
+## you make your own game, then run tools/bot.gd to see if the goals are fair.
+
+const DAY := 90.0
+const SEATS := 3
+const HANDS := 2
+
+const GOODS := {
+	&"tea": {"name": "Milk tea", "price": 15},
+	&"ring": {"name": "Sel roti", "price": 25},
+	&"biscuit": {"name": "Biscuit", "price": 10},
+}
+## Seconds of work, how many it makes, and how long they stay good.
+const KETTLE := {"makes": &"tea", "seconds": 5.0, "count": 3, "keeps": 0.0}
+const PAN := {"makes": &"ring", "seconds": 4.5, "count": 2, "keeps": 9.0}
+## For those who are served before half their patience is gone.
+const TIP := 5
+
+const DAYS := [
+	{"goods": [&"tea", &"biscuit"], "every": 10.0, "patience": 34.0, "most": 2, "goal": 140},
+	{"goods": [&"tea", &"biscuit", &"ring"], "every": 9.0, "patience": 34.0, "most": 2, "goal": 230},
+	{"goods": [&"tea", &"ring", &"ring", &"biscuit"], "every": 8.0, "patience": 32.0, "most": 3, "goal": 320},
+]
+
+const UPGRADES := {
+	&"kettle": {"name": "Bigger kettle", "about": "Two more glasses each time", "max": 2},
+	&"fire": {"name": "Hotter fire", "about": "Tea and sel roti are ready sooner", "max": 2},
+	&"tray": {"name": "Tray", "about": "Carry one more thing", "max": 2},
+	&"bench": {"name": "Bench outside", "about": "People wait longer", "max": 2},
+	&"smile": {"name": "Warm welcome", "about": "Bigger tips", "max": 2},
+}
