@@ -1,0 +1,217 @@
+extends Node3D
+## Makes the road and everything beside it from the track, so the course can
+## change without placing anything by hand.
+
+const Course := preload("res://game/course.gd")
+const Track := preload("res://game/track/track.gd")
+
+var _track: Track
+var _rng := RandomNumberGenerator.new()
+
+
+func build(track: Track) -> void:
+	_track = track
+	_rng.seed = 5
+	var half := Course.HALF_ROAD
+	_strip("Verge", -Course.FENCE, Course.FENCE, 0.0, func(_s: float) -> Color: return Color("#7ea552"))
+	_strip("Road", -half, half, 0.02, func(s: float) -> Color:
+		return Color("#77706c") if int(s / 8.0) % 2 == 0 else Color("#736c68"))
+	for side: float in [-1.0, 1.0]:
+		var inner := minf(side * half, side * (half - 0.5))
+		_strip("Kerb", inner, inner + 0.5, 0.04, _kerb)
+	_strip("Dashes", -0.1, 0.1, 0.04, func(s: float) -> Color:
+		return Color("#efe6cf") if int(s / 4.0) % 2 == 0 else Color("#77706c"))
+	_start_line()
+	_gate()
+	_fence()
+	_fields()
+	_trees()
+	_crowd()
+
+
+func _kerb(s: float) -> Color:
+	if absf(_track.bend(s)) < 0.012:
+		return Color("#e8dfca")
+	return Color("#d9483b") if int(s / 4.0) % 2 == 0 else Color("#f4ecdc")
+
+
+func _strip(title: String, left: float, right: float, height: float, color: Callable) -> void:
+	var strip := MeshInstance3D.new()
+	strip.name = title
+	strip.mesh = _track.ribbon(left, right, color)
+	strip.material_override = _paint()
+	strip.position.y = height
+	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(strip)
+
+
+func _start_line() -> void:
+	var tile := BoxMesh.new()
+	tile.size = Vector3(1.0, 0.02, 1.0)
+	var places: Array[Transform3D] = []
+	var colors: Array[Color] = []
+	for along in 2:
+		for across in 11:
+			places.append(_beside(along - 0.5, across - 5.0, 0.05))
+			colors.append(Color("#f7f2e6") if (along + across) % 2 == 0 else Color("#26282e"))
+	_many("StartLine", tile, places, colors)
+
+
+# Two bamboo poles with flags between them, over the line.
+func _gate() -> void:
+	var pole := CylinderMesh.new()
+	pole.top_radius = 0.1
+	pole.bottom_radius = 0.16
+	pole.height = 6.4
+	var side := Course.FENCE - 0.8
+	_many("Poles", pole, [_beside(0.0, -side, 3.2), _beside(0.0, side, 3.2)], [Color("#b99a5a"), Color("#b99a5a")])
+	var flag := BoxMesh.new()
+	flag.size = Vector3(0.62, 0.72, 0.03)
+	var places: Array[Transform3D] = []
+	var colors: Array[Color] = []
+	var five := [Color("#3f7fd0"), Color("#f5f2ea"), Color("#d9483b"), Color("#4f9f58"), Color("#f0b93a")]
+	for row in 2:
+		for index in 23:
+			var across := lerpf(-side, side, index / 22.0)
+			var sag := 0.9 * (1.0 - pow(across / side, 2.0))
+			places.append(_beside(0.0, across, 6.2 - row * 0.95 - sag))
+			colors.append(five[(index + row) % 5])
+	_many("Flags", flag, places, colors)
+
+
+func _fence() -> void:
+	var post := BoxMesh.new()
+	post.size = Vector3(0.16, 1.0, 0.16)
+	var rail := BoxMesh.new()
+	rail.size = Vector3(0.07, 0.12, 1.0)
+	var posts: Array[Transform3D] = []
+	var rails: Array[Transform3D] = []
+	var wood: Array[Color] = []
+	var count := int(_track.length / 3.0)
+	for side: float in [-1.0, 1.0]:
+		for index in count:
+			var from := _track.at(index * _track.length / count, side * (Course.FENCE + 0.2))
+			var to := _track.at((index + 1) * _track.length / count, side * (Course.FENCE + 0.2))
+			posts.append(Transform3D(Basis.IDENTITY, Vector3(from.x, 0.5, from.y)))
+			var step := to - from
+			var turn := Basis(Vector3.UP, atan2(step.x, step.y)).scaled_local(Vector3(1, 1, step.length()))
+			var middle := (from + to) * 0.5
+			rails.append(Transform3D(turn, Vector3(middle.x, 0.78, middle.y)))
+			wood.append(Color("#c9a873").lerp(Color("#a98a5c"), _rng.randf()))
+	_many("Posts", post, posts, wood)
+	_many("Rails", rail, rails, wood)
+
+
+func _fields() -> void:
+	var plot := BoxMesh.new()
+	plot.size = Vector3(1, 0.1, 1)
+	var places: Array[Transform3D] = []
+	var colors: Array[Color] = []
+	var greens := [Color("#8fb046"), Color("#6b9a43"), Color("#b0a848"), Color("#7ba54d"), Color("#5a8c42")]
+	for x in range(-12, 13):
+		for z in range(-11, 12):
+			var at := Vector2(x * 13.0, z * 11.0)
+			if _room(at) > Course.FENCE + 9.5:
+				places.append(Transform3D(Basis.from_scale(Vector3(12.0, 1, 10.0)), Vector3(at.x, 0.0, at.y)))
+				colors.append(greens[_rng.randi() % 5])
+	_many("Fields", plot, places, colors)
+
+
+func _trees() -> void:
+	var crown := SphereMesh.new()
+	crown.radius = 1.0
+	crown.height = 1.9
+	crown.radial_segments = 9
+	crown.rings = 5
+	var trunk := CylinderMesh.new()
+	trunk.top_radius = 0.16
+	trunk.bottom_radius = 0.26
+	trunk.height = 2.4
+	trunk.radial_segments = 7
+	trunk.rings = 1
+	var crowns: Array[Transform3D] = []
+	var greens: Array[Color] = []
+	var trunks: Array[Transform3D] = []
+	var browns: Array[Color] = []
+	for index in 420:
+		var at := Vector2(_rng.randf_range(-155, 155), _rng.randf_range(-130, 130))
+		if _room(at) < Course.FENCE + 3.0 or trunks.size() >= 130:
+			continue
+		var size := _rng.randf_range(0.8, 1.5)
+		trunks.append(Transform3D(Basis.from_scale(Vector3.ONE * size), Vector3(at.x, 1.2 * size, at.y)))
+		browns.append(Color("#7c5b41"))
+		for puff in 3:
+			var off := Vector3(_rng.randf_range(-0.8, 0.8), 2.7 + puff * 0.75, _rng.randf_range(-0.8, 0.8)) * size
+			crowns.append(Transform3D(Basis.from_scale(Vector3.ONE * size * (1.7 - puff * 0.35)), Vector3(at.x, 0, at.y) + off))
+			greens.append(Color("#4f8f47").lerp(Color("#7db052"), _rng.randf()))
+	_many("Trunks", trunk, trunks, browns)
+	_many("Crowns", crown, crowns, greens)
+
+
+# People behind the fence near the line.
+func _crowd() -> void:
+	var body := CylinderMesh.new()
+	body.top_radius = 0.16
+	body.bottom_radius = 0.3
+	body.height = 1.0
+	body.radial_segments = 8
+	body.rings = 1
+	var head := SphereMesh.new()
+	head.radius = 0.21
+	head.height = 0.44
+	head.radial_segments = 8
+	head.rings = 6
+	var bodies: Array[Transform3D] = []
+	var clothes: Array[Color] = []
+	var heads: Array[Transform3D] = []
+	var skins: Array[Color] = []
+	for index in 90:
+		var side := -1.0 if index % 2 == 0 else 1.0
+		var s := _rng.randf_range(-34.0, 26.0)
+		var out := side * (Course.FENCE + _rng.randf_range(1.2, 3.6))
+		var size := _rng.randf_range(0.8, 1.05)
+		bodies.append(_beside(s, out, 0.5 * size).scaled_local(Vector3.ONE * size))
+		clothes.append(Course.COLORS[_rng.randi() % Course.COLORS.size()].lerp(Color.WHITE, _rng.randf() * 0.35))
+		heads.append(_beside(s, out, 1.17 * size))
+		skins.append(Color("#a86b47").lerp(Color("#c98d62"), _rng.randf()))
+	_many("People", body, bodies, clothes)
+	_many("Heads", head, heads, skins)
+
+
+# How far a place is from the middle of the track, roughly.
+func _room(at: Vector2) -> float:
+	var least := INF
+	for index in range(0, _track.line.size(), 2):
+		least = minf(least, _track.line[index].distance_squared_to(at))
+	return sqrt(least)
+
+
+# Faces along the track.
+func _beside(s: float, side: float, height: float) -> Transform3D:
+	var at := _track.at(s, side)
+	var way := _track.forward(s)
+	return Transform3D(Basis(Vector3.UP, atan2(way.x, way.y)), Vector3(at.x, height, at.y))
+
+
+func _many(title: String, mesh: PrimitiveMesh, places: Array, colors: Array) -> void:
+	mesh.material = _paint()
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_colors = true
+	many.mesh = mesh
+	many.instance_count = places.size()
+	for index in places.size():
+		many.set_instance_transform(index, places[index])
+		many.set_instance_color(index, colors[index])
+	var node := MultiMeshInstance3D.new()
+	node.name = title
+	node.multimesh = many
+	add_child(node)
+
+
+func _paint() -> StandardMaterial3D:
+	var paint := StandardMaterial3D.new()
+	paint.vertex_color_use_as_albedo = true
+	paint.vertex_color_is_srgb = true
+	paint.roughness = 0.95
+	return paint

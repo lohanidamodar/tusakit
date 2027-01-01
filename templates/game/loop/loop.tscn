@@ -1,0 +1,571 @@
+[gd_scene format=3]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_75r1m"]
+sky_top_color = Color(0.23921569, 0.5254902, 0.8117647, 1)
+sky_horizon_color = Color(0.8117647, 0.9019608, 0.93333334, 1)
+sky_curve = 0.1
+ground_bottom_color = Color(0.62352943, 0.72156864, 0.72156864, 1)
+ground_horizon_color = Color(0.8117647, 0.9019608, 0.93333334, 1)
+
+[sub_resource type="Sky" id="Sky_b87j2"]
+sky_material = SubResource("ProceduralSkyMaterial_75r1m")
+
+[sub_resource type="Environment" id="Environment_n2s3u"]
+background_mode = 2
+sky = SubResource("Sky_b87j2")
+ambient_light_source = 2
+ambient_light_color = Color(0.7254902, 0.8156863, 0.9098039, 1)
+ambient_light_energy = 0.34
+tonemap_mode = 2
+fog_enabled = true
+fog_light_color = Color(0.7490196, 0.8509804, 0.9019608, 1)
+fog_density = 0.0016
+fog_sky_affect = 0.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_16tyb"]
+resource_name = "valley"
+albedo_color = Color(0.43529412, 0.6039216, 0.29411766, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_3sa5n"]
+size = Vector3(620, 0.5, 620)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1d8vd"]
+resource_name = "hill 0"
+albedo_color = Color(0.37254903, 0.5686275, 0.32156864, 1)
+roughness = 0.9
+
+[sub_resource type="SphereMesh" id="SphereMesh_pjjbo"]
+radius = 1.0
+height = 2.0
+radial_segments = 18
+rings = 9
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8v70w"]
+resource_name = "hill 1"
+albedo_color = Color(0.42745098, 0.6039216, 0.3529412, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gdhi3"]
+resource_name = "hill 2"
+albedo_color = Color(0.30980393, 0.5137255, 0.3137255, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qy6j3"]
+resource_name = "rock"
+albedo_color = Color(0.41960785, 0.49019608, 0.6, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_th0rg"]
+top_radius = 0.0
+bottom_radius = 93.48744
+height = 124.649925
+radial_segments = 7
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_h3kyu"]
+resource_name = "snow"
+albedo_color = Color(0.95686275, 0.96862745, 0.9843137, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_wgdmk"]
+top_radius = 0.0
+bottom_radius = 28.846233
+height = 37.994976
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ua7sf"]
+top_radius = 0.0
+bottom_radius = 94.94986
+height = 126.599815
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_8p4sm"]
+top_radius = 0.0
+bottom_radius = 29.284958
+height = 38.579945
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_8q7pw"]
+top_radius = 0.0
+bottom_radius = 99.554924
+height = 132.7399
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_yv4t1"]
+top_radius = 0.0
+bottom_radius = 30.666477
+height = 40.42197
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_xbdef"]
+top_radius = 0.0
+bottom_radius = 86.60848
+height = 115.477974
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_wdox5"]
+top_radius = 0.0
+bottom_radius = 26.782543
+height = 35.243393
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_56kjr"]
+top_radius = 0.0
+bottom_radius = 77.18738
+height = 102.916504
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_fxgql"]
+top_radius = 0.0
+bottom_radius = 23.956213
+height = 31.47495
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_awsnx"]
+top_radius = 0.0
+bottom_radius = 100.15308
+height = 133.53745
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_k2m1f"]
+top_radius = 0.0
+bottom_radius = 30.845924
+height = 40.661232
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_tjwcf"]
+top_radius = 0.0
+bottom_radius = 87.36559
+height = 116.48746
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_3ev56"]
+top_radius = 0.0
+bottom_radius = 27.009678
+height = 35.546238
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_1any5"]
+top_radius = 0.0
+bottom_radius = 75.994576
+height = 101.3261
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_26vy6"]
+top_radius = 0.0
+bottom_radius = 23.598373
+height = 30.997831
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_hmrhy"]
+top_radius = 0.0
+bottom_radius = 82.65654
+height = 110.208725
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_wn6k8"]
+top_radius = 0.0
+bottom_radius = 25.596964
+height = 33.662617
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_gc2no"]
+top_radius = 0.0
+bottom_radius = 74.039505
+height = 98.71934
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_y7fnd"]
+top_radius = 0.0
+bottom_radius = 23.01185
+height = 30.215801
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_h24rv"]
+top_radius = 0.0
+bottom_radius = 85.21333
+height = 113.61778
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ojhiq"]
+top_radius = 0.0
+bottom_radius = 26.364
+height = 34.685333
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_kt0mm"]
+top_radius = 0.0
+bottom_radius = 74.512314
+height = 99.34975
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_1momq"]
+top_radius = 0.0
+bottom_radius = 23.153692
+height = 30.404924
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_1hj7c"]
+top_radius = 0.0
+bottom_radius = 67.198494
+height = 89.59799
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ofsfy"]
+top_radius = 0.0
+bottom_radius = 20.959549
+height = 27.479397
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_pu28i"]
+top_radius = 0.0
+bottom_radius = 65.82008
+height = 87.76011
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_riah4"]
+top_radius = 0.0
+bottom_radius = 20.546024
+height = 26.928032
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_o57lp"]
+top_radius = 0.0
+bottom_radius = 78.360756
+height = 104.48101
+radial_segments = 7
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_k48wx"]
+top_radius = 0.0
+bottom_radius = 24.308228
+height = 31.944304
+radial_segments = 7
+rings = 1
+
+[node name="Loop" type="Node3D" unique_id=1980143825]
+
+[node name="Environment" type="WorldEnvironment" parent="." unique_id=1286226988]
+environment = SubResource("Environment_n2s3u")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1593550862]
+transform = Transform3D(0.81915206, 0.4262504, -0.38379753, 0, 0.66913056, 0.74314487, 0.57357645, -0.6087487, 0.54811966, 0, 0, 0)
+light_color = Color(1, 0.9411765, 0.8156863, 1)
+light_energy = 0.78
+shadow_enabled = true
+directional_shadow_max_distance = 90.0
+
+[node name="Valley" type="MeshInstance3D" parent="." unique_id=768199319]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.28, 0)
+material_override = SubResource("StandardMaterial3D_16tyb")
+mesh = SubResource("BoxMesh_3sa5n")
+
+[node name="Hills" type="Node3D" parent="." unique_id=1351906470]
+
+[node name="Hill" type="MeshInstance3D" parent="Hills" unique_id=2087813735]
+transform = Transform3D(34.00616, 0, 0, 0, 21.412489, 0, 0, 0, 34.00616, 201.04123, -6, 12.870096)
+material_override = SubResource("StandardMaterial3D_1d8vd")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill2" type="MeshInstance3D" parent="Hills" unique_id=317356194]
+transform = Transform3D(35.111393, 0, 0, 0, 21.132324, 0, 0, 0, 35.111393, 182.26599, -6, 51.486942)
+material_override = SubResource("StandardMaterial3D_8v70w")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill3" type="MeshInstance3D" parent="Hills" unique_id=1862816177]
+transform = Transform3D(39.72435, 0, 0, 0, 27.148323, 0, 0, 0, 39.72435, 175.29413, -6, 75.368256)
+material_override = SubResource("StandardMaterial3D_gdhi3")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill4" type="MeshInstance3D" parent="Hills" unique_id=1310420576]
+transform = Transform3D(41.942577, 0, 0, 0, 32.254444, 0, 0, 0, 41.942577, 151.01302, -6, 144.31879)
+material_override = SubResource("StandardMaterial3D_1d8vd")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill5" type="MeshInstance3D" parent="Hills" unique_id=1643502933]
+transform = Transform3D(38.324028, 0, 0, 0, 30.250835, 0, 0, 0, 38.324028, 94.74168, -6, 160.11617)
+material_override = SubResource("StandardMaterial3D_8v70w")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill6" type="MeshInstance3D" parent="Hills" unique_id=1561024851]
+transform = Transform3D(37.34207, 0, 0, 0, 30.408804, 0, 0, 0, 37.34207, 73.0631, -6, 172.32771)
+material_override = SubResource("StandardMaterial3D_gdhi3")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill7" type="MeshInstance3D" parent="Hills" unique_id=249773652]
+transform = Transform3D(44.430634, 0, 0, 0, 27.605734, 0, 0, 0, 44.430634, 28.737915, -6, 201.06947)
+material_override = SubResource("StandardMaterial3D_1d8vd")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill8" type="MeshInstance3D" parent="Hills" unique_id=41783471]
+transform = Transform3D(55.153152, 0, 0, 0, 35.535423, 0, 0, 0, 55.153152, -34.98358, -6, 216.915)
+material_override = SubResource("StandardMaterial3D_8v70w")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill9" type="MeshInstance3D" parent="Hills" unique_id=145273633]
+transform = Transform3D(49.607735, 0, 0, 0, 28.614498, 0, 0, 0, 49.607735, -83.35243, -6, 199.56944)
+material_override = SubResource("StandardMaterial3D_gdhi3")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill10" type="MeshInstance3D" parent="Hills" unique_id=1472635478]
+transform = Transform3D(56.461433, 0, 0, 0, 38.936344, 0, 0, 0, 56.461433, -131.04045, -6, 175.32849)
+material_override = SubResource("StandardMaterial3D_1d8vd")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill11" type="MeshInstance3D" parent="Hills" unique_id=1274100330]
+transform = Transform3D(38.90476, 0, 0, 0, 22.307772, 0, 0, 0, 38.90476, -156.11282, -6, 128.41528)
+material_override = SubResource("StandardMaterial3D_8v70w")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill12" type="MeshInstance3D" parent="Hills" unique_id=1238542405]
+transform = Transform3D(57.786903, 0, 0, 0, 46.02269, 0, 0, 0, 57.786903, -170.35216, -6, 99.63057)
+material_override = SubResource("StandardMaterial3D_gdhi3")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill13" type="MeshInstance3D" parent="Hills" unique_id=1407164949]
+transform = Transform3D(57.17443, 0, 0, 0, 33.969967, 0, 0, 0, 57.17443, -181.03442, -6, 50.91729)
+material_override = SubResource("StandardMaterial3D_1d8vd")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill14" type="MeshInstance3D" parent="Hills" unique_id=10893228]
+transform = Transform3D(44.699974, 0, 0, 0, 29.140753, 0, 0, 0, 44.699974, -212.83934, -6, -2.4138823)
+material_override = SubResource("StandardMaterial3D_8v70w")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill15" type="MeshInstance3D" parent="Hills" unique_id=424689080]
+transform = Transform3D(46.315826, 0, 0, 0, 30.725206, 0, 0, 0, 46.315826, -193.65443, -6, -53.345997)
+material_override = SubResource("StandardMaterial3D_gdhi3")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill16" type="MeshInstance3D" parent="Hills" unique_id=1562036958]
+transform = Transform3D(46.015884, 0, 0, 0, 31.652449, 0, 0, 0, 46.015884, -194.6938, -6, -106.43333)
+material_override = SubResource("StandardMaterial3D_1d8vd")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill17" type="MeshInstance3D" parent="Hills" unique_id=397917093]
+transform = Transform3D(34.22728, 0, 0, 0, 24.948895, 0, 0, 0, 34.22728, -141.5104, -6, -125.465965)
+material_override = SubResource("StandardMaterial3D_8v70w")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill18" type="MeshInstance3D" parent="Hills" unique_id=1314196252]
+transform = Transform3D(49.140884, 0, 0, 0, 27.054045, 0, 0, 0, 49.140884, -119.5237, -6, -188.58032)
+material_override = SubResource("StandardMaterial3D_gdhi3")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill19" type="MeshInstance3D" parent="Hills" unique_id=399060536]
+transform = Transform3D(45.992424, 0, 0, 0, 29.986095, 0, 0, 0, 45.992424, -59.5656, -6, -188.70755)
+material_override = SubResource("StandardMaterial3D_1d8vd")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill20" type="MeshInstance3D" parent="Hills" unique_id=804755078]
+transform = Transform3D(50.1535, 0, 0, 0, 34.051476, 0, 0, 0, 50.1535, -19.793537, -6, -222.88051)
+material_override = SubResource("StandardMaterial3D_8v70w")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill21" type="MeshInstance3D" parent="Hills" unique_id=1315218285]
+transform = Transform3D(43.23226, 0, 0, 0, 29.398485, 0, 0, 0, 43.23226, 20.546293, -6, -185.78265)
+material_override = SubResource("StandardMaterial3D_gdhi3")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill22" type="MeshInstance3D" parent="Hills" unique_id=1934144100]
+transform = Transform3D(40.102604, 0, 0, 0, 28.966309, 0, 0, 0, 40.102604, 59.137196, -6, -197.90843)
+material_override = SubResource("StandardMaterial3D_1d8vd")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill23" type="MeshInstance3D" parent="Hills" unique_id=1888204903]
+transform = Transform3D(52.131836, 0, 0, 0, 40.69175, 0, 0, 0, 52.131836, 98.99994, -6, -169.92311)
+material_override = SubResource("StandardMaterial3D_8v70w")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill24" type="MeshInstance3D" parent="Hills" unique_id=224828723]
+transform = Transform3D(56.22512, 0, 0, 0, 32.811874, 0, 0, 0, 56.22512, 138.33488, -6, -141.82101)
+material_override = SubResource("StandardMaterial3D_gdhi3")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill25" type="MeshInstance3D" parent="Hills" unique_id=1622089987]
+transform = Transform3D(43.172276, 0, 0, 0, 27.636385, 0, 0, 0, 43.172276, 169.28395, -6, -105.9826)
+material_override = SubResource("StandardMaterial3D_1d8vd")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Hill26" type="MeshInstance3D" parent="Hills" unique_id=1458807587]
+transform = Transform3D(42.535988, 0, 0, 0, 30.58877, 0, 0, 0, 42.535988, 190.95699, -6, -31.437346)
+material_override = SubResource("StandardMaterial3D_8v70w")
+mesh = SubResource("SphereMesh_pjjbo")
+
+[node name="Peak" type="MeshInstance3D" parent="Hills" unique_id=1177897049]
+transform = Transform3D(0.06552881, 0, 0.99785066, 0, 1, 0, -0.99785066, 0, 0.06552881, 305.62643, 50.324963, -27.21231)
+material_override = SubResource("StandardMaterial3D_qy6j3")
+mesh = SubResource("CylinderMesh_th0rg")
+
+[node name="Snow" type="MeshInstance3D" parent="Hills" unique_id=1269370729]
+transform = Transform3D(0.06552881, 0, 0.99785066, 0, 1, 0, -0.99785066, 0, 0.06552881, 305.62643, 94.45244, -27.21231)
+material_override = SubResource("StandardMaterial3D_h3kyu")
+mesh = SubResource("CylinderMesh_wgdmk")
+
+[node name="Peak2" type="MeshInstance3D" parent="Hills" unique_id=252757427]
+transform = Transform3D(0.5080432, 0, 0.8613316, 0, 1, 0, -0.8613316, 0, 0.5080432, 305.7886, 51.299908, 107.021416)
+material_override = SubResource("StandardMaterial3D_qy6j3")
+mesh = SubResource("CylinderMesh_ua7sf")
+
+[node name="Snow2" type="MeshInstance3D" parent="Hills" unique_id=1020724238]
+transform = Transform3D(0.50804335, 0, 0.8613315, 0, 1, 0, -0.8613315, 0, 0.50804335, 305.7886, 96.10985, 107.021416)
+material_override = SubResource("StandardMaterial3D_h3kyu")
+mesh = SubResource("CylinderMesh_8p4sm")
+
+[node name="Peak3" type="MeshInstance3D" parent="Hills" unique_id=1392607356]
+transform = Transform3D(0.97283703, 0, 0.23149118, 0, 1, 0, -0.23149118, 0, 0.97283703, 226.58472, 54.36995, 234.16269)
+material_override = SubResource("StandardMaterial3D_qy6j3")
+mesh = SubResource("CylinderMesh_8q7pw")
+
+[node name="Snow3" type="MeshInstance3D" parent="Hills" unique_id=1220367840]
+transform = Transform3D(0.97283703, 0, 0.23149116, 0, 1, 0, -0.23149116, 0, 0.97283703, 226.58472, 101.32892, 234.16269)
+material_override = SubResource("StandardMaterial3D_h3kyu")
+mesh = SubResource("CylinderMesh_yv4t1")
+
+[node name="Peak4" type="MeshInstance3D" parent="Hills" unique_id=1327377125]
+transform = Transform3D(0.7573739, 0, 0.6529814, 0, 1, 0, -0.6529814, 0, 0.7573739, 73.031784, 45.738987, 318.39926)
+material_override = SubResource("StandardMaterial3D_qy6j3")
+mesh = SubResource("CylinderMesh_xbdef")
+
+[node name="Snow4" type="MeshInstance3D" parent="Hills" unique_id=981262838]
+transform = Transform3D(0.7573739, 0, 0.6529814, 0, 1, 0, -0.6529814, 0, 0.7573739, 73.031784, 86.65628, 318.39926)
+material_override = SubResource("StandardMaterial3D_h3kyu")
+mesh = SubResource("CylinderMesh_wdox5")
+
+[node name="Peak5" type="MeshInstance3D" parent="Hills" unique_id=668694041]
+transform = Transform3D(0.95734996, 0, 0.2889308, 0, 1, 0, -0.2889308, 0, 0.95734996, -3.8216047, 39.458252, 325.03665)
+material_override = SubResource("StandardMaterial3D_qy6j3")
+mesh = SubResource("CylinderMesh_56kjr")
+
+[node name="Snow5" type="MeshInstance3D" parent="Hills" unique_id=786035615]
+transform = Transform3D(0.95735, 0, 0.2889308, 0, 1, 0, -0.2889308, 0, 0.95735, -3.8216047, 75.97903, 325.03665)
+material_override = SubResource("StandardMaterial3D_h3kyu")
+mesh = SubResource("CylinderMesh_fxgql")
+
+[node name="Peak6" type="MeshInstance3D" parent="Hills" unique_id=1641178132]
+transform = Transform3D(0.68801594, 0, 0.7256956, 0, 1, 0, -0.7256956, 0, 0.68801594, -151.59106, 54.768723, 266.87817)
+material_override = SubResource("StandardMaterial3D_qy6j3")
+mesh = SubResource("CylinderMesh_awsnx")
+
+[node name="Snow6" type="MeshInstance3D" parent="Hills" unique_id=1159418891]
+transform = Transform3D(0.688016, 0, 0.72569555, 0, 1, 0, -0.72569555, 0, 0.688016, -151.59106, 102.00683, 266.87817)
+material_override = SubResource("StandardMaterial3D_h3kyu")
+mesh = SubResource("CylinderMesh_k2m1f")
+
+[node name="Peak7" type="MeshInstance3D" parent="Hills" unique_id=778283201]
+transform = Transform3D(0.085294396, 0, 0.9963558, 0, 1, 0, -0.9963558, 0, 0.085294396, -250.22546, 46.24373, 151.55632)
+material_override = SubResource("StandardMaterial3D_qy6j3")
+mesh = SubResource("CylinderMesh_tjwcf")
+
+[node name="Snow7" type="MeshInstance3D" parent="Hills" unique_id=322049564]
+transform = Transform3D(0.08529451, 0, 0.9963558, 0, 1, 0, -0.9963558, 0, 0.08529451, -250.22546, 87.51434, 151.55632)
+material_override = SubResource("StandardMaterial3D_h3kyu")
+mesh = SubResource("CylinderMesh_3ev56")
+
+[node name="Peak8" type="MeshInstance3D" parent="Hills" unique_id=2130569906]
+transform = Transform3D(0.9769763, 0, 0.21334794, 0, 1, 0, -0.21334794, 0, 0.9769763, -292.45016, 38.66305, 83.79102)
+material_override = SubResource("StandardMaterial3D_qy6j3")
+mesh = SubResource("CylinderMesh_1any5")
+
+[node name="Snow8" type="MeshInstance3D" parent="Hills" unique_id=1728197283]
+transform = Transform3D(0.9769763, 0, 0.21334793, 0, 1, 0, -0.21334793, 0, 0.9769763, -292.45016, 74.62718, 83.79102)
+material_override = SubResource("StandardMaterial3D_h3kyu")
+mesh = SubResource("CylinderMesh_26vy6")
+
+[node name="Peak9" type="MeshInstance3D" parent="Hills" unique_id=2009928048]
+transform = Transform3D(0.5916289, 0, 0.8062104, 0, 1, 0, -0.8062104, 0, 0.5916289, -301.98895, 43.104362, -96.50307)
+material_override = SubResource("StandardMaterial3D_qy6j3")
+mesh = SubResource("CylinderMesh_hmrhy")
+
+[node name="Snow9" type="MeshInstance3D" parent="Hills" unique_id=1912294011]
+transform = Transform3D(0.59162897, 0, 0.8062104, 0, 1, 0, -0.8062104, 0, 0.59162897, -301.98895, 82.177414, -96.50307)
+material_override = SubResource("StandardMaterial3D_h3kyu")
+mesh = SubResource("CylinderMesh_wn6k8")
+
+[node name="Peak10" type="MeshInstance3D" parent="Hills" unique_id=400646596]
+transform = Transform3D(0.6657642, 0, 0.7461622, 0, 1, 0, -0.7461622, 0, 0.6657642, -267.00735, 37.35967, -193.13573)
+material_override = SubResource("StandardMaterial3D_qy6j3")
+mesh = SubResource("CylinderMesh_gc2no")
+
+[node name="Snow10" type="MeshInstance3D" parent="Hills" unique_id=633294038]
+transform = Transform3D(0.6657642, 0, 0.7461622, 0, 1, 0, -0.7461622, 0, 0.6657642, -267.00735, 72.41144, -193.13573)
+material_override = SubResource("StandardMaterial3D_h3kyu")
+mesh = SubResource("CylinderMesh_y7fnd")
+
+[node name="Peak11" type="MeshInstance3D" parent="Hills" unique_id=728397857]
+transform = Transform3D(0.9900432, 0, 0.14076374, 0, 1, 0, -0.14076374, 0, 0.9900432, -149.67389, 44.80889, -293.3456)
+material_override = SubResource("StandardMaterial3D_qy6j3")
+mesh = SubResource("CylinderMesh_h24rv")
+
+[node name="Snow11" type="MeshInstance3D" parent="Hills" unique_id=683991984]
+transform = Transform3D(0.9900432, 0, 0.14076373, 0, 1, 0, -0.14076373, 0, 0.9900432, -149.67389, 85.07512, -293.3456)
+material_override = SubResource("StandardMaterial3D_h3kyu")
+mesh = SubResource("CylinderMesh_ojhiq")
+
+[node name="Peak12" type="MeshInstance3D" parent="Hills" unique_id=432494124]
+transform = Transform3D(0.015317036, 0, 0.9998827, 0, 1, 0, -0.9998827, 0, 0.015317036, -33.331867, 37.674873, -324.95068)
+material_override = SubResource("StandardMaterial3D_qy6j3")
+mesh = SubResource("CylinderMesh_kt0mm")
+
+[node name="Snow12" type="MeshInstance3D" parent="Hills" unique_id=1625724256]
+transform = Transform3D(0.015317155, 0, 0.9998827, 0, 1, 0, -0.9998827, 0, 0.015317155, -33.331867, 72.94728, -324.95068)
+material_override = SubResource("StandardMaterial3D_h3kyu")
+mesh = SubResource("CylinderMesh_1momq")
+
+[node name="Peak13" type="MeshInstance3D" parent="Hills" unique_id=785981059]
+transform = Transform3D(0.8933773, 0, 0.44930717, 0, 1, 0, -0.44930717, 0, 0.8933773, 127.11102, 32.798996, -297.71747)
+material_override = SubResource("StandardMaterial3D_qy6j3")
+mesh = SubResource("CylinderMesh_1hj7c")
+
+[node name="Snow13" type="MeshInstance3D" parent="Hills" unique_id=2132802258]
+transform = Transform3D(0.89337736, 0, 0.44930714, 0, 1, 0, -0.44930714, 0, 0.89337736, 127.11102, 64.658295, -297.71747)
+material_override = SubResource("StandardMaterial3D_h3kyu")
+mesh = SubResource("CylinderMesh_ofsfy")
+
+[node name="Peak14" type="MeshInstance3D" parent="Hills" unique_id=31783871]
+transform = Transform3D(0.5226648, 0, 0.8525383, 0, 1, 0, -0.8525383, 0, 0.5226648, 200.33594, 31.880054, -260.50854)
+material_override = SubResource("StandardMaterial3D_qy6j3")
+mesh = SubResource("CylinderMesh_pu28i")
+
+[node name="Snow14" type="MeshInstance3D" parent="Hills" unique_id=1549805515]
+transform = Transform3D(0.5226648, 0, 0.8525383, 0, 1, 0, -0.8525383, 0, 0.5226648, 200.33594, 63.096092, -260.50854)
+material_override = SubResource("StandardMaterial3D_h3kyu")
+mesh = SubResource("CylinderMesh_riah4")
+
+[node name="Peak15" type="MeshInstance3D" parent="Hills" unique_id=2033041210]
+transform = Transform3D(0.72468096, 0, 0.68908453, 0, 1, 0, -0.68908453, 0, 0.72468096, 280.00613, 40.240505, -154.85847)
+material_override = SubResource("StandardMaterial3D_qy6j3")
+mesh = SubResource("CylinderMesh_o57lp")
+
+[node name="Snow15" type="MeshInstance3D" parent="Hills" unique_id=1368376993]
+transform = Transform3D(0.724681, 0, 0.6890845, 0, 1, 0, -0.6890845, 0, 0.724681, 280.00613, 77.30885, -154.85847)
+material_override = SubResource("StandardMaterial3D_h3kyu")
+mesh = SubResource("CylinderMesh_k48wx")

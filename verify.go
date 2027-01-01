@@ -73,6 +73,8 @@ var matrix = []verifyCase{
 	{"bare-walk", "3d", "first-person", "first-person", "linux", "compatibility", "none", "none", false, false, "explore", nil},
 	{"long-night", "3d", "chase", "", "windows,android", "auto", "menu,pause,settings,save,audio,gamepad,locale,theme,notes,touch", "none", true, false, "survivors", nil},
 	{"bare-night", "2.5d", "isometric", "", "web", "auto", "none", "none", false, false, "survivors", nil},
+	{"valley-loop", "3d", "chase", "", "windows,android", "auto", "menu,pause,settings,save,audio,gamepad,locale,theme,notes,touch", "none", true, false, "racer", nil},
+	{"bare-loop", "2.5d", "top-down", "", "web", "auto", "none", "none", false, false, "racer", nil},
 	{"grown-later", "3d", "first-person", "first-person", "windows", "auto", "sample", "none", false, false, "", []string{"interact", "dialogue", "quest", "notes", "menu", "pause", "settings", "gamepad", "locale"}},
 }
 
@@ -172,12 +174,7 @@ func runCase(ctx context.Context, test verifyCase, binary editor, parent string,
 		return err
 	}
 	if cfg.Playable() {
-		marker := "BEACONS=3"
-		if cfg.Explore() {
-			marker = "QUEST=COMPLETE"
-		} else if cfg.Survivors() {
-			marker = "DAWNS=1/1"
-		}
+		marker := templateOf(cfg.Template).marker
 		if err := runGodot(ctx, binary, game, home, "bot", marker, "--headless", "--script", "res://tools/bot.gd", "--", "--seed=14"); err != nil {
 			return err
 		}

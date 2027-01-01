@@ -1,0 +1,29 @@
+extends SceneTree
+## Drives the whole race without a window and prints the result, so you can see
+## what a change in game/course.gd does.
+##     godot --headless --path . --script res://tools/bot.gd
+
+const Rally := preload("res://game/rally.gd")
+const Driver := preload("res://game/driver.gd")
+const Race := preload("res://game/race/race.gd")
+
+
+func _initialize() -> void:
+	var rally := play(1.0)
+	var times := rally.race.order().map(func(racer: int) -> String:
+		return ("PLAYER " if racer == 0 else "") + Race.clock(maxf(0.0, rally.race.finished[racer])))
+	print("RACE=", "FINISHED" if rally.is_over() else "STUCK", " PLACE=", rally.race.rank(0),
+		" BEST_LAP=", Race.clock(rally.race.best_lap[0]) if rally.is_over() else "none", " ORDER=", ", ".join(times))
+	quit(0 if rally.is_over() else 1)
+
+
+## A careful driver has a smaller `care`. Stops a while after the player is done.
+static func play(care: float) -> Rally:
+	var rally := Rally.new()
+	var driver := Driver.new()
+	rally.carts[0].top = care
+	while rally.race.time < 300.0 and (not rally.is_over() or rally.race.time < rally.race.finished[0] + 20.0):
+		driver.think(rally.carts[0], rally.track, rally.carts)
+		rally.tick(1.0 / 60.0, driver.go, driver.turn, false)
+		rally.events.clear()
+	return rally

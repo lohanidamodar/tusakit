@@ -1,0 +1,26 @@
+extends RefCounted
+## The shape of the track and every number of the race. Change this file first
+## when you make your own game, then run tools/bot.gd.
+
+## In order, as seen from above. The race starts at the first point.
+const POINTS: PackedVector2Array = [
+	Vector2(0, 52), Vector2(-38, 52), Vector2(-72, 40), Vector2(-80, 8), Vector2(-56, -12),
+	Vector2(-30, 4), Vector2(-4, 14), Vector2(14, -6), Vector2(2, -38), Vector2(26, -58),
+	Vector2(62, -46), Vector2(76, -10), Vector2(60, 16), Vector2(66, 42), Vector2(38, 54),
+]
+const LAPS := 3
+const RIVALS := 5
+const HALF_ROAD := 5.5
+## The fence stands here. Between the road and the fence is grass.
+const FENCE := 9.0
+
+const CART := {
+	"speed": 25.0, "back": 7.0, "push": 15.0, "brake": 30.0, "roll": 5.0,
+	"grass": 12.0, "turn": 1.9, "grip": 7.5,
+	"drift_grip": 1.9, "drift_turn": 1.35, "drift_ready": 0.7, "boost_time": 1.1, "boost": 8.0,
+	"radius": 1.15,
+}
+## How fast each rival can go, next to the player's cart.
+const SKILLS := [0.955, 0.935, 0.915, 0.89, 0.865]
+const NAMES := ["Maya", "Dorje", "Sita", "Karma", "Bishnu"]
+const COLORS := [Color("#e5533d"), Color("#3f8fd6"), Color("#f2b632"), Color("#58a65c"), Color("#9a62c7"), Color("#ef8d5a")]

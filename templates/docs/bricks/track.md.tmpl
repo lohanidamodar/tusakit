@@ -1,0 +1,14 @@
+# Track
+
+```gdscript
+const Track := preload("res://game/track/track.gd")
+var track := Track.new([Vector2(0, 0), Vector2(60, 0), Vector2(60, 40), Vector2(0, 40)])
+
+var spot := track.find(car_position, last_s)   # x: metres along, y: metres to the right
+var start := track.at(0.0)
+road.mesh = track.ribbon(-5.0, 5.0, func(s: float) -> Color: return Color.GRAY)
+```
+
+The points are seen from above, so x is x and y is z. The track closes by itself.
+`forward(s)` is the way it goes, and `bend(s)` how sharply it turns. Give the
+ribbon a material with `vertex_color_use_as_albedo`.

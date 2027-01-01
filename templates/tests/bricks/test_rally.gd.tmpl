@@ -1,0 +1,24 @@
+extends RefCounted
+
+const Rally := preload("res://game/rally.gd")
+const Cart := preload("res://game/cart.gd")
+const Course := preload("res://game/course.gd")
+
+
+func run(_tree: SceneTree, check: Callable) -> void:
+	var rally := Rally.new()
+	check.call(rally.race.rank(0) == Course.RIVALS + 1, "the player starts last")
+	var inside := true
+	for tick in 1500:
+		rally.tick(1.0 / 60.0, 1.0, 0.0, false)
+		inside = inside and absf(rally.track.find(rally.carts[0].at).y) < Course.FENCE
+	check.call(inside, "the fence keeps carts on the course")
+	check.call(rally.race.rank(0) == Course.RIVALS + 1, "driving straight on does not win")
+	var cart := Cart.new()
+	for tick in 120:
+		cart.drive(1.0, 0.0, false, 1.0 / 60.0)
+	var boosted := false
+	for tick in 90:
+		boosted = cart.drive(1.0, 1.0, tick < 60, 1.0 / 60.0) or boosted
+	check.call(boosted and cart.boost > 0.0, "a long drift ends in a boost")
+	check.call(cart.at.y > 0.5, "steering right goes right")

@@ -184,17 +184,25 @@ func TestExploreTemplate(t *testing.T) {
 	}
 }
 
-func TestSurvivorsTemplate(t *testing.T) {
-	files := snapshot(t, newProject(t, "--template", "survivors", "--features", "none"))
-	for _, name := range []string{"game/night.gd", "game/balance.gd", "game/field/field.tscn", "game/swarm/spatial_grid.gd", "game/waves/waves.gd", "game/upgrades/upgrades.gd", "tools/bot.gd"} {
-		if files[name] == "" {
-			t.Errorf("missing %s", name)
+func TestTemplatesSeenFromAbove(t *testing.T) {
+	for _, kind := range templates {
+		if len(kind.cameras) == 0 {
+			continue
 		}
-	}
-	for _, args := range [][]string{{"--dimension", "2d"}, {"--controller", "first-person"}, {"--camera", "side"}, {"--features", "sample"}} {
-		all := append([]string{"create", "x", "--yes", "--dry-run", "--template", "survivors"}, args...)
-		if _, err := tusakit(all...); err == nil {
-			t.Errorf("expected survivors with %v to fail", args)
+		files := snapshot(t, newProject(t, "--template", kind.name, "--features", "none"))
+		for _, name := range append([]string{"game/main.gd", "tools/bot.gd"}, kind.files...) {
+			if files[name] == "" {
+				t.Errorf("%s: missing %s", kind.name, name)
+			}
+		}
+		if !strings.Contains(files["main.tscn"], kind.scene) {
+			t.Errorf("%s: main.tscn does not hold %s", kind.name, kind.scene)
+		}
+		for _, args := range [][]string{{"--dimension", "2d"}, {"--controller", "first-person"}, {"--camera", "side"}, {"--features", "sample"}} {
+			all := append([]string{"create", "x", "--yes", "--dry-run", "--template", kind.name}, args...)
+			if _, err := tusakit(all...); err == nil {
+				t.Errorf("expected %s with %v to fail", kind.name, args)
+			}
 		}
 	}
 }

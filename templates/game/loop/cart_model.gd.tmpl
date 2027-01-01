@@ -1,0 +1,127 @@
+extends Node3D
+## A small three-wheeler made of boxes and cylinders. Swap this for your own
+## model when you have one. It only has to answer to `show_cart`.
+
+const Cart := preload("res://game/cart.gd")
+
+var _body := Node3D.new()
+var _wheels: Array[Node3D] = []
+var _front := Node3D.new()
+var _sparks: Array[MeshInstance3D] = []
+var _spark_paint := StandardMaterial3D.new()
+var _roll := 0.0
+
+
+func build(color: Color, seat_color: Color) -> void:
+	add_child(_body)
+	var paint := _paint(color)
+	var pale := _paint(Color("#f4ead6"))
+	var dark := _paint(Color("#2a2d36"))
+	_box(_body, Vector3(1.25, 0.34, 1.9), Vector3(0, 0.5, -0.15), paint)
+	_box(_body, Vector3(0.78, 0.3, 0.7), Vector3(0, 0.52, 0.95), paint)
+	_box(_body, Vector3(1.3, 0.1, 1.95), Vector3(0, 0.34, -0.15), pale)
+	_box(_body, Vector3(1.05, 0.5, 0.16), Vector3(0, 0.86, -0.72), _paint(seat_color))
+	_box(_body, Vector3(1.05, 0.14, 0.6), Vector3(0, 0.72, -0.42), _paint(seat_color))
+	# A round roof on four posts.
+	for side: float in [-1.0, 1.0]:
+		for along: float in [-0.95, 0.5]:
+			_tube(_body, 0.03, 1.15, Vector3(side * 0.55, 1.2, along), dark)
+	_box(_body, Vector3(1.3, 0.1, 1.75), Vector3(0, 1.8, -0.22), paint)
+	_box(_body, Vector3(1.0, 0.1, 1.5), Vector3(0, 1.88, -0.22), pale)
+	_box(_body, Vector3(1.12, 0.36, 0.04), Vector3(0, 0.95, 0.56), _paint(Color("#a9d4e4")))
+	for side: float in [-1.0, 1.0]:
+		_ball(_body, 0.09, Vector3(side * 0.26, 0.58, 1.3), _paint(Color("#fff3b8")))
+		_box(_body, Vector3(0.2, 0.12, 0.04), Vector3(side * 0.45, 0.55, -1.12), _paint(Color("#d8322e")))
+	# The driver.
+	_tube(_body, 0.2, 0.5, Vector3(0, 1.02, -0.38), _paint(seat_color.lerp(Color.WHITE, 0.5)))
+	_ball(_body, 0.2, Vector3(0, 1.42, -0.36), _paint(Color("#a86b47")))
+	_ball(_body, 0.21, Vector3(0, 1.48, -0.4), dark)
+	for place: Vector3 in [Vector3(-0.62, 0.3, -0.75), Vector3(0.62, 0.3, -0.75)]:
+		_wheel(self, place)
+	_front.position = Vector3(0, 0.3, 1.05)
+	add_child(_front)
+	_wheel(_front, Vector3.ZERO)
+	_spark_paint.emission_enabled = true
+	_spark_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for index in 8:
+		var spark := _ball(self, 0.1, Vector3.ZERO, _spark_paint)
+		spark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		spark.hide()
+		_sparks.append(spark)
+
+
+func show_cart(cart: Cart, delta: float) -> void:
+	position = Vector3(cart.at.x, 0.0, cart.at.y)
+	var ahead := cart.forward()
+	# A drifting cart points further into the bend than it travels.
+	rotation.y = atan2(ahead.x, ahead.y) - cart.drift * 0.22
+	_roll = lerpf(_roll, cart.steer * clampf(cart.speed() / 25.0, 0.0, 1.0), minf(1.0, delta * 8.0))
+	_body.rotation.z = _roll * 0.1
+	_body.rotation.x = -0.05 if cart.boost > 0.0 else 0.0
+	_body.position.y = 0.0 if cart.on_road else absf(sin(position.x * 2.0 + position.z * 2.0)) * 0.09
+	_front.rotation.y = -cart.steer * 0.45
+	for wheel in _wheels:
+		wheel.rotate_x(cart.speed() * delta / 0.3)
+	var lit := cart.drift != 0 or cart.boost > 0.0
+	var color := Color("#ff9d3c") if cart.boost > 0.0 or cart.is_ready_to_boost() else Color("#8fd4ff")
+	_spark_paint.albedo_color = color
+	_spark_paint.emission = color
+	for index in _sparks.size():
+		var spark := _sparks[index]
+		spark.visible = lit
+		if lit:
+			var side := -0.62 if index % 2 == 0 else 0.62
+			var age := randf()
+			spark.position = Vector3(side + randf_range(-0.15, 0.15), 0.12 + randf() * 0.35 * age, -0.95 - age * 1.3)
+			spark.scale = Vector3.ONE * (1.3 - age)
+
+
+func _wheel(host: Node3D, at: Vector3) -> void:
+	var axle := Node3D.new()
+	axle.position = at
+	host.add_child(axle)
+	var tyre := _tube(axle, 0.3, 0.2, Vector3.ZERO, _paint(Color("#23252c")))
+	tyre.rotation.z = PI / 2.0
+	_box(axle, Vector3(0.22, 0.36, 0.1), Vector3.ZERO, _paint(Color("#cfd3d8")))
+	_wheels.append(axle)
+
+
+func _box(host: Node3D, size: Vector3, at: Vector3, paint: Material) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	return _part(host, mesh, at, paint)
+
+
+func _tube(host: Node3D, radius: float, height: float, at: Vector3, paint: Material) -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = 14
+	mesh.rings = 1
+	return _part(host, mesh, at, paint)
+
+
+func _ball(host: Node3D, radius: float, at: Vector3, paint: Material) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	mesh.radial_segments = 12
+	mesh.rings = 6
+	return _part(host, mesh, at, paint)
+
+
+func _part(host: Node3D, mesh: Mesh, at: Vector3, paint: Material) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.material_override = paint
+	part.position = at
+	host.add_child(part)
+	return part
+
+
+func _paint(color: Color) -> StandardMaterial3D:
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = color
+	paint.roughness = 0.7
+	return paint

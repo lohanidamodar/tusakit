@@ -213,3 +213,42 @@ msgstr "थप तेल"
 
 msgid "Hold more flame and refill some"
 msgstr "बढी तेल अट्छ र केही भरिन्छ"
+
+msgid "Three laps around the valley"
+msgstr "उपत्यकाको तीन फन्को"
+
+msgid "WASD / arrows to drive · Hold Space in a bend to drift"
+msgstr "WASD / एरोले चलाउनुहोस् · मोडमा Space थिचेर चिप्लिनुहोस्"
+
+msgid "Lap %d of %d"
+msgstr "फन्को %d / %d"
+
+msgid "%d km/h"
+msgstr "%d कि.मि./घण्टा"
+
+msgid "Go!"
+msgstr "दौड!"
+
+msgid "Boost"
+msgstr "तेज गति"
+
+msgid "Last lap"
+msgstr "अन्तिम फन्को"
+
+msgid "Next lap"
+msgstr "अर्को फन्को"
+
+msgid "You won the race"
+msgstr "तपाईंले दौड जित्नुभयो"
+
+msgid "Race finished"
+msgstr "दौड सकियो"
+
+msgid "Place"
+msgstr "स्थान"
+
+msgid "Best lap"
+msgstr "उत्कृष्ट फन्को"
+
+msgid "Race again"
+msgstr "फेरि दौडनुहोस्"

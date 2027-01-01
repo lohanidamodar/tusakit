@@ -1,0 +1,15 @@
+# Race
+
+```gdscript
+const Race := preload("res://game/race/race.gd")
+var race := Race.new(6, 3, 420.0)   # racers, laps, metres in a lap
+
+race.place(0, -5.0)                 # on the grid, before the line
+race.tick(delta)                    # counts down, then runs the clock
+if race.has_started() and race.move(0, metres_along):
+	print("Lap done")
+race.rank(0)
+```
+
+Racers are numbers, and it does not matter what moves them. Going back over the
+line takes the distance away again, so nobody can win by turning around.

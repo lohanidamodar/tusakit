@@ -43,6 +43,7 @@ func _ready() -> void:
 	right.add_child(score)
 <<if .Playable>>	var hint := "WASD / arrows to move"
 <<if .HasController>>	hint = "WASD to move · Mouse to look · Space to jump"
+<<end>><<if .Racer>>	hint = "WASD / arrows to drive · Hold Space in a bend to drift"
 <<end>><<if .Explore>>	hint = "WASD to move · Mouse to look · E to use"
 <<end>>	var controls := UI.label(hint, 16, UI.MUTED)
 	root.add_child(controls)
@@ -62,7 +63,7 @@ func _ready() -> void:
 		words.add_theme_color_override("font_color", UI.INK)
 		words.add_theme_color_override("font_outline_color", Color("#132a36c0"))
 		words.add_theme_constant_override("outline_size", 7)
-<<end>><<if .Survivors>>	# The night has its own display.
+<<end>><<if .OwnView>>	# This game has its own display.
 	left.hide()
 	right.hide()
 	controls.add_theme_color_override("font_outline_color", Color("#132a36c0"))

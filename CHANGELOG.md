@@ -4,7 +4,8 @@
 
 - Added templates. `--template explore` starts a first- or third-person game with a place, a caretaker, a quest and a bot that plays it.
 - `--template survivors` starts a game about holding out against a swarm for one night, with a bot that plays whole nights.
-- Added the `interact`, `dialogue`, `quest`, `swarm`, `waves`, `upgrades` and `notes` bricks.
+- `--template racer` starts a three-lap race against five rivals, with drifting, a map, and a track made from a list of points.
+- Added the `interact`, `dialogue`, `quest`, `swarm`, `waves`, `upgrades`, `track`, `race` and `notes` bricks.
 - `notes` is a debug tool on F3: write notes on things or marked areas, move things by hand, see collisions, walk from any spot, start any quest step, and compare before and after. `notes/OPEN.md` and `tools/notes.gd` let an agent work through the notes.
 - Added `tusakit add`, which puts bricks into an existing project and keeps your edits, and the `tusakit templates` and `tusakit bricks` lists.
 - New projects include `tusakit.yaml`, which also works as a `--spec` file.
