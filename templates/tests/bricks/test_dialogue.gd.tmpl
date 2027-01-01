@@ -1,0 +1,19 @@
+extends RefCounted
+
+const Dialogue := preload("res://game/dialogue/dialogue_box.gd")
+
+
+func run(tree: SceneTree, check: Callable) -> void:
+	var box := Dialogue.new()
+	tree.root.add_child(box)
+	var ended := [false]
+	box.finished.connect(func() -> void: ended[0] = true)
+	box.say([{"who": "A", "text": "One"}, {"text": "Two"}])
+	check.call(box.open and box.visible, "dialogue opens")
+	box.advance()
+	check.call(box.open and not ended[0], "first press finishes the line")
+	for press in 3:
+		box.advance()
+	check.call(ended[0] and not box.visible, "dialogue closes after the last line")
+	box.queue_free()
+	await tree.process_frame

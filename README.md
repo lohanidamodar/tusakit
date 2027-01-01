@@ -41,10 +41,45 @@ tusakit create village-walk --yes --controller first-person
 tusakit create ridge-trail --yes --controller third-person
 ```
 
+## Templates and bricks
+
+A template decides what kind of game you start with. A brick is one feature.
+
+```sh
+tusakit templates                                    # see the templates
+tusakit create evening-walk --yes --template explore # first person
+tusakit create evening-walk --yes --template explore --controller third-person
+
+tusakit bricks                                       # see the bricks
+cd my-game
+tusakit add quest dialogue                           # put some in later
+```
+
+| Template | What you get |
+| --- | --- |
+| `starter` (default) | A small arena with three beacons, in 2D, 3D or 2.5D. |
+| `explore` | A courtyard at dusk. Talk to the caretaker, take the oil jar and light three lamps. The words and quest steps are in `game/story.gd`, and the place is an ordinary scene you can edit. A bot plays the whole quest as a test. |
+
+`explore` uses four bricks that also work alone:
+
+| Brick | What it does |
+| --- | --- |
+| `interact` | Walk up to something, see a prompt and use it with the keyboard, a gamepad or a tap. |
+| `dialogue` | A dialogue box for people and thoughts. |
+| `quest` | Quest steps that save and restore. |
+| `notes` | Press F3 in a debug build to stop the game, fly around and pin notes to things. Each note keeps the object, place, camera and a picture, and `tools/notes.gd` lists them for a person or an agent. |
+
+`tusakit add` reads `tusakit.yaml` in the project, which records how it was made.
+It merges only what the brick changes, so your edits stay. If you edited the same
+lines, it changes nothing and names the files. `--keep-mine` then keeps your file
+and writes the new one beside it as `.tusakit-new`. `--dry-run` shows the plan.
+Projects made before 0.3.0 have no `tusakit.yaml`, so `add` does not work in them.
+
 ## Options
 
 | Flag | Choices and defaults |
 | --- | --- |
+| `--template` | `starter` (default) or `explore`. `explore` is 3D and uses `first-person` unless you choose `third-person`. |
 | `--dimension` | `2d`, `3d` (default), `2.5d`. The 2.5D sample renders in 3D and simulates on the ground plane. |
 | `--camera` | `top-down` (2D default), `side`, `chase` (3D/2.5D default), `isometric`, or `portrait-lane`. |
 | `--controller` | `none` (default), `first-person`, or `third-person`. The optional controllers require `3d` and select their matching camera. |
@@ -63,8 +98,9 @@ tusakit create ridge-trail --yes --controller third-person
 | `--help` | Show usage. |
 
 Feature names are `menu`, `pause`, `settings`, `save`, `audio`, `perf`, `touch`,
-`gamepad`, `locale`, `achievements`, `steam`, `vat`, `shilpa`, `theme`, and
-`sample`. The Steam and achievement modules provide integration stubs. The
+`gamepad`, `locale`, `achievements`, `steam`, `vat`, `shilpa`, `theme`,
+`interact`, `dialogue`, `quest`, `notes`, and `sample`. `interact` and `notes` need
+3D or 2.5D, and `all` leaves them out in 2D. The Steam and achievement modules provide integration stubs. The
 3D starter previews a generic VAT renderer. For Shilpa's own atlas format,
 retain the shader and metadata supplied with the kit.
 
@@ -127,7 +163,7 @@ tusakit verify --godot /path/to/4.8-stable/godot \
 Use the Godot console executable on Windows. The matrix stores generated
 projects, logs and screenshots in a unique directory under `--out`. The
 optional alternate engine is used in one case. Omit `--screenshots` to run on a
-headless machine.
+headless machine. Use `--only evening-walk,bare-walk` to run some of the cases.
 
 See the [verification results and sample screenshots](verification/README.md).
 

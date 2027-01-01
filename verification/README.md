@@ -1,5 +1,18 @@
 # TusaKit verification
 
+## v0.3.0
+
+All 15 generated configurations passed on Godot 4.8 stable for Linux, without a
+window: cold import, tests and bot runs. The four new cases play the explore quest
+in first person, third person and with no optional bricks, and put nine bricks into
+an existing project with `tusakit add`. The captures below use the Compatibility
+renderer with software drawing. Forward+ and Mobile captures, 4.8 RC3, and
+Windows, Android and Web exports of the explore template were not checked.
+
+- [Explore, first person](explore-first-person.png)
+- [Explore, third person](explore-third-person.png)
+- [Notes brick](notes.png)
+
 ## v0.2.0
 
 The matrix passed all 11 generated configurations on Godot 4.8 stable and

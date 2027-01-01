@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -50,20 +51,27 @@ func identifyEditor(ctx context.Context, path string) (editor, error) {
 type verifyCase struct {
 	name, dimension, camera, controller, targets, renderer, features, skills string
 	screenshot, alt                                                          bool
+	template                                                                 string
+	// add lists bricks to put in after the project is made.
+	add []string
 }
 
 var matrix = []verifyCase{
-	{"beacon-map", "2d", "top-down", "", "desktop", "auto", "sample,theme,menu,pause,settings", "none", true, false},
-	{"beacon-field", "3d", "chase", "", "desktop", "auto", "sample,theme,menu,audio,pause,gamepad,settings,save,locale", "none", true, false},
-	{"phone-lanes", "3d", "portrait-lane", "", "android,ios", "mobile", "sample,menu,pause,settings,theme,touch,perf,audio", "game-feel", true, false},
-	{"planar-crowd", "2.5d", "isometric", "", "desktop,android", "auto", "all", "all", true, false},
-	{"web-side", "2d", "side", "", "web", "auto", "sample,locale,theme,settings", "none", false, false},
-	{"empty-project", "3d", "top-down", "", "linux", "compatibility", "none", "none", false, false},
-	{"web-planar", "2.5d", "side", "", "web,windows", "auto", "sample,vat,shilpa", "none", true, false},
-	{"pinned-editor", "3d", "isometric", "", "windows", "auto", "sample,achievements,steam", "none", false, true},
-	{"first-look", "3d", "first-person", "first-person", "windows", "auto", "sample,menu,pause,settings,theme,gamepad,locale", "none", true, false},
-	{"chase-view", "3d", "chase", "third-person", "windows,android", "auto", "sample,menu,pause,settings,theme,gamepad,touch", "none", true, true},
-	{"menu-shell", "3d", "chase", "third-person", "linux", "compatibility", "menu,pause,settings", "none", false, false},
+	{"beacon-map", "2d", "top-down", "", "desktop", "auto", "sample,theme,menu,pause,settings", "none", true, false, "", nil},
+	{"beacon-field", "3d", "chase", "", "desktop", "auto", "sample,theme,menu,audio,pause,gamepad,settings,save,locale", "none", true, false, "", nil},
+	{"phone-lanes", "3d", "portrait-lane", "", "android,ios", "mobile", "sample,menu,pause,settings,theme,touch,perf,audio", "game-feel", true, false, "", nil},
+	{"planar-crowd", "2.5d", "isometric", "", "desktop,android", "auto", "all", "all", true, false, "", nil},
+	{"web-side", "2d", "side", "", "web", "auto", "sample,locale,theme,settings", "none", false, false, "", nil},
+	{"empty-project", "3d", "top-down", "", "linux", "compatibility", "none", "none", false, false, "", nil},
+	{"web-planar", "2.5d", "side", "", "web,windows", "auto", "sample,vat,shilpa", "none", true, false, "", nil},
+	{"pinned-editor", "3d", "isometric", "", "windows", "auto", "sample,achievements,steam", "none", false, true, "", nil},
+	{"first-look", "3d", "first-person", "first-person", "windows", "auto", "sample,menu,pause,settings,theme,gamepad,locale", "none", true, false, "", nil},
+	{"chase-view", "3d", "chase", "third-person", "windows,android", "auto", "sample,menu,pause,settings,theme,gamepad,touch", "none", true, true, "", nil},
+	{"menu-shell", "3d", "chase", "third-person", "linux", "compatibility", "menu,pause,settings", "none", false, false, "", nil},
+	{"evening-walk", "3d", "first-person", "first-person", "windows", "auto", "menu,pause,settings,save,audio,gamepad,locale,theme,notes", "none", true, false, "explore", nil},
+	{"evening-chase", "3d", "chase", "third-person", "windows,android,web", "auto", "all", "none", true, false, "explore", nil},
+	{"bare-walk", "3d", "first-person", "first-person", "linux", "compatibility", "none", "none", false, false, "explore", nil},
+	{"grown-later", "3d", "first-person", "first-person", "windows", "auto", "sample", "none", false, false, "", []string{"interact", "dialogue", "quest", "notes", "menu", "pause", "settings", "gamepad", "locale"}},
 }
 
 func verify(ctx context.Context, opts cliArgs, out io.Writer) error {
@@ -94,7 +102,18 @@ func verify(ctx context.Context, opts cliArgs, out io.Writer) error {
 	}
 	fmt.Fprintln(out, "Matrix artifacts:", scratch)
 	var failures []error
+	only := csv(opts.values["only"])
+	for _, name := range only {
+		if !slices.ContainsFunc(matrix, func(test verifyCase) bool { return test.name == name }) {
+			return fmt.Errorf("unknown matrix case %q", name)
+		}
+	}
+	ran := 0
 	for _, test := range matrix {
+		if len(only) != 0 && !contains(only, test.name) {
+			continue
+		}
+		ran++
 		binary := primary
 		if test.alt {
 			binary = alternate
@@ -109,7 +128,7 @@ func verify(ctx context.Context, opts cliArgs, out io.Writer) error {
 			return ctx.Err()
 		}
 	}
-	fmt.Fprintf(out, "%d/%d matrix cases passed\n", len(matrix)-len(failures), len(matrix))
+	fmt.Fprintf(out, "%d/%d matrix cases passed\n", ran-len(failures), ran)
 	return errors.Join(failures...)
 }
 
@@ -120,7 +139,7 @@ func runCase(ctx context.Context, test verifyCase, binary editor, parent string,
 		orientation = "portrait"
 	}
 	cfg, err := normalize(spec{
-		Name: test.name, Dimension: test.dimension, Camera: test.camera, Controller: test.controller,
+		Name: test.name, Template: test.template, Dimension: test.dimension, Camera: test.camera, Controller: test.controller,
 		Targets: csv(test.targets), Orientation: orientation, Renderer: test.renderer,
 		Version: binary.tag, Features: csv(test.features), Skills: csv(test.skills), Git: &noGit,
 	})
@@ -135,6 +154,11 @@ func runCase(ctx context.Context, test verifyCase, binary editor, parent string,
 	if err != nil {
 		return err
 	}
+	if len(test.add) != 0 {
+		if err := addBricks(ctx, game, test.add, false, false, io.Discard); err != nil {
+			return err
+		}
+	}
 	home := join(game, "verification", "user-data")
 	if err := os.Mkdir(home, 0755); err != nil {
 		return err
@@ -145,8 +169,12 @@ func runCase(ctx context.Context, test verifyCase, binary editor, parent string,
 	if err := runGodot(ctx, binary, game, home, "tests", "TUSAKIT_TEST_FAILURES=0", "--headless", "--script", "res://tests/run_tests.gd"); err != nil {
 		return err
 	}
-	if cfg.Has("sample") {
-		if err := runGodot(ctx, binary, game, home, "bot", "BEACONS=3", "--headless", "--script", "res://tools/bot.gd", "--", "--seed=14"); err != nil {
+	if cfg.Playable() {
+		marker := "BEACONS=3"
+		if cfg.Explore() {
+			marker = "QUEST=COMPLETE"
+		}
+		if err := runGodot(ctx, binary, game, home, "bot", marker, "--headless", "--script", "res://tools/bot.gd", "--", "--seed=14"); err != nil {
 			return err
 		}
 	}

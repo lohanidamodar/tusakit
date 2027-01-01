@@ -1,0 +1,27 @@
+extends RefCounted
+## The words and the steps. Change this file first when you make your own game.
+
+const QUEST := [
+	{"text": "Talk to the caretaker", "needs": [&"met"]},
+	{"text": "Take the oil jar", "needs": [&"oil_jar"]},
+	{"text": "Light the three lamps", "needs": [&"lamp_1", &"lamp_2", &"lamp_3"]},
+	{"text": "Go back to the caretaker", "needs": [&"told"]},
+]
+const QUEST_DONE := "The courtyard is lit"
+
+## What the caretaker says at each step of the quest, and after it.
+const CARETAKER := [
+	[
+		{"who": "Caretaker", "text": "You came at a good time. It will be dark soon."},
+		{"who": "Caretaker", "text": "The oil jar is on the rest house step. Will you light the three lamps?"},
+	],
+	[{"who": "Caretaker", "text": "The jar is on the rest house step, just behind me."}],
+	[{"who": "Caretaker", "text": "Three lamps. One by each side wall and one at the back."}],
+	[{"who": "Caretaker", "text": "Look at that. Now people can find their way home."}],
+	[{"who": "Caretaker", "text": "Thank you. Stay as long as you like."}],
+]
+
+const NOT_YOURS := [{"text": "The caretaker's oil jar. Ask before you take it."}]
+const NO_OIL := [{"text": "The lamp is dry. It needs oil."}]
+const WATER := [{"text": "The water is cold and sweet."}]
+const SEAT := [{"text": "The stone is still warm from the sun."}]

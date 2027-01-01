@@ -1,0 +1,377 @@
+extends CanvasLayer
+## Press F3 in a debug build to stop the game, fly around and pin notes to
+## things. Notes go to notes/notes.json with a picture, the object and the
+## camera, so a person or an agent can find the spot again.
+
+const Store := preload("res://game/debug/note_store.gd")
+const Picker := preload("res://game/debug/note_picker.gd")
+const TOGGLE := KEY_F3
+const GOLD := Color("#ffcf3f")
+const GREEN := Color("#7fd49a")
+const PALE := Color("#e9f6ef")
+const MUTED := Color("#adc4c5")
+
+var active := false
+var camera: Camera3D
+var notes: Array = []
+var board: Control
+var editor: PanelContainer
+var words: TextEdit
+var list: VBoxContainer
+var _picker := Picker.new()
+var _side: PanelContainer
+var _about: Label
+var _heading: Label
+var _message: Label
+var _draft := {}
+var _image: Image
+var _speed := 8.0
+var _was_paused := false
+var _was_mouse := Input.MOUSE_MODE_VISIBLE
+var _game_camera: Camera3D
+var _taking := false
+var _look_again := 0.0
+var _mark := Vector2.INF
+
+
+func _ready() -> void:
+	layer = 100
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	visible = false
+	if not OS.is_debug_build():
+		set_process(false)
+		set_process_input(false)
+
+
+func _input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.is_echo():
+		return
+	if event.keycode == TOGGLE:
+		get_viewport().set_input_as_handled()
+		if active:
+			close()
+		else:
+			open()
+	elif active and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		if editor.visible:
+			cancel()
+		else:
+			close()
+	elif active and editor.visible and words.has_focus() \
+			and event.keycode in [KEY_ENTER, KEY_KP_ENTER] and not event.shift_pressed:
+		get_viewport().set_input_as_handled()
+		save()
+
+
+func open() -> bool:
+	_game_camera = get_viewport().get_camera_3d()
+	if active or _game_camera == null or not OS.is_debug_build():
+		return false
+	if board == null:
+		_build()
+	active = true
+	_was_paused = get_tree().paused
+	_was_mouse = Input.mouse_mode
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	camera = Camera3D.new()
+	camera.process_mode = Node.PROCESS_MODE_ALWAYS
+	camera.fov = _game_camera.fov if _game_camera.projection == Camera3D.PROJECTION_PERSPECTIVE else 60.0
+	add_child(camera)
+	camera.global_transform = _game_camera.global_transform.orthonormalized()
+	camera.rotation.z = 0.0
+	camera.make_current()
+	show()
+	refresh()
+	return true
+
+
+func close() -> void:
+	if not active or _taking:
+		return
+	cancel()
+	active = false
+	hide()
+	camera.queue_free()
+	camera = null
+	if is_instance_valid(_game_camera):
+		_game_camera.make_current()
+	Input.mouse_mode = _was_mouse
+	get_tree().paused = _was_paused
+
+
+func refresh() -> void:
+	notes = Store.all()
+	for old in list.get_children():
+		old.queue_free()
+	if notes.is_empty():
+		list.add_child(_text("Click anything to write a note.", 16, MUTED))
+	for note: Dictionary in notes:
+		var fixed: bool = note.status == "fixed"
+		list.add_child(_text("%d  %s" % [note.id, note.text], 16, GREEN if fixed else PALE))
+		var row := HBoxContainer.new()
+		list.add_child(row)
+		_button(row, "Go to", go_to.bind(note))
+		_button(row, "Open again" if fixed else "Fixed", _set_status.bind(note.id, "open" if fixed else "fixed"))
+		_button(row, "Delete", _delete.bind(note.id))
+
+
+func go_to(note: Dictionary) -> void:
+	camera.position = Store.vector(note.camera.position)
+	camera.rotation_degrees = Store.vector(note.camera.rotation_degrees)
+
+
+## Starts a note on whatever is at this place on the screen.
+func begin(at: Vector2) -> void:
+	if editor.visible or _taking:
+		return
+	var hit := _hit(at)
+	var spot: Vector3 = hit.get("position", camera.project_position(at, 10.0))
+	_draft = {
+		"position": Store.row(spot),
+		"normal": Store.row(hit.get("normal", Vector3.ZERO)),
+		"camera": {
+			"position": Store.row(camera.global_position),
+			"rotation_degrees": Store.row(camera.global_rotation_degrees),
+			"fov": camera.fov,
+		},
+	}
+	var scene := get_tree().current_scene
+	if scene != null:
+		_draft.scene = scene.scene_file_path
+	if not hit.is_empty():
+		_draft.object = _describe(hit)
+	await _take_picture(at)
+	if _draft.is_empty():
+		return
+	_heading.text = _name(hit)
+	words.text = ""
+	editor.show()
+	words.grab_focus()
+
+
+func save() -> void:
+	var text := words.text.strip_edges()
+	if text.is_empty() or _draft.is_empty():
+		return
+	var note := {"text": text}
+	note.merge(_draft)
+	var saved := Store.add(note, _image)
+	if saved.is_empty():
+		_message.text = "Could not save. Check notes/notes.json."
+		return
+	_message.text = "Saved note %d" % saved.id
+	cancel()
+	refresh()
+
+
+func cancel() -> void:
+	_draft = {}
+	_image = null
+	if editor != null:
+		editor.hide()
+
+
+func _set_status(id: int, status: String) -> void:
+	Store.set_status(id, status)
+	refresh()
+
+
+func _delete(id: int) -> void:
+	Store.remove(id)
+	refresh()
+
+
+# A picture of the view with a ring on the spot, and none of the panels.
+func _take_picture(at: Vector2) -> void:
+	_image = null
+	if DisplayServer.get_name() == "headless":
+		return
+	_taking = true
+	_mark = at
+	_side.hide()
+	_about.hide()
+	var hidden: Array[CanvasLayer] = []
+	for node in get_tree().root.find_children("*", "CanvasLayer", true, false):
+		if node != self and node.visible:
+			hidden.append(node)
+			node.hide()
+	board.queue_redraw()
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	_image = get_viewport().get_texture().get_image()
+	for node in hidden:
+		if is_instance_valid(node):
+			node.show()
+	_side.show()
+	_about.show()
+	_mark = Vector2.INF
+	_taking = false
+
+
+func _process(delta: float) -> void:
+	if not active:
+		return
+	board.queue_redraw()
+	if _taking:
+		return
+	_look_again -= delta
+	if _look_again <= 0.0:
+		_look_again = 0.1
+		_about.text = "" if editor.visible else _name(_hit(board.get_local_mouse_position()))
+	if editor.visible:
+		return
+	var way := Vector3(
+		Input.get_axis("move_left", "move_right"),
+		float(Input.is_physical_key_pressed(KEY_E)) - float(Input.is_physical_key_pressed(KEY_Q)),
+		Input.get_axis("move_up", "move_down"))
+	if way != Vector3.ZERO:
+		var fast := 4.0 if Input.is_key_pressed(KEY_SHIFT) else 1.0
+		camera.position += camera.basis * way.limit_length() * _speed * fast * delta
+
+
+func _on_board_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_RIGHT:
+		camera.rotation.y -= event.relative.x * 0.004
+		camera.rotation.x = clampf(camera.rotation.x - event.relative.y * 0.004, -1.5, 1.5)
+	elif event is InputEventMouseButton and event.pressed:
+		match event.button_index:
+			MOUSE_BUTTON_LEFT:
+				begin(event.position)
+			MOUSE_BUTTON_WHEEL_UP:
+				_speed = minf(_speed * 1.25, 200.0)
+			MOUSE_BUTTON_WHEEL_DOWN:
+				_speed = maxf(_speed / 1.25, 0.5)
+
+
+func _draw_board() -> void:
+	if camera == null:
+		return
+	if _mark != Vector2.INF:
+		board.draw_arc(_mark, 18.0, 0.0, TAU, 40, Color.BLACK, 7.0, true)
+		board.draw_arc(_mark, 18.0, 0.0, TAU, 40, GOLD, 3.0, true)
+		return
+	var font := ThemeDB.fallback_font
+	for note: Dictionary in notes:
+		var spot := Store.vector(note.position)
+		if camera.is_position_behind(spot):
+			continue
+		var at := camera.unproject_position(spot)
+		var top := at - Vector2(0, 30)
+		var color := GREEN if note.status == "fixed" else GOLD
+		board.draw_line(at, top, color, 2.0, true)
+		board.draw_circle(top, 14.0, Color.BLACK)
+		board.draw_circle(top, 12.0, color)
+		board.draw_string(font, top + Vector2(-20, 5), str(note.id), HORIZONTAL_ALIGNMENT_CENTER, 40, 15, Color.BLACK)
+
+
+func _hit(at: Vector2) -> Dictionary:
+	return _picker.pick(get_tree().root, camera.project_ray_origin(at), camera.project_ray_normal(at))
+
+
+func _name(hit: Dictionary) -> String:
+	if hit.is_empty():
+		return "Nothing here"
+	var node: Node = hit.node
+	return "%s in %s" % [node.name, node.get_parent().name]
+
+
+func _describe(hit: Dictionary) -> Dictionary:
+	var node: Node = hit.node
+	var mesh: Mesh = hit.mesh
+	var scene := get_tree().current_scene
+	var inside := scene != null and scene.is_ancestor_of(node)
+	var facts := {"name": str(node.name), "path": str(scene.get_path_to(node) if inside else node.get_path())}
+	if not mesh.resource_path.is_empty():
+		facts.mesh = mesh.resource_path
+	var above: Node = node
+	while above != null:
+		if not above.scene_file_path.is_empty():
+			facts.scene = above.scene_file_path
+			break
+		above = above.get_parent()
+	return facts
+
+
+func _build() -> void:
+	board = Control.new()
+	add_child(board)
+	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Loaded here and not at the top: this script starts with the project, which
+	# on a fresh copy is before the fonts are imported.
+	load("res://game/ui/ui.gd").apply(board)
+	board.mouse_filter = Control.MOUSE_FILTER_STOP
+	board.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	board.gui_input.connect(_on_board_input)
+	board.draw.connect(_draw_board)
+	_about = _text("", 17, GOLD)
+	board.add_child(_about)
+	_about.position = Vector2(24, 20)
+	_side = PanelContainer.new()
+	board.add_child(_side)
+	_side.add_theme_stylebox_override("panel", _sheet(Color("#132a36f0"), 14, 16))
+	_side.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	_side.offset_left = -360.0
+	_side.offset_right = -16.0
+	_side.offset_top = 16.0
+	_side.offset_bottom = -16.0
+	var stack := VBoxContainer.new()
+	_side.add_child(stack)
+	stack.add_child(_text("Notes", 24, GOLD))
+	stack.add_child(_text("WASD, Q and E fly. Hold the right mouse button to look. Scroll changes speed. F3 goes back to the game.", 15, MUTED))
+	_message = _text("", 15, GREEN)
+	stack.add_child(_message)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	stack.add_child(scroll)
+	list = VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	editor = PanelContainer.new()
+	board.add_child(editor)
+	editor.add_theme_stylebox_override("panel", _sheet(Color("#132a36fa"), 14, 18))
+	editor.position = Vector2(24, 60)
+	var form := VBoxContainer.new()
+	editor.add_child(form)
+	_heading = _text("", 17, GOLD)
+	form.add_child(_heading)
+	words = TextEdit.new()
+	words.custom_minimum_size = Vector2(460, 110)
+	words.placeholder_text = "What should change here?"
+	words.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	form.add_child(words)
+	var row := HBoxContainer.new()
+	form.add_child(row)
+	_button(row, "Save (Enter)", save)
+	_button(row, "Cancel (Esc)", cancel)
+	editor.hide()
+
+
+func _sheet(color: Color, radius: int, padding: int) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.set_corner_radius_all(radius)
+	box.set_content_margin_all(padding)
+	return box
+
+
+func _text(text: String, size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", color)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = 300.0
+	return label
+
+
+func _button(row: HBoxContainer, text: String, action: Callable) -> void:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 15)
+	button.pressed.connect(action)
+	row.add_child(button)

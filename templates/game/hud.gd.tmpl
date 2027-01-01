@@ -41,8 +41,9 @@ func _ready() -> void:
 	score = UI.label("", 20, UI.ACCENT)
 	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	right.add_child(score)
-<<if .Has "sample">>	var hint := "WASD / arrows to move"
+<<if .Playable>>	var hint := "WASD / arrows to move"
 <<if .HasController>>	hint = "WASD to move · Mouse to look · Space to jump"
+<<end>><<if .Explore>>	hint = "WASD to move · Mouse to look · E to use"
 <<end>>	var controls := UI.label(hint, 16, UI.MUTED)
 	root.add_child(controls)
 	controls.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -51,11 +52,16 @@ func _ready() -> void:
 	controls.offset_top = -56
 	controls.offset_bottom = -25
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-<<end>><<if and (.Has "sample") (eq .Controller "first-person")>>	var reticle := UI.label("·", 34)
+<<end>><<if and .Playable (eq .Controller "first-person")>>	var reticle := UI.label("·", 34)
 	root.add_child(reticle)
 	reticle.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	reticle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	reticle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+<<end>><<if .Explore>>	# The view behind the words changes, so give them an edge.
+	for words: Label in [title, task, controls]:
+		words.add_theme_color_override("font_color", UI.INK)
+		words.add_theme_color_override("font_outline_color", Color("#132a36c0"))
+		words.add_theme_constant_override("outline_size", 7)
 <<end>><<if .Has "perf">>	var perf := preload("res://game/ui/perf_hud.gd").new()
 	root.add_child(perf)
 	perf.position = Vector2(42, 100)
@@ -69,7 +75,15 @@ func _ready() -> void:
 <<else if and (.Has "settings") (not (.Has "menu"))>>	settings_button = _corner_button("Settings", _open_settings)
 	root.add_child(settings_menu)
 	settings_menu.back_requested.connect(_close_settings)
-<<end>>	update_progress(0)
+<<end>><<if .Explore>>	score.get_parent().hide()
+
+
+## The current task, with a counter when it has more than one part.
+func show_task(text: String, count: int, total: int) -> void:
+	task.text = text
+	score.text = "%d / %d" % [count, total]
+	score.get_parent().visible = total > 1
+<<else>>	update_progress(0)
 
 
 func update_progress(count: int) -> void:
@@ -78,8 +92,7 @@ func update_progress(count: int) -> void:
 	score.text = "%02d / 03" % count
 <<else>>	task.text = "Godot starter scene"
 	score.get_parent().hide()
-<<end>>
-
+<<end>><<end>>
 
 func capture_if_requested() -> void:
 <<if .Has "pause">>	if Screenshot.requested("--pause-screenshot="):

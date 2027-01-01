@@ -1,0 +1,11 @@
+# Dialogue
+
+```gdscript
+var dialogue := preload("res://game/dialogue/dialogue_box.gd").new()
+add_child(dialogue)
+await dialogue.say([{"who": "Caretaker", "text": "Hello."}])
+```
+
+E, Enter, Space, a click or a tap finishes the line, then moves on. Use the
+`started` and `finished` signals to hold the player still. Text is looked up in
+your translation catalogs.

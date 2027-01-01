@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## Unreleased (0.3.0)
 
+- Added templates. `--template explore` starts a first- or third-person game with a place, a caretaker, a quest and a bot that plays it.
+- Added the `interact`, `dialogue`, `quest` and `notes` bricks.
+- Added `tusakit add`, which puts bricks into an existing project and keeps your edits, and the `tusakit templates` and `tusakit bricks` lists.
+- New projects include `tusakit.yaml`, which also works as a `--spec` file.
 - Enabled English and Nepali by default, with editable gettext catalogs, a bundled Devanagari font fallback, and a live, saved language setting.
 
 ## 0.2.0

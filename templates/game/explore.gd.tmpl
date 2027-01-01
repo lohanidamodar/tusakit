@@ -1,0 +1,101 @@
+extends Node3D
+## Connects the courtyard to the story: who says what, and what moves the quest.
+
+const Story := preload("res://game/story.gd")
+const Quest := preload("res://game/quest/quest.gd")
+const Hud := preload("res://game/hud.gd")
+const Dialogue := preload("res://game/dialogue/dialogue_box.gd")
+const Interactable := preload("res://game/interact/interactable.gd")
+const Interactor := preload("res://game/interact/interactor.gd")
+const Controller := preload("res://game/player/player_controller.gd")
+const CONTROLLER_SCENE := preload("res://game/player/player_controller.tscn")
+
+## Set to an empty path before the scene starts to play without saving.
+var quest_path := "user://quest.cfg"
+var quest: Quest
+var hud := Hud.new()
+var dialogue := Dialogue.new()
+var player_controller: Controller
+var interactor: Interactor
+<<if .Has "touch">>var joystick := preload("res://game/ui/touch_joystick.gd").new()
+<<end>>@onready var world: Node3D = $World
+
+
+func _ready() -> void:
+	quest = Quest.new(Story.QUEST, quest_path)
+	quest.restore()
+	if quest.is_complete():
+		quest.restart()
+	var start: Node3D = world.get_node("Start")
+	player_controller = CONTROLLER_SCENE.instantiate() as Controller
+	player_controller.transform = start.transform
+	add_child(player_controller)
+	interactor = player_controller.get_node("Interactor")
+	add_child(hud)
+<<if .Has "touch">>	hud.root.add_child(joystick)
+<<end>>	add_child(dialogue)
+	dialogue.started.connect(_hold_player.bind(true))
+	dialogue.finished.connect(_hold_player.bind(false))
+	for item: Interactable in get_tree().get_nodes_in_group(Interactable.GROUP):
+		if is_ancestor_of(item):
+			item.used.connect(_on_used.bind(item))
+	quest.changed.connect(_show_quest)
+	_show_quest()
+	hud.capture_if_requested()
+
+<<if .Has "touch">>
+func _physics_process(_delta: float) -> void:
+	player_controller.touch_direction = joystick.direction
+
+<<end>>
+func _on_used(_by: Node3D, item: Interactable) -> void:
+	match item.id:
+		&"caretaker":
+			var step := quest.index()
+			await dialogue.say(Story.CARETAKER[step])
+			quest.mark(&"met")
+			quest.mark(&"told")
+		&"oil_jar":
+			if not quest.mark(&"oil_jar"):
+				dialogue.say(Story.NOT_YOURS)
+		&"lamp_1", &"lamp_2", &"lamp_3":
+			if quest.mark(item.id):
+				_chime()
+			else:
+				dialogue.say(Story.NO_OIL)
+		&"bell":
+			world.get_node("Bell").ring()
+			_chime()
+		&"water":
+			dialogue.say(Story.WATER)
+		&"seat":
+			dialogue.say(Story.SEAT)
+
+
+## Puts the world and the HUD where the quest is, also after loading.
+func _show_quest() -> void:
+	world.get_node("OilJar").visible = not quest.has(&"oil_jar")
+	for number in [1, 2, 3]:
+		world.get_node("Lamp%d" % number).lit = quest.has(StringName("lamp_%d" % number))
+	if quest.is_complete():
+		hud.show_task(Story.QUEST_DONE, 0, 0)
+<<if .Has "achievements">>		Achievements.unlock(&"courtyard_lit")
+<<end>>	else:
+		var step := quest.index()
+		hud.show_task(quest.text(), quest.total(step) - quest.left(step), quest.total(step))
+
+
+func _hold_player(held: bool) -> void:
+	interactor.enabled = not held
+	if not held:
+		# The key that closed the box must not also make the player jump.
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+	if not dialogue.open or held:
+		player_controller.controls_enabled = not held
+
+
+func _chime() -> void:
+<<if .Has "audio">>	GameAudio.play_beacon()
+<<else>>	pass
+<<end>>

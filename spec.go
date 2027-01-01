@@ -18,7 +18,7 @@ var (
 	cameras      = []string{"top-down", "side", "chase", "isometric", "portrait-lane"}
 	targetNames  = []string{"windows", "linux", "macos", "android", "ios", "web"}
 	renderers    = []string{"auto", "forward_plus", "mobile", "compatibility"}
-	features     = []string{"menu", "pause", "settings", "save", "audio", "perf", "touch", "gamepad", "locale", "achievements", "steam", "vat", "shilpa", "theme", "sample"}
+	features     = brickNames()
 	controllers  = []string{"none", "first-person", "third-person"}
 	skillNames   = []string{"game-feel", "maximizing-game-feel", "game-ui-ux", "input-systems", "godot-ui-designer"}
 	gameName     = regexp.MustCompile(`^[a-z][a-z0-9-]{0,62}$`)
@@ -28,7 +28,9 @@ var (
 )
 
 type spec struct {
+	Tool        string   `yaml:"tusakit,omitempty"`
 	Name        string   `yaml:"name"`
+	Template    string   `yaml:"template"`
 	Dimension   string   `yaml:"dimension"`
 	Camera      string   `yaml:"camera"`
 	Controller  string   `yaml:"controller"`
@@ -38,14 +40,16 @@ type spec struct {
 	Version     string   `yaml:"godot_version"`
 	Features    []string `yaml:"features"`
 	Skills      []string `yaml:"skills"`
-	MCPCommand  string   `yaml:"mcp_command"`
-	MCPArgs     []string `yaml:"mcp_args"`
+	MCPCommand  string   `yaml:"mcp_command,omitempty"`
+	MCPArgs     []string `yaml:"mcp_args,omitempty"`
 	Git         *bool    `yaml:"git"`
 }
 
 func contains(values []string, value string) bool { return slices.Contains(values, value) }
 func (s spec) Has(feature string) bool            { return contains(s.Features, feature) }
 func (s spec) Is2D() bool                         { return s.Dimension == "2d" }
+func (s spec) Explore() bool                      { return s.Template == "explore" }
+func (s spec) Playable() bool                     { return s.Explore() || s.Has("sample") }
 func (s spec) HasController() bool                { return s.Controller != "" && s.Controller != "none" }
 func (s spec) Portrait() bool                     { return s.Orientation == "portrait" }
 func (s spec) Minor() string                      { return minorVersion.FindString(s.Version) }
@@ -140,7 +144,12 @@ func readSpec(path string) (spec, error) {
 }
 
 func defaultFeatures(cfg spec) []string {
-	all := []string{"menu", "pause", "settings", "save", "audio", "gamepad", "locale", "theme", "sample"}
+	all := []string{"menu", "pause", "settings", "save", "audio", "gamepad", "locale", "theme"}
+	if cfg.Explore() {
+		all = append(all, "notes")
+	} else {
+		all = append(all, "sample")
+	}
 	if hasMobileTarget(cfg.Targets) {
 		all = append(all, "touch")
 	}
@@ -164,7 +173,7 @@ func resolve(opts cliArgs, in *bufio.Reader, out io.Writer) (spec, error) {
 		cfg.Name = opts.name
 	}
 	for key, field := range map[string]*string{
-		"dimension": &cfg.Dimension, "camera": &cfg.Camera, "orientation": &cfg.Orientation,
+		"template": &cfg.Template, "dimension": &cfg.Dimension, "camera": &cfg.Camera, "orientation": &cfg.Orientation,
 		"controller": &cfg.Controller,
 		"renderer":   &cfg.Renderer, "godot-version": &cfg.Version, "mcp-command": &cfg.MCPCommand,
 	} {
@@ -184,6 +193,13 @@ func resolve(opts cliArgs, in *bufio.Reader, out io.Writer) (spec, error) {
 
 	p := promptReader{in: in, out: out, enabled: !opts.flags["yes"]}
 	p.fill("Game slug", &cfg.Name, "", nil)
+	p.fill("Template", &cfg.Template, "starter", templateNames())
+	if cfg.Explore() {
+		if cfg.Dimension == "" {
+			cfg.Dimension = "3d"
+		}
+		p.fill("3D player controller", &cfg.Controller, "first-person", controllers[1:])
+	}
 	p.fill("Dimension", &cfg.Dimension, "3d", dimensions)
 	if cfg.Dimension == "3d" {
 		p.fill("3D player controller", &cfg.Controller, "none", controllers)
@@ -268,6 +284,12 @@ func normalize(cfg spec) (spec, error) {
 	if !gameName.MatchString(cfg.Name) || deviceName.MatchString(cfg.Name) || strings.HasSuffix(cfg.Name, "-") {
 		return cfg, errors.New("game name must be a portable lowercase slug, e.g. lantern-race")
 	}
+	if cfg.Template == "" {
+		cfg.Template = "starter"
+	}
+	if !contains(templateNames(), cfg.Template) {
+		return cfg, fmt.Errorf("unknown template %q (choose from %s)", cfg.Template, strings.Join(templateNames(), ", "))
+	}
 	if cfg.Controller == "" {
 		cfg.Controller = "none"
 	}
@@ -306,7 +328,10 @@ func normalize(cfg spec) (spec, error) {
 	if contains(cfg.Targets, "web") && cfg.WebRenderer() != "gl_compatibility" {
 		return cfg, errors.New("Web requires auto or compatibility rendering")
 	}
-	if cfg.Features, err = selection(cfg.Features, features, "features"); err != nil {
+	if cfg.Explore() && !cfg.HasController() {
+		return cfg, errors.New("the explore template needs a first-person or third-person controller")
+	}
+	if cfg.Features, err = resolveBricks(cfg); err != nil {
 		return cfg, err
 	}
 	if cfg.Skills, err = selection(cfg.Skills, skillNames, "skills"); err != nil {

@@ -1,0 +1,91 @@
+extends SceneTree
+## Plays the whole quest with the same inputs as a person.
+
+var game: Node
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	game = (load("res://main.tscn") as PackedScene).instantiate()
+	game.set("quest_path", "")
+	root.add_child(game)
+	for frame in 20:
+		await physics_frame
+	# The three lamps can be lit in any order. --seed picks one.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 14
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--seed="):
+			rng.seed = int(arg.trim_prefix("--seed="))
+	var lamps := ["Lamp1", "Lamp2", "Lamp3"]
+	lamps.append(lamps.pop_at(rng.randi_range(0, 2)))
+	var stuck := ""
+	for stop: String in ["Caretaker", "OilJar"] + lamps + ["Caretaker"]:
+		if not await _use(stop):
+			stuck = stop
+			break
+	var complete: bool = game.get("quest").is_complete()
+	print("QUEST=", "COMPLETE" if complete else "STUCK at " + stuck, " SEED=", rng.seed)
+	quit(0 if complete else 1)
+
+
+func _use(place: String) -> bool:
+	var item: Node3D = game.get_node("World/%s/Use" % place)
+	var player: CharacterBody3D = game.get("player_controller")
+	var interactor: Node = player.get_node("Interactor")
+	var pitch: Node3D = player.get("pivot")
+	var best := INF
+	var waited := 0
+	var sidestep := 0
+	for tick in 1500:
+		var away := item.global_position - player.global_position
+		var ground := Vector2(away.x, away.z).length()
+		player.rotation.y = atan2(-away.x, -away.z)
+		pitch.rotation.x = clampf(atan2(away.y - 1.5, maxf(ground, 0.5)), -1.2, 0.8)
+		if interactor.get("target") == item:
+			break
+		# Blocked by a step or a tree: walk around it.
+		waited = 0 if ground < best - 0.02 else waited + 1
+		best = minf(best, ground)
+		if waited > 25:
+			sidestep = 45
+			waited = 0
+			best = INF
+		sidestep -= 1
+		_hold("move_right", sidestep > 0)
+		_hold("move_up", sidestep < 20)
+		await physics_frame
+	_hold("move_up", false)
+	_hold("move_right", false)
+	if interactor.get("target") != item:
+		return false
+	_tap("interact")
+	await process_frame
+	await physics_frame
+	var dialogue: Node = game.get("dialogue")
+	for press in 40:
+		if not dialogue.get("open"):
+			break
+		_tap("interact")
+		await process_frame
+	for frame in 5:
+		await physics_frame
+	return true
+
+
+func _hold(action: StringName, down: bool) -> void:
+	if down:
+		Input.action_press(action)
+	else:
+		Input.action_release(action)
+
+
+func _tap(action: StringName) -> void:
+	for down in [true, false]:
+		var event := InputEventAction.new()
+		event.action = action
+		event.pressed = down
+		Input.parse_input_event(event)

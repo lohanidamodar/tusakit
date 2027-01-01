@@ -1,0 +1,16 @@
+# Quest
+
+```gdscript
+const Quest := preload("res://game/quest/quest.gd")
+var quest := Quest.new([
+	{"text": "Find the key", "needs": [&"key"]},
+	{"text": "Light both lamps", "needs": [&"lamp_1", &"lamp_2"]},
+], "user://quest.cfg")
+
+quest.restore()
+quest.changed.connect(update_world)
+quest.mark(&"key")
+```
+
+`mark` ignores anything the current step does not need, so the player cannot
+skip ahead. Use `quest.has(&"lamp_1")` to put the world back after loading.

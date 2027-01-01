@@ -1,0 +1,24 @@
+extends Node3D
+## Makes the object around it usable. Put this node on a door, a person or a
+## lamp, at the spot the player should face, then connect `used`.
+
+signal used(by: Node3D)
+
+const GROUP := &"interactable"
+
+## A name your game can match on, such as "oil_jar".
+@export var id: StringName
+## What the prompt says, such as "Open".
+@export var prompt := "Use"
+## How close the player must be, in metres.
+@export_range(0.5, 10.0, 0.1) var reach := 2.4
+@export var enabled := true
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
+
+
+func use(by: Node3D) -> void:
+	if enabled:
+		used.emit(by)

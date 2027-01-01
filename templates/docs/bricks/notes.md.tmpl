@@ -1,0 +1,14 @@
+# Notes
+
+Press **F3** in a debug build. The game stops and you can fly around. Click
+anything and write what should change. Each note keeps the object, the place, the
+camera and a picture in `notes/`. Press F3 again to go back to the game.
+
+```sh
+godot --headless --path . --script res://tools/notes.gd
+godot --headless --path . --script res://tools/notes.gd -- --fixed=3
+```
+
+The first command lists open notes, so you can ask an agent to work through them.
+Release builds do not open the tool. Commit `notes/` to share it, or add it to
+`.gitignore`.

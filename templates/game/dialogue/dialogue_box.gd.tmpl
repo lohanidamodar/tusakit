@@ -1,0 +1,109 @@
+extends CanvasLayer
+## Shows lines one at a time. Add one to your scene, then:
+##     await dialogue.say([{"who": "Caretaker", "text": "Hello."}])
+## Lines are translated from your catalogs. Leave "who" out for a thought.
+
+signal started
+signal finished
+
+const UI := preload("res://game/ui/ui.gd")
+
+@export var letters_per_second := 45.0
+
+var open := false
+var _lines: Array = []
+var _shown := 0.0
+var _root := Control.new()
+var _panel := PanelContainer.new()
+var _who: Label
+var _words: Label
+
+
+func _ready() -> void:
+	layer = 7
+	add_child(_root)
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	UI.apply(_root)
+	_root.add_child(_panel)
+	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_theme_stylebox_override("panel", UI.panel(Color("#132a36f2"), 18, 24))
+	_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_root.resized.connect(_fit)
+	_fit()
+	var stack := VBoxContainer.new()
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_theme_constant_override("separation", 8)
+	_panel.add_child(stack)
+	_who = UI.label("", 19, UI.ACCENT)
+	stack.add_child(_who)
+	_words = UI.label("", 25)
+	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_words.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+	_words.custom_minimum_size.y = 72.0
+	stack.add_child(_words)
+	hide()
+
+
+## Keeps lines short enough to read on a wide screen.
+func _fit() -> void:
+	var side := maxf(24.0, (_root.size.x - 820.0) * 0.5)
+	_panel.offset_left = side
+	_panel.offset_right = -side
+	_panel.offset_bottom = -36.0
+	_panel.offset_top = -36.0
+
+
+func say(lines: Array) -> void:
+	if lines.is_empty():
+		return
+	_lines.append_array(lines)
+	if not open:
+		open = true
+		show()
+		started.emit()
+		_show_line()
+	await finished
+
+
+## Finishes the line being written, or moves to the next one.
+func advance() -> void:
+	if not open:
+		return
+	if _words.visible_ratio < 1.0:
+		_shown = INF
+		_words.visible_ratio = 1.0
+		return
+	_lines.pop_front()
+	if _lines.is_empty():
+		open = false
+		hide()
+		finished.emit()
+	else:
+		_show_line()
+
+
+func _show_line() -> void:
+	var line: Dictionary = _lines[0]
+	_who.text = line.get("who", "")
+	_who.visible = not _who.text.is_empty()
+	_words.text = line.get("text", "")
+	_words.visible_ratio = 0.0
+	_shown = 0.0
+
+
+func _process(delta: float) -> void:
+	if open and _words.visible_ratio < 1.0:
+		_shown += delta * letters_per_second
+		_words.visible_ratio = minf(1.0, _shown / maxf(1.0, _words.get_total_character_count()))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not open or event.is_echo():
+		return
+	var go := event.is_action_pressed("ui_accept")
+	go = go or InputMap.has_action("interact") and event.is_action_pressed("interact")
+	go = go or event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+	if go:
+		get_viewport().set_input_as_handled()
+		advance()
