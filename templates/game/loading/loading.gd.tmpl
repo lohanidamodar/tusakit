@@ -11,6 +11,8 @@ const UI := preload("res://game/ui/ui.gd")
 const FADE := 0.2
 ## Pictures the new scene draws behind the screen first.
 const SETTLE := 3
+## How full the bar is when the files are read. The rest is building and drawing.
+const LOADED := 0.7
 
 var busy := false
 var _path := ""
@@ -75,15 +77,16 @@ func _process(_delta: float) -> void:
 	var part := []
 	match ResourceLoader.load_threaded_get_status(_path, part):
 		ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			_bar.value = part[0]
+			_bar.value = part[0] * LOADED
 		ResourceLoader.THREAD_LOAD_LOADED:
-			_bar.value = 1.0
+			_bar.value = LOADED
 			var scene: PackedScene = ResourceLoader.load_threaded_get(_path)
 			_path = ""
 			get_tree().paused = false
 			get_tree().change_scene_to_packed(scene)
 			await get_tree().scene_changed
 			for picture in SETTLE:
+				_bar.value = lerpf(LOADED, 1.0, (picture + 1.0) / SETTLE)
 				await get_tree().process_frame
 			_finish()
 		_:

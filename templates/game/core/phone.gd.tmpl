@@ -1,0 +1,39 @@
+extends Node
+## Looks after the things only a phone needs. It is the autoload `GamePhone`
+## and does nothing on a computer.
+## The picture itself is made cheaper in Project Settings: search for the
+## values that end in `.mobile`, such as rendering/scaling_3d/scale.mobile.
+
+<<if not .Is2D>>## Shadows farther away than this are not drawn on a phone.
+const SHADOW_REACH := 32.0
+
+<<end>>var _full_screen := false
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	if not OS.has_feature("mobile"):
+		return
+	_full_screen = DisplayServer.window_get_mode() >= DisplayServer.WINDOW_MODE_FULLSCREEN
+<<if not .Is2D>>	get_tree().node_added.connect(lighten)
+<<end>>
+
+func _notification(what: int) -> void:
+	# Some phones leave their own buttons over the game after a visit to the
+	# home screen. Asking again takes them away.
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN and _full_screen:
+		await get_tree().create_timer(0.3).timeout
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+<<if not .Is2D>>
+
+## Takes the two most expensive things out of the light: one shadow picture
+## instead of four, and no glow.
+func lighten(node: Node) -> void:
+	if node is DirectionalLight3D:
+		var sun := node as DirectionalLight3D
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		sun.directional_shadow_max_distance = minf(sun.directional_shadow_max_distance, SHADOW_REACH)
+	elif node is WorldEnvironment and (node as WorldEnvironment).environment != null:
+		(node as WorldEnvironment).environment.glow_enabled = false
+<<end>>

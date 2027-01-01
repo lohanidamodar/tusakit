@@ -112,7 +112,7 @@ func label(event: InputEvent) -> String:
 		var code := (event as InputEventKey).physical_keycode
 		if code == KEY_NONE:
 			code = (event as InputEventKey).keycode
-		elif DisplayServer.get_name() != "headless":
+		elif DisplayServer.get_name() != "headless" and not OS.has_feature("mobile") and not OS.has_feature("web"):
 			# The letter that is printed there on this keyboard.
 			var printed := DisplayServer.keyboard_get_label_from_physical(code)
 			code = printed if printed != KEY_NONE else code

@@ -54,7 +54,7 @@ func _start_line() -> void:
 		for across in 11:
 			places.append(_beside(along - 0.5, across - 5.0, 0.05))
 			colors.append(Color("#f7f2e6") if (along + across) % 2 == 0 else Color("#26282e"))
-	_many("StartLine", tile, places, colors)
+	_many("StartLine", tile, places, colors, false)
 
 
 # Two bamboo poles with flags between them, over the line.
@@ -99,7 +99,7 @@ func _fence() -> void:
 			rails.append(Transform3D(turn, Vector3(middle.x, 0.78, middle.y)))
 			wood.append(Color("#c9a873").lerp(Color("#a98a5c"), _rng.randf()))
 	_many("Posts", post, posts, wood)
-	_many("Rails", rail, rails, wood)
+	_many("Rails", rail, rails, wood, false)
 
 
 func _fields() -> void:
@@ -114,7 +114,7 @@ func _fields() -> void:
 			if _room(at) > Course.FENCE + 9.5:
 				places.append(Transform3D(Basis.from_scale(Vector3(12.0, 1, 10.0)), Vector3(at.x, 0.0, at.y)))
 				colors.append(greens[_rng.randi() % 5])
-	_many("Fields", plot, places, colors)
+	_many("Fields", plot, places, colors, false)
 
 
 func _trees() -> void:
@@ -193,7 +193,7 @@ func _beside(s: float, side: float, height: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, atan2(way.x, way.y)), Vector3(at.x, height, at.y))
 
 
-func _many(title: String, mesh: PrimitiveMesh, places: Array, colors: Array) -> void:
+func _many(title: String, mesh: PrimitiveMesh, places: Array, colors: Array, shadow: bool = true) -> void:
 	mesh.material = _paint()
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
@@ -206,6 +206,8 @@ func _many(title: String, mesh: PrimitiveMesh, places: Array, colors: Array) -> 
 	var node := MultiMeshInstance3D.new()
 	node.name = title
 	node.multimesh = many
+	if not shadow:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 
 
