@@ -1,0 +1,44 @@
+extends RefCounted
+## Drives a cart round the track. Rivals use it, and so does the bot.
+
+const Cart := preload("res://game/cart.gd")
+const Course := preload("res://game/course.gd")
+const Track := preload("res://game/track/track.gd")
+
+var go := 0.0
+var turn := 0.0
+## Where this driver likes to be, in metres to the right of the middle.
+var lane := 0.0
+
+
+func _init(own_lane := 0.0) -> void:
+	lane = own_lane
+
+
+func think(cart: Cart, track: Track, others: Array) -> void:
+	var ahead := 7.0 + maxf(0.0, cart.speed()) * 0.42
+	var aim := track.at(cart.spot.x + ahead, _side(cart, track, others, ahead))
+	var off := angle_difference(cart.heading, (aim - cart.at).angle())
+	turn = clampf(off * 2.6, -1.0, 1.0)
+	# Look down the road for the sharpest bend, and brake in time for it.
+	var sharpest := 0.0
+	for step in 5:
+		sharpest = maxf(sharpest, absf(track.bend(cart.spot.x + 4.0 + step * ahead * 0.35)))
+	var safe := clampf(sqrt(26.0 / maxf(sharpest, 0.001)), 11.0, 60.0)
+	go = 1.0 if cart.speed() < safe else (-0.5 if cart.speed() > safe + 3.0 else 0.0)
+	# Stuck against the fence and pointing the wrong way: back out.
+	if absf(off) > 1.9 and cart.speed() < 4.0:
+		go = -1.0
+		turn = -turn
+
+
+# Cuts to the inside of a bend, and goes around whoever is slower in front.
+func _side(cart: Cart, track: Track, others: Array, ahead: float) -> float:
+	var side := lane + clampf(track.bend(cart.spot.x + ahead) * 90.0, -2.5, 2.5)
+	for other: Cart in others:
+		if other == cart:
+			continue
+		var gap := fposmod(other.spot.x - cart.spot.x, track.length)
+		if gap < 9.0 and absf(other.spot.y - cart.spot.y) < 2.4 and other.speed() < cart.speed() + 1.0:
+			side = other.spot.y + (3.0 if other.spot.y < 0.0 else -3.0)
+	return clampf(side, 1.6 - Course.HALF_ROAD, Course.HALF_ROAD - 1.6)

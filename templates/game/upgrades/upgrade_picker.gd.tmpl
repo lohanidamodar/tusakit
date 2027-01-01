@@ -12,7 +12,7 @@ const Upgrades := preload("res://game/upgrades/upgrades.gd")
 var buttons: Array[Button] = []
 var _ids: Array[StringName] = []
 var _row := BoxContainer.new()
-var _ready_at := 0
+var _wait := 0.0
 
 
 func _ready() -> void:
@@ -38,6 +38,10 @@ func _ready() -> void:
 	resized.connect(_fit)
 	_fit()
 	hide()
+
+
+func _process(delta: float) -> void:
+	_wait -= delta
 
 
 func _fit() -> void:
@@ -71,12 +75,12 @@ func open(upgrades: Upgrades, ids: Array[StringName]) -> void:
 			words.add_child(line)
 	show()
 	# The cards appear in the middle of play. Ignore a press that was meant for it.
-	_ready_at = Time.get_ticks_msec() + 300
+	_wait = 0.3
 	_focus()
 
 
 func _pick(id: StringName) -> void:
-	if visible and Time.get_ticks_msec() >= _ready_at:
+	if visible and _wait <= 0.0:
 		hide()
 		picked.emit(id)
 

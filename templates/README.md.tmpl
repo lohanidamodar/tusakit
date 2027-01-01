@@ -25,6 +25,21 @@ godot --headless --path . --script res://tools/bot.gd -- --seed=14 --runs=5
 
 The rules are in `game/night.gd` without any nodes, and `game/main.gd` draws them.
 
+<<else if .Racer>>Race five rivals for three laps. Drive with WASD or the arrow keys. Hold Space in
+a bend to drift, and let go when the sparks turn orange for a boost.<<if .Has "touch">> On a
+touch screen the cart goes by itself: steer with the stick on the lower left and
+pull it down to brake.<<end>><<if .Has "pause">> Escape pauses.<<end>>
+
+The track is a list of points in `game/course.gd`, together with every number of
+the race. The road, fence, fields and crowd are built around it. After a change,
+the bot shows whether it can still be driven and how close the race is:
+
+```sh
+godot --headless --path . --script res://tools/bot.gd
+```
+
+The rules are in `game/rally.gd` without any nodes, and `game/main.gd` draws them.
+
 <<else if .Has "sample">>Move with WASD or the arrow keys to light the three beacons.
 <<if eq .Dimension "3d">>Press Space to hop. <<end>><<if .Has "gamepad">>The left gamepad stick also moves. <<end>><<if .Has "touch">>Tap and drag on the lower left for the touch stick. <<end>><<if .Has "pause">>Escape<<if .Has "gamepad">> or Start<<end>> pauses.<<end>>
 

@@ -1,0 +1,136 @@
+extends Control
+## Place, lap, time and speed, a small map, the countdown and the result.
+
+signal again
+signal title
+
+const UI := preload("res://game/ui/ui.gd")
+const Rally := preload("res://game/rally.gd")
+const Race := preload("res://game/race/race.gd")
+const Course := preload("res://game/course.gd")
+
+var result: Control
+var again_button: Button
+var _rally: Rally
+var _place: Label
+var _lap: Label
+var _clock: Label
+var _speed: Label
+var _big: Label
+var _big_left := 0.0
+var _map := Control.new()
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+	_place = _corner("", 46, Control.PRESET_TOP_LEFT, 20.0)
+	_lap = _corner("", 20, Control.PRESET_TOP_LEFT, 80.0)
+	_clock = _corner("", 30, Control.PRESET_CENTER_TOP, 20.0)
+	_speed = _corner("", 30, Control.PRESET_BOTTOM_LEFT, -66.0)
+	_big = _corner("", 84, Control.PRESET_CENTER_TOP, 150.0, Color("#ffd27a"))
+	_big.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_ALWAYS
+	_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_map)
+	_map.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_map.offset_left = -202.0
+	_map.offset_right = -32.0
+	_map.offset_top = 26.0
+	_map.offset_bottom = 156.0
+	_map.draw.connect(_draw_map)
+	_big.text = ""
+
+
+func show_race(rally: Rally) -> void:
+	_rally = rally
+	_place.text = "%d / %d" % [rally.race.rank(0), rally.carts.size()]
+	_lap.text = tr("Lap %d of %d") % [rally.race.lap(0), rally.race.laps]
+	var time := rally.race.finished[0] if rally.is_over() else maxf(0.0, rally.race.time)
+	_clock.text = Race.clock(time)
+	_speed.text = tr("%d km/h") % roundi(absf(rally.carts[0].speed()) * 3.0)
+	_map.queue_redraw()
+
+
+## Shows the number before the start. 0 is go.
+func count(number: int) -> void:
+	_show_big(str(number) if number > 0 else "Go!", 1.0)
+
+
+func announce(text: String) -> void:
+	_show_big(text, 1.4)
+
+
+func _show_big(text: String, seconds: float) -> void:
+	_big.text = text
+	_big_left = seconds
+
+
+func _process(delta: float) -> void:
+	_big_left -= delta
+	_big.modulate.a = clampf(_big_left * 3.0, 0.0, 1.0)
+
+
+func show_result(rally: Rally) -> void:
+	result = Control.new()
+	add_child(result)
+	result.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var place := rally.race.rank(0)
+	var stack := UI.card(result, 430.0)
+	var heading := UI.label("You won the race" if place == 1 else "Race finished", 34, Color("#ffd27a") if place == 1 else UI.INK)
+	stack.add_child(heading)
+	_line(stack, "Place", "%d / %d" % [place, rally.carts.size()])
+	_line(stack, "Time", Race.clock(rally.race.finished[0]))
+	_line(stack, "Best lap", Race.clock(rally.race.best_lap[0]))
+	var focus: Array[Control] = []
+	again_button = UI.button(stack, "Race again", again.emit, true)
+	focus.append(again_button)
+<<if .Has "menu">>	focus.append(UI.button(stack, "Main menu", title.emit))
+<<end>>	UI.link_focus(focus)
+	again_button.grab_focus()
+
+
+func _draw_map() -> void:
+	if _rally == null:
+		return
+	var box := Rect2(_rally.track.line[0], Vector2.ZERO)
+	for point in _rally.track.line:
+		box = box.expand(point)
+	var room := _map.size
+	var size_of := minf(room.x / box.size.x, room.y / box.size.y)
+	var shift := (room - box.size * size_of) * 0.5
+	var line := PackedVector2Array()
+	for point in _rally.track.line:
+		line.append((point - box.position) * size_of + shift)
+	line.append(line[0])
+	_map.draw_polyline(line, Color("#10202cc0"), 9.0, true)
+	_map.draw_polyline(line, Color("#f4ecdc"), 4.0, true)
+	for index in range(_rally.carts.size() - 1, -1, -1):
+		var at := (_rally.carts[index].at - box.position) * size_of + shift
+		_map.draw_circle(at, 7.5 if index == 0 else 5.5, Color("#10202c"))
+		_map.draw_circle(at, 6.0 if index == 0 else 4.0, Course.COLORS[index])
+
+
+func _line(stack: VBoxContainer, name_text: String, value: String) -> void:
+	var row := HBoxContainer.new()
+	stack.add_child(row)
+	var label := UI.label(name_text, 19, UI.MUTED)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	row.add_child(UI.label(value, 19))
+
+
+func _corner(text: String, font_size: int, corner: LayoutPreset, top: float, color := UI.INK) -> Label:
+	var label := UI.label(text, font_size, color)
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	label.add_theme_color_override("font_outline_color", Color("#10202cd0"))
+	label.add_theme_constant_override("outline_size", 8)
+	add_child(label)
+	label.set_anchors_and_offsets_preset(corner)
+	if corner == Control.PRESET_CENTER_TOP:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	else:
+		label.offset_left = 32.0
+	label.offset_top = top
+	return label

@@ -35,6 +35,8 @@ var bricks = []brick{
 	{"swarm", "Hundreds of moving things without a node for each", true, []string{"game/swarm/spatial_grid.gd", "game/swarm/swarm_view.gd", "tests/bricks/test_swarm.gd", "docs/bricks/swarm.md"}},
 	{"waves", "A table of who arrives when", false, []string{"game/waves/waves.gd", "tests/bricks/test_waves.gd", "docs/bricks/waves.md"}},
 	{"upgrades", "Upgrades with ranks, and cards to pick one of three", false, []string{"game/upgrades/upgrades.gd", "game/upgrades/upgrade_picker.gd", "tests/bricks/test_upgrades.gd", "docs/bricks/upgrades.md"}},
+	{"track", "A closed track from a few points, with its road and a way to find where you are on it", false, []string{"game/track/track.gd", "tests/bricks/test_track.gd", "docs/bricks/track.md"}},
+	{"race", "Countdown, laps, places and times", false, []string{"game/race/race.gd", "tests/bricks/test_race.gd", "docs/bricks/race.md"}},
 	{"notes", "Debug tool: press F3, fly around and pin notes to things", true, []string{"game/debug/notes.gd", "game/debug/note_store.gd", "game/debug/note_picker.gd", "game/debug/note_hand.gd", "game/debug/note_shapes.gd", "game/debug/note_panel.gd", "tools/notes.gd", "tests/bricks/test_notes.gd", "docs/bricks/notes.md"}},
 	{"sample", "The three beacons sample of the starter template", false, []string{"tools/bot.gd"}},
 }
@@ -43,15 +45,47 @@ var bricks = []brick{
 type gameTemplate struct {
 	name, about string
 	needs       []string
+	// What main.tscn holds, the script on it, the bot and what the bot prints
+	// when the game can be finished. The starter picks these in plan.
+	scene, main, bot, marker string
+	files                    []string
+	// Empty means any.
+	cameras []string
 }
 
 var templates = []gameTemplate{
-	{"starter", "A small arena with three beacons, in 2D, 3D or 2.5D", nil},
-	{"explore", "Walk around a place, talk, use things and follow a quest, in first or third person", []string{"interact", "dialogue", "quest"}},
-	{"survivors", "Hold out against a growing swarm for one night and choose upgrades, seen from above", []string{"swarm", "waves", "upgrades"}},
+	{name: "starter", about: "A small arena with three beacons, in 2D, 3D or 2.5D", marker: "BEACONS=3"},
+	{
+		name: "explore", about: "Walk around a place, talk, use things and follow a quest, in first or third person",
+		needs: []string{"interact", "dialogue", "quest"},
+		scene: "game/world/courtyard.tscn", main: "game/explore.gd", bot: "tools/explore_bot.gd", marker: "QUEST=COMPLETE",
+		files: []string{"game/story.gd", "game/world/courtyard.tscn", "game/world/bell.gd", "game/world/lamp.gd"},
+	},
+	{
+		name: "survivors", about: "Hold out against a growing swarm for one night and choose upgrades, seen from above",
+		needs: []string{"swarm", "waves", "upgrades"},
+		scene: "game/field/field.tscn", main: "game/survivors.gd", bot: "tools/survivors_bot.gd", marker: "DAWNS=1/1",
+		files:   []string{"game/night.gd", "game/night_hud.gd", "game/balance.gd", "game/field/field.tscn", "game/field/moth.gdshader", "game/field/moth_mesh.gd", "tests/bricks/test_night.gd"},
+		cameras: []string{"chase", "top-down", "isometric"},
+	},
+	{
+		name: "racer", about: "Race five rivals for three laps, drift through the bends and boost out of them",
+		needs: []string{"track", "race"},
+		scene: "game/loop/loop.tscn", main: "game/racer.gd", bot: "tools/racer_bot.gd", marker: "RACE=FINISHED",
+		files: []string{"game/rally.gd", "game/cart.gd", "game/driver.gd", "game/course.gd", "game/rally_hud.gd", "game/loop/loop.tscn",
+			"game/loop/scenery.gd", "game/loop/cart_model.gd", "tests/bricks/test_rally.gd"},
+		cameras: []string{"chase", "top-down"},
+	},
 }
 
-var survivorsCameras = []string{"chase", "top-down", "isometric"}
+func templateOf(name string) gameTemplate {
+	for _, t := range templates {
+		if t.name == name {
+			return t
+		}
+	}
+	return templates[0]
+}
 
 func brickNames() []string {
 	names := []string{}
@@ -67,15 +101,6 @@ func templateNames() []string {
 		names = append(names, t.name)
 	}
 	return names
-}
-
-func templateNeeds(name string) []string {
-	for _, t := range templates {
-		if t.name == name {
-			return t.needs
-		}
-	}
-	return nil
 }
 
 // fits explains why a brick cannot go into a project, or returns "".
@@ -97,7 +122,7 @@ func resolveBricks(cfg spec) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	needs := templateNeeds(cfg.Template)
+	needs := templateOf(cfg.Template).needs
 	out := []string{}
 	for _, b := range bricks {
 		if !contains(chosen, b.name) && !contains(needs, b.name) {

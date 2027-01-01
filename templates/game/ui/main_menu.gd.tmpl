@@ -29,6 +29,7 @@ func _ready() -> void:
 	stack.add_child(title)
 <<if .Explore>>	stack.add_child(UI.label("An evening in the courtyard", 19, UI.MUTED))
 <<end>><<if .Survivors>>	stack.add_child(UI.label("Keep the lantern burning until dawn", 19, UI.MUTED))
+<<end>><<if .Racer>>	stack.add_child(UI.label("Three laps around the valley", 19, UI.MUTED))
 <<end>><<if .Has "sample">>	stack.add_child(UI.label("Light the three beacons", 19, UI.MUTED))
 <<end>>	var spacing := Control.new()
 	spacing.custom_minimum_size.y = 9

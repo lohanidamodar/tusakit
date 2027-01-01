@@ -1,0 +1,98 @@
+extends RefCounted
+## A closed track on a plane, from a few points in order. It measures places in
+## metres along the middle line, and to the right of it.
+##     var track := Track.new([Vector2(0, 0), Vector2(40, 0), Vector2(40, 30)])
+##     track.find(car.at).x     # how far along
+##     road.mesh = track.ribbon(-5.0, 5.0, func(_s: float) -> Color: return Color.GRAY)
+
+const STEP := 2.0
+
+var length := 0.0
+## The middle line, one place every `length / line.size()` metres.
+var line := PackedVector2Array()
+var _bends := PackedFloat32Array()
+
+
+func _init(points: PackedVector2Array) -> void:
+	var rough := PackedVector2Array()
+	var count := points.size()
+	for index in count:
+		for part in 24:
+			rough.append(points[index].cubic_interpolate(points[(index + 1) % count],
+				points[posmod(index - 1, count)], points[(index + 2) % count], part / 24.0))
+	for index in rough.size():
+		length += rough[index].distance_to(rough[(index + 1) % rough.size()])
+	_space_evenly(rough, maxi(8, roundi(length / STEP)))
+	for index in line.size():
+		var before := line[posmod(index - 2, line.size())]
+		var after := line[(index + 2) % line.size()]
+		var turn := (line[index] - before).angle_to(after - line[index])
+		_bends.append(turn / maxf(0.01, before.distance_to(after) * 0.5))
+
+
+## The place `s` metres along and `side` metres to the right of the middle.
+func at(s: float, side := 0.0) -> Vector2:
+	var spot := fposmod(s, length) / length * line.size()
+	var index := int(spot) % line.size()
+	var middle := line[index].lerp(line[(index + 1) % line.size()], spot - int(spot))
+	return middle + forward(s).rotated(PI / 2.0) * side
+
+
+func forward(s: float) -> Vector2:
+	var spot := fposmod(s, length) / length * line.size()
+	var index := int(spot) % line.size()
+	var here := line[(index + 1) % line.size()] - line[posmod(index - 1, line.size())]
+	var next := line[(index + 2) % line.size()] - line[index]
+	return here.lerp(next, spot - int(spot)).normalized()
+
+
+## How sharp the track turns here, in radians a metre. Positive is to the right.
+func bend(s: float) -> float:
+	return _bends[int(fposmod(s, length) / length * line.size()) % line.size()]
+
+
+## Where a place is: x metres along, y metres to the right of the middle. Give
+## the last x as a hint, so that a track which comes near itself is no problem.
+func find(place: Vector2, hint := -1.0) -> Vector2:
+	var count := line.size()
+	var middle := int(fposmod(hint, length) / length * count)
+	var best := INF
+	var found := Vector2.ZERO
+	for offset in range(-10, 11) if hint >= 0.0 else range(count):
+		var index: int = posmod(offset + middle, count) if hint >= 0.0 else offset
+		var from := line[index]
+		var step := line[(index + 1) % count] - from
+		var part := clampf((place - from).dot(step) / step.length_squared(), 0.0, 1.0)
+		var away := place - (from + step * part)
+		if away.length_squared() < best:
+			best = away.length_squared()
+			found = Vector2((index + part) * length / count, signf(step.cross(away)) * away.length())
+	return found
+
+
+## A flat strip along the whole track, between two distances from the middle.
+## `color` gets the metres along and returns the colour of that piece.
+func ribbon(left: float, right: float, color: Callable) -> ArrayMesh:
+	var made := SurfaceTool.new()
+	made.begin(Mesh.PRIMITIVE_TRIANGLES)
+	made.set_normal(Vector3.UP)
+	for index in line.size():
+		var from := index * length / line.size()
+		var to := (index + 1) * length / line.size()
+		made.set_color(color.call(from))
+		var corners := [at(from, left), at(from, right), at(to, left), at(to, right)]
+		for corner: int in [0, 2, 1, 1, 2, 3]:
+			made.add_vertex(Vector3(corners[corner].x, 0.0, corners[corner].y))
+	return made.commit()
+
+
+func _space_evenly(rough: PackedVector2Array, count: int) -> void:
+	var gap := length / count
+	var gone := 0.0
+	for index in rough.size():
+		var from := rough[index]
+		var to := rough[(index + 1) % rough.size()]
+		var step := from.distance_to(to)
+		while line.size() < count and line.size() * gap < gone + step:
+			line.append(from.lerp(to, (line.size() * gap - gone) / step))
+		gone += step

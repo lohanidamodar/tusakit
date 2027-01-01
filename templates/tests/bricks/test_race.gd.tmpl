@@ -1,0 +1,25 @@
+extends RefCounted
+
+const Race := preload("res://game/race/race.gd")
+
+
+func run(_tree: SceneTree, check: Callable) -> void:
+	var race := Race.new(2, 2, 100.0)
+	race.place(0, -5.0)
+	race.place(1, -10.0)
+	check.call(not race.has_started() and race.rank(0) == 1, "racers wait on the grid")
+	race.tick(Race.COUNTDOWN + 1.0)
+	check.call(race.has_started(), "the race starts after the countdown")
+	check.call(not race.move(0, 5.0) and race.lap(0) == 1, "crossing the line at the start is not a lap")
+	for s: float in [30.0, 60.0, 90.0]:
+		race.move(0, s)
+	race.tick(20.0)
+	check.call(race.move(0, 2.0) and race.lap(0) == 2, "a full round is a lap")
+	check.call(not race.move(0, 95.0) and not race.move(0, 3.0), "going back over the line is not another lap")
+	for s: float in [30.0, 60.0, 90.0, 1.0]:
+		race.move(0, s)
+	check.call(race.finished[0] > 0.0 and race.best_lap[0] < 22.0, "the last lap ends the race")
+	for s: float in [20.0, 50.0]:
+		race.move(1, s)
+	check.call(race.order() == [0, 1], "who is finished stays in front")
+	check.call(Race.clock(75.25) in ["1:15.2", "1:15.3"], "times are easy to read")

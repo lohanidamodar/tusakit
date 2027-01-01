@@ -1,0 +1,107 @@
+extends RefCounted
+## The whole race without any nodes. The scene draws this, and the bot and the
+## tests play it directly. The player is always cart 0.
+
+const Course := preload("res://game/course.gd")
+const Cart := preload("res://game/cart.gd")
+const Driver := preload("res://game/driver.gd")
+const Track := preload("res://game/track/track.gd")
+const Race := preload("res://game/race/race.gd")
+
+var track := Track.new(Course.POINTS)
+var race := Race.new(Course.RIVALS + 1, Course.LAPS, track.length)
+var carts: Array[Cart] = []
+## What happened since the scene last looked: [name, cart].
+var events: Array = []
+var _drivers: Array[Driver] = []
+
+
+func _init() -> void:
+	for index in Course.RIVALS + 1:
+		var cart := Cart.new()
+		# The player starts in the last row, with everybody in view.
+		var slot := Course.RIVALS - index
+		var s := -5.0 - 2.6 * slot
+		var side := -2.2 if slot % 2 == 0 else 2.2
+		cart.at = track.at(s, side)
+		cart.heading = track.forward(s).angle()
+		cart.spot = Vector2(fposmod(s, track.length), side)
+		if index > 0:
+			cart.top = Course.SKILLS[index - 1]
+		carts.append(cart)
+		_drivers.append(Driver.new([0.0, -1.6, 1.6, 0.4, -0.8, 2.2][index % 6]))
+		race.place(index, s)
+
+
+func is_over() -> bool:
+	return race.finished[0] >= 0.0
+
+
+func tick(delta: float, go: float, turn: float, hold_drift: bool) -> void:
+	var counted := ceili(-race.time)
+	race.tick(delta)
+	if not race.has_started():
+		if ceili(-race.time) != counted:
+			events.append([&"count", 0])
+		return
+	if counted > 0 and race.time - delta < 0.0:
+		events.append([&"go", 0])
+	for index in carts.size():
+		var cart := carts[index]
+		if index > 0 or is_over():
+			var driver := _drivers[index]
+			driver.think(cart, track, carts)
+			if index > 0:
+				cart.top = Course.SKILLS[index - 1] * _pull(index)
+			cart.drive(driver.go, driver.turn, false, delta)
+		elif cart.drive(go, turn, hold_drift, delta):
+			events.append([&"boost", index])
+	_push_apart()
+	for index in carts.size():
+		_stay_inside(index)
+		if race.move(index, carts[index].spot.x):
+			events.append([&"finish" if race.finished[index] >= 0.0 else &"lap", index])
+
+
+# Rivals far ahead take it easier, and those far behind try harder.
+func _pull(index: int) -> float:
+	return 1.0 + clampf((race.gone[0] - race.gone[index]) / 900.0, -0.06, 0.07)
+
+
+func _push_apart() -> void:
+	var room: float = Course.CART.radius * 2.0
+	for a in carts.size():
+		for b in range(a + 1, carts.size()):
+			var away := carts[b].at - carts[a].at
+			var distance := away.length()
+			if distance >= room:
+				continue
+			var way := away / distance if distance > 0.01 else Vector2.RIGHT
+			carts[a].at -= way * (room - distance) * 0.5
+			carts[b].at += way * (room - distance) * 0.5
+			var hit := (carts[a].velocity - carts[b].velocity).dot(way)
+			if hit > 0.0:
+				carts[a].velocity -= way * hit * 0.6
+				carts[b].velocity += way * hit * 0.6
+				if a == 0 and hit > 2.0:
+					events.append([&"bump", a])
+
+
+func _stay_inside(index: int) -> void:
+	var cart := carts[index]
+	cart.spot = track.find(cart.at, cart.spot.x)
+	cart.on_road = absf(cart.spot.y) < Course.HALF_ROAD + 0.4
+	var most: float = Course.FENCE - Course.CART.radius
+	if absf(cart.spot.y) <= most:
+		return
+	var out := track.forward(cart.spot.x).rotated(PI / 2.0) * signf(cart.spot.y)
+	cart.at -= out * (absf(cart.spot.y) - most)
+	cart.spot.y = clampf(cart.spot.y, -most, most)
+	var hit := cart.velocity.dot(out)
+	if hit > 0.0:
+		# Lose what went into the fence and a little more, then slide along it.
+		cart.velocity = (cart.velocity - out * hit * 1.2) * (1.0 - minf(0.3, hit * 0.015))
+		cart.heading = lerp_angle(cart.heading, track.forward(cart.spot.x).angle(), minf(0.25, hit * 0.03)) \
+			if cart.forward().dot(track.forward(cart.spot.x)) > 0.0 else cart.heading
+		if index == 0 and hit > 3.0:
+			events.append([&"bump", index])

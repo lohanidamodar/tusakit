@@ -50,12 +50,19 @@ func (s spec) Has(feature string) bool            { return contains(s.Features, 
 func (s spec) Is2D() bool                         { return s.Dimension == "2d" }
 func (s spec) Explore() bool                      { return s.Template == "explore" }
 func (s spec) Survivors() bool                    { return s.Template == "survivors" }
-func (s spec) Starter() bool                      { return s.Template == "starter" }
-func (s spec) Playable() bool                     { return !s.Starter() || s.Has("sample") }
+func (s spec) Racer() bool                        { return s.Template == "racer" }
+
+// OwnView says that the template has its own camera, display and rules.
+func (s spec) OwnView() bool  { return len(templateOf(s.Template).cameras) != 0 }
+func (s spec) Starter() bool  { return s.Template == "starter" }
+func (s spec) Playable() bool { return !s.Starter() || s.Has("sample") }
 
 // WorldScene is the place that main.tscn holds, or "".
 func (s spec) WorldScene() string {
-	return map[string]string{"explore": "res://game/world/courtyard.tscn", "survivors": "res://game/field/field.tscn"}[s.Template]
+	if scene := templateOf(s.Template).scene; scene != "" {
+		return "res://" + scene
+	}
+	return ""
 }
 
 func (s spec) HasController() bool { return s.Controller != "" && s.Controller != "none" }
@@ -209,11 +216,11 @@ func resolve(opts cliArgs, in *bufio.Reader, out io.Writer) (spec, error) {
 		p.fill("3D player controller", &cfg.Controller, "first-person", controllers[1:])
 	}
 	dimensionChoices := dimensions
-	if cfg.Survivors() {
+	if cfg.OwnView() {
 		dimensionChoices = []string{"3d", "2.5d"}
 	}
 	p.fill("Dimension", &cfg.Dimension, "3d", dimensionChoices)
-	if cfg.Dimension == "3d" && !cfg.Survivors() {
+	if cfg.Dimension == "3d" && !cfg.OwnView() {
 		p.fill("3D player controller", &cfg.Controller, "none", controllers)
 	}
 	camera := "chase"
@@ -222,8 +229,8 @@ func resolve(opts cliArgs, in *bufio.Reader, out io.Writer) (spec, error) {
 		camera = "top-down"
 		cameraChoices = []string{"top-down", "side", "isometric", "portrait-lane"}
 	}
-	if cfg.Survivors() {
-		cameraChoices = survivorsCameras
+	if own := templateOf(cfg.Template).cameras; own != nil {
+		cameraChoices = own
 	}
 	switch cfg.Controller {
 	case "first-person":
@@ -346,8 +353,8 @@ func normalize(cfg spec) (spec, error) {
 	if cfg.Explore() && !cfg.HasController() {
 		return cfg, errors.New("the explore template needs a first-person or third-person controller")
 	}
-	if cfg.Survivors() && (cfg.Is2D() || cfg.HasController() || !contains(survivorsCameras, cfg.Camera)) {
-		return cfg, fmt.Errorf("the survivors template is 3D or 2.5D without a controller, and its camera is one of %s", strings.Join(survivorsCameras, ", "))
+	if own := templateOf(cfg.Template).cameras; own != nil && (cfg.Is2D() || cfg.HasController() || !contains(own, cfg.Camera)) {
+		return cfg, fmt.Errorf("the %s template is 3D or 2.5D without a controller, and its camera is one of %s", cfg.Template, strings.Join(own, ", "))
 	}
 	if cfg.Features, err = resolveBricks(cfg); err != nil {
 		return cfg, err

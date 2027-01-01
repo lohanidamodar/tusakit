@@ -1,0 +1,88 @@
+extends RefCounted
+## Countdown, laps, places and times, without any nodes. Racers are numbers.
+##     var race := Race.new(6, 3, track.length)
+##     race.tick(delta)
+##     race.move(0, track.find(car.at).x)
+
+const COUNTDOWN := 3.0
+
+var laps: int
+var length: float
+## Below zero while counting down.
+var time := -COUNTDOWN
+## Metres from the line, over all laps. Going back counts backwards.
+var gone := PackedFloat32Array()
+## When each one finished, or a negative number.
+var finished := PackedFloat32Array()
+var best_lap := PackedFloat32Array()
+var _last := PackedFloat32Array()
+var _lap_began := PackedFloat32Array()
+var _laps_done := PackedInt32Array()
+
+
+func _init(racers: int, lap_count: int, lap_length: float) -> void:
+	laps = lap_count
+	length = lap_length
+	for racer in racers:
+		gone.append(0.0)
+		finished.append(-1.0)
+		best_lap.append(INF)
+		_last.append(0.0)
+		_lap_began.append(0.0)
+		_laps_done.append(0)
+
+
+## Put a racer on the grid. `s` may be a little before the line.
+func place(racer: int, s: float) -> void:
+	gone[racer] = s
+	_last[racer] = fposmod(s, length)
+
+
+func tick(delta: float) -> void:
+	time += delta
+
+
+func has_started() -> bool:
+	return time >= 0.0
+
+
+## Tell where a racer is now, in metres along the track. Returns true when a
+## lap is completed.
+func move(racer: int, s: float) -> bool:
+	# The shorter way round, so that crossing the line is a small step.
+	gone[racer] += fposmod(s - _last[racer] + length * 0.5, length) - length * 0.5
+	_last[racer] = s
+	if finished[racer] >= 0.0 or gone[racer] < (_laps_done[racer] + 1) * length:
+		return false
+	_laps_done[racer] += 1
+	best_lap[racer] = minf(best_lap[racer], time - _lap_began[racer])
+	_lap_began[racer] = time
+	if _laps_done[racer] == laps:
+		finished[racer] = time
+	return true
+
+
+## The lap a racer is in, from 1.
+func lap(racer: int) -> int:
+	return mini(_laps_done[racer] + 1, laps)
+
+
+## Racers from first to last.
+func order() -> Array:
+	var all := range(gone.size())
+	all.sort_custom(func(a: int, b: int) -> bool:
+		if finished[a] >= 0.0 and finished[b] >= 0.0:
+			return finished[a] < finished[b]
+		if finished[a] >= 0.0 or finished[b] >= 0.0:
+			return finished[a] >= 0.0
+		return gone[a] > gone[b])
+	return all
+
+
+## 1 is the first.
+func rank(racer: int) -> int:
+	return order().find(racer) + 1
+
+
+static func clock(seconds: float) -> String:
+	return "%d:%04.1f" % [int(seconds) / 60, fmod(seconds, 60.0)]

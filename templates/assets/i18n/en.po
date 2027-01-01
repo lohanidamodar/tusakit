@@ -213,3 +213,42 @@ msgstr "More oil"
 
 msgid "Hold more flame and refill some"
 msgstr "Hold more flame and refill some"
+
+msgid "Three laps around the valley"
+msgstr "Three laps around the valley"
+
+msgid "WASD / arrows to drive · Hold Space in a bend to drift"
+msgstr "WASD / arrows to drive · Hold Space in a bend to drift"
+
+msgid "Lap %d of %d"
+msgstr "Lap %d of %d"
+
+msgid "%d km/h"
+msgstr "%d km/h"
+
+msgid "Go!"
+msgstr "Go!"
+
+msgid "Boost"
+msgstr "Boost"
+
+msgid "Last lap"
+msgstr "Last lap"
+
+msgid "Next lap"
+msgstr "Next lap"
+
+msgid "You won the race"
+msgstr "You won the race"
+
+msgid "Race finished"
+msgstr "Race finished"
+
+msgid "Place"
+msgstr "Place"
+
+msgid "Best lap"
+msgstr "Best lap"
+
+msgid "Race again"
+msgstr "Race again"

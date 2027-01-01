@@ -50,6 +50,7 @@ tusakit templates                                    # see the templates
 tusakit create evening-walk --yes --template explore # first person
 tusakit create evening-walk --yes --template explore --controller third-person
 tusakit create long-night --yes --template survivors
+tusakit create valley-loop --yes --template racer
 
 tusakit bricks                                       # see the bricks
 cd my-game
@@ -61,6 +62,7 @@ tusakit add quest dialogue                           # put some in later
 | `starter` (default) | A small arena with three beacons, in 2D, 3D or 2.5D. |
 | `explore` | A courtyard at dusk. Talk to the caretaker, take the oil jar and light three lamps. The words and quest steps are in `game/story.gd`, and the place is an ordinary scene you can edit. A bot plays the whole quest as a test. |
 | `survivors` | A swarm of moths comes for your lantern, and you have to hold out until dawn. Seen from above, in 3D or 2.5D, with a `chase`, `top-down` or `isometric` camera. Every number is in `game/balance.gd`, and a bot plays whole nights to show whether it can be won. |
+| `racer` | Race five rivals for three laps in small three-wheelers. Hold Space in a bend to drift, and let go for a boost. The track is a list of points in `game/course.gd`, and the road, fence, fields and crowd are built around it. In 3D or 2.5D, with a `chase` or `top-down` camera. |
 
 The templates are built from bricks that also work alone:
 
@@ -72,6 +74,8 @@ The templates are built from bricks that also work alone:
 | `swarm` | Hundreds of moving things in one draw, with a fast way to find neighbours. |
 | `waves` | A table of who arrives when. |
 | `upgrades` | Upgrades with ranks, and cards to pick one of three. |
+| `track` | A closed track from a few points: the road, and where anything is on it. |
+| `race` | Countdown, laps, places and times. |
 | `notes` | Press F3 in a debug build to stop the game, fly around, write notes on things, mark an area, or move things by hand. Open and fixed notes are listed with before and after pictures. `notes/OPEN.md` gives an agent each open note with its picture and the line that made the object. With `quest`, it can start any quest step. |
 
 `tusakit add` reads `tusakit.yaml` in the project, which records how it was made.
@@ -84,7 +88,7 @@ Projects made before 0.3.0 have no `tusakit.yaml`, so `add` does not work in the
 
 | Flag | Choices and defaults |
 | --- | --- |
-| `--template` | `starter` (default), `explore` or `survivors`. `explore` is 3D and uses `first-person` unless you choose `third-person`. `survivors` has no controller. |
+| `--template` | `starter` (default), `explore`, `survivors` or `racer`. `explore` is 3D and uses `first-person` unless you choose `third-person`. `survivors` and `racer` have no controller. |
 | `--dimension` | `2d`, `3d` (default), `2.5d`. The 2.5D sample renders in 3D and simulates on the ground plane. |
 | `--camera` | `top-down` (2D default), `side`, `chase` (3D/2.5D default), `isometric`, or `portrait-lane`. |
 | `--controller` | `none` (default), `first-person`, or `third-person`. The optional controllers require `3d` and select their matching camera. |
@@ -104,8 +108,8 @@ Projects made before 0.3.0 have no `tusakit.yaml`, so `add` does not work in the
 
 Feature names are `menu`, `pause`, `settings`, `save`, `audio`, `perf`, `touch`,
 `gamepad`, `locale`, `achievements`, `steam`, `vat`, `shilpa`, `theme`,
-`interact`, `dialogue`, `quest`, `swarm`, `waves`, `upgrades`, `notes`, and
-`sample`. `interact`, `swarm` and `notes` need 3D or 2.5D, and `all` leaves them
+`interact`, `dialogue`, `quest`, `swarm`, `waves`, `upgrades`, `track`,
+`race`, `notes`, and `sample`. `interact`, `swarm` and `notes` need 3D or 2.5D, and `all` leaves them
 out in 2D. The Steam and achievement modules provide integration stubs. The
 3D starter previews a generic VAT renderer. For Shilpa's own atlas format,
 retain the shader and metadata supplied with the kit.
