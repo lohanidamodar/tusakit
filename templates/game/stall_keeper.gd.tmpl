@@ -5,6 +5,7 @@ extends Node3D
 const Shop := preload("res://game/shop.gd")
 const Goods := preload("res://game/goods.gd")
 const Station := preload("res://game/stations/station.gd")
+const Sun := preload("res://game/core/sun.gd")
 const Hud := preload("res://game/hud.gd")
 const ShopHud := preload("res://game/shop_hud.gd")
 const Customer := preload("res://game/stall/customer.gd")
@@ -182,7 +183,7 @@ func _draw_stall() -> void:
 	# Morning to evening.
 	var part := clampf(shop.time / Goods.DAY, 0.0, 1.0)
 	_sun.light_color = Color("#fff3dc").lerp(Color("#ff9d5c"), smoothstep(0.5, 1.0, part))
-	_sun.light_energy = lerpf(0.95, 0.6, smoothstep(0.6, 1.0, part))
+	_sun.light_energy = Sun.energy(lerpf(0.95, 0.6, smoothstep(0.6, 1.0, part)))
 
 
 func _draw_station(id: StringName, station: Station, color: Color) -> void:

@@ -95,6 +95,11 @@ func plan(cfg spec) ([]outputFile, error) {
 			return nil, err
 		}
 	}
+	if !cfg.Is2D() {
+		if err := render("game/core/sun.gd.tmpl", "game/core/sun.gd"); err != nil {
+			return nil, err
+		}
+	}
 	if cfg.NativeMobile() {
 		if err := render("game/core/phone.gd.tmpl", "game/core/phone.gd"); err != nil {
 			return nil, err
@@ -276,12 +281,17 @@ type exportTarget struct {
 func exportTargets(cfg spec) []exportTarget {
 	n := cfg.Name
 	pkg := "com.example." + strings.ReplaceAll(n, "-", "")
+	// Shaders made during the export are not made on the phone at the first start.
+	bake := ""
+	if !cfg.Is2D() && cfg.PhoneRenderer() == "mobile" {
+		bake = "shader_baker/enabled=true\n"
+	}
 	available := []exportTarget{
 		{"windows", "Windows", "Windows Desktop", "build/windows/" + n + ".exe", "binary_format/architecture=\"x86_64\"\napplication/modify_resources=false\n"},
 		{"linux", "Linux", "Linux", "build/linux/" + n + ".x86_64", "binary_format/architecture=\"x86_64\"\n"},
 		{"macos", "macOS", "macOS", "build/macos/" + n + ".zip", "application/bundle_identifier=\"" + pkg + "\"\ncodesign/codesign=0\n"},
-		{"android", "Android", "Android", "build/android/" + n + ".apk", "gradle_build/use_gradle_build=false\narchitectures/arm64-v8a=true\npackage/unique_name=\"" + pkg + "\"\nscreen/immersive_mode=true\n"},
-		{"ios", "iOS", "iOS", "build/ios/" + strings.ReplaceAll(n, "-", "_") + ".ipa", "application/bundle_identifier=\"" + pkg + "\"\napplication/export_project_only=true\n"},
+		{"android", "Android", "Android", "build/android/" + n + ".apk", "gradle_build/use_gradle_build=false\narchitectures/arm64-v8a=true\npackage/unique_name=\"" + pkg + "\"\nscreen/immersive_mode=true\n" + bake},
+		{"ios", "iOS", "iOS", "build/ios/" + strings.ReplaceAll(n, "-", "_") + ".ipa", "application/bundle_identifier=\"" + pkg + "\"\napplication/export_project_only=true\n" + bake},
 		{"web", "Web", "Web", "build/web/index.html", "variant/thread_support=false\nprogressive_web_app/enabled=false\n"},
 	}
 	selected := []exportTarget{}

@@ -128,7 +128,7 @@ project, so keep a private one out of a public repository.
 | `--controller` | `none` (default), `first-person`, or `third-person`. The optional controllers require `3d` and select their matching camera. |
 | `--targets` | Comma-separated `desktop` (Windows, Linux and macOS), `windows`, `linux`, `macos`, `android`, `ios`, `web`. Defaults to `desktop`. |
 | `--orientation` | `landscape` by default. `portrait-lane` requires and defaults to `portrait`. |
-| `--renderer` | `auto`, `forward_plus`, `mobile`, `compatibility`. Auto uses Forward+ for desktop 3D, Mobile for phones, and Compatibility for 2D or Web-enabled projects. |
+| `--renderer` | `auto`, `forward_plus`, `mobile`, `compatibility`. Auto uses Forward+ for desktop 3D, Compatibility for Android and Mobile for iOS alone, and Compatibility for 2D or Web-enabled projects. |
 | `--godot-version` | Exact Godot 4 release tag. Defaults to `4.8-stable`. Examples include `4.7-stable` and `4.8-rc3`. |
 | `--features` | `all`, `none`, or a comma-separated list. Defaults to menu, pause, settings, controls, comfort, save, audio, feel, hints, loading, gamepad, locale, shilpa, wavatlas, theme and sample, plus touch for Android or iOS. Templates other than `starter` get notes instead of sample. |
 | `--skills` | `all` (default), `none`, or a list of `game-feel`, `maximizing-game-feel`, `game-ui-ux`, `input-systems`, `godot-ui-designer`. Both agent directories receive the selected skills and licences. |

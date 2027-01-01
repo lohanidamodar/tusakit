@@ -7,3 +7,8 @@ GameLoading.again()
 
 Use it in place of `change_scene_to_file`. The next scene loads in the
 background, and the screen stays until it has drawn its first pictures.
+
+A debug build prints how long each part took, which helps on a phone:
+`LOADING main.tscn files=68 ms build=52 ms first_pictures=900 ms`.
+Many kinds of materials make the first pictures slow. Colors do not count as
+kinds, but emission, transparency and your own shaders do.

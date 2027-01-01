@@ -16,6 +16,7 @@ const LOADED := 0.7
 
 var busy := false
 var _path := ""
+var _started := 0
 var _root := Control.new()
 var _bar := ProgressBar.new()
 
@@ -62,6 +63,7 @@ func go(path: String) -> void:
 		return
 	busy = true
 	_path = path
+	_started = Time.get_ticks_msec()
 	_bar.value = 0.0
 	_root.modulate.a = 1.0
 	show()
@@ -80,14 +82,19 @@ func _process(_delta: float) -> void:
 			_bar.value = part[0] * LOADED
 		ResourceLoader.THREAD_LOAD_LOADED:
 			_bar.value = LOADED
+			var files := Time.get_ticks_msec() - _started
 			var scene: PackedScene = ResourceLoader.load_threaded_get(_path)
 			_path = ""
 			get_tree().paused = false
 			get_tree().change_scene_to_packed(scene)
 			await get_tree().scene_changed
+			var built := Time.get_ticks_msec() - _started
 			for picture in SETTLE:
 				_bar.value = lerpf(LOADED, 1.0, (picture + 1.0) / SETTLE)
 				await get_tree().process_frame
+			if OS.is_debug_build():
+				print("LOADING %s files=%d ms build=%d ms first_pictures=%d ms" % [
+					scene.resource_path.get_file(), files, built - files, Time.get_ticks_msec() - _started - built])
 			_finish()
 		_:
 			push_error("Unable to open %s" % _path)
