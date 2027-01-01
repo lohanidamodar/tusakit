@@ -1,0 +1,211 @@
+extends Node3D
+## Draws the stall and passes what the player uses to the rules. The rules are
+## in game/shop.gd and the numbers in game/goods.gd.
+
+const Shop := preload("res://game/shop.gd")
+const Goods := preload("res://game/goods.gd")
+const Station := preload("res://game/stations/station.gd")
+const Hud := preload("res://game/hud.gd")
+const ShopHud := preload("res://game/shop_hud.gd")
+const Customer := preload("res://game/stall/customer.gd")
+const GoodsModel := preload("res://game/stall/goods_model.gd")
+const Bar := preload("res://game/stall/bar.gd")
+const Interactable := preload("res://game/interact/interactable.gd")
+const Interactor := preload("res://game/interact/interactor.gd")
+const Controller := preload("res://game/player/player_controller.gd")
+const CONTROLLER_SCENE := preload("res://game/player/player_controller.tscn")
+
+var shop := Shop.new()
+var hud := Hud.new()
+var shop_hud := ShopHud.new()
+var player_controller: Controller
+var interactor: Interactor
+var _people := {}
+var _bars := {}
+var _hands := Node3D.new()
+var _held: Array = []
+<<if .Has "touch">>var joystick := preload("res://game/ui/touch_joystick.gd").new()
+<<end>>@onready var world: Node3D = $World
+@onready var _sun: DirectionalLight3D = $World/Sun
+
+
+func _ready() -> void:
+	player_controller = CONTROLLER_SCENE.instantiate() as Controller
+	player_controller.transform = (world.get_node("Start") as Node3D).transform
+	# The stall is small, so walk, do not run.
+	player_controller.speed = 3.6
+	player_controller.jump_speed = 0.0
+	add_child(player_controller)
+	interactor = player_controller.get_node("Interactor")
+	_hands.name = "Hands"
+	get_viewport().get_camera_3d().add_child(_hands)
+	_hands.position = Vector3(0.34, -0.27, -0.66)
+	for item: Interactable in _things():
+		if item.id.begins_with("seat_"):
+			item.set_meta(&"seat", int(String(item.id).trim_prefix("seat_")) - 1)
+		item.used.connect(func(_by: Node3D) -> void: shop.use(item.id))
+	for id: StringName in [&"kettle", &"pan"]:
+		var bar := Bar.new()
+		world.get_node(String(id).capitalize()).add_child(bar)
+		bar.position = Vector3(0, 0.62, 0)
+		# The stove stands behind the player, so its bar faces the other way.
+		bar.rotation.y = PI
+		_bars[id] = bar
+	add_child(hud)
+<<if .Has "touch">>	hud.root.add_child(joystick)
+<<end>>	hud.root.add_child(shop_hud)
+	hud.root.move_child(shop_hud, 0)
+	shop_hud.picker.picked.connect(_on_picked)
+	shop_hud.next.connect(_next_day)
+	shop_hud.again.connect(_play_again)
+<<if .Has "menu">>	shop_hud.title.connect(_open_menu)
+<<end>>	_draw_stall()
+	hud.capture_if_requested()
+
+
+func _physics_process(delta: float) -> void:
+<<if .Has "touch">>	player_controller.touch_direction = joystick.direction
+<<end>>	advance(delta)
+
+
+func advance(delta: float) -> void:
+	shop.tick(delta)
+	for event: Array in shop.events:
+		_on_event(event[0], event[1])
+	shop.events.clear()
+	_draw_stall()
+
+
+func _on_event(what: StringName, about: Variant) -> void:
+	match what:
+		&"came":
+			var person := Customer.new()
+			person.seat = about
+			person.name = "Customer%d" % shop.orders.seats[about].number
+			add_child(person)
+			person.arrive(shop.orders.seats[about].number, _place(about), 1.0 if randf() < 0.5 else -1.0)
+			_people[about] = person
+		&"left", &"done":
+			if _people.has(about):
+				_people[about].leave(what == &"done")
+				_people.erase(about)
+<<if .Has "audio">>			GameAudio.play_note(1.3 if what == &"done" else 0.45, -2.0)
+		&"served":
+			GameAudio.play_note(1.1, -6.0)
+		&"took", &"start":
+			GameAudio.play_note(0.85, -12.0)
+		&"ready":
+			GameAudio.play_note(1.6, -6.0)
+		&"burnt", &"no":
+			GameAudio.play_note(0.4, -8.0)
+<<end>>		&"open":
+			shop_hud.announce(tr("Day %d") % (shop.day + 1))
+		&"closed":
+			_hold_player(true)
+			shop_hud.show_evening(shop)
+<<if .Has "save">>			GameSave.record_progress(shop.coins)
+<<end>><<if .Has "achievements">>			if shop.state == Shop.FINISHED and shop.goals == Goods.DAYS.size():
+				Achievements.unlock(&"busy_stall")
+<<end>>
+
+func _on_picked(id: StringName) -> void:
+	shop.choose(id)
+	_hold_player(false)
+
+
+func _next_day() -> void:
+	shop.next_day()
+	_hold_player(false)
+
+
+func _hold_player(held: bool) -> void:
+	player_controller.controls_enabled = not held
+	player_controller.wants_pointer = not held
+	interactor.enabled = not held
+	(hud.root.get_node("Reticle") as Label).visible = not held
+
+
+func _play_again() -> void:
+	get_tree().reload_current_scene()
+
+
+<<if .Has "menu">>func _open_menu() -> void:
+	get_tree().change_scene_to_file("res://game/ui/main_menu.tscn")
+
+
+<<end>>func _things() -> Array:
+	return get_tree().get_nodes_in_group(Interactable.GROUP).filter(func(item: Node) -> bool: return world.is_ancestor_of(item))
+
+
+func _place(seat: int) -> Vector3:
+	return world.to_global((world.get_node("Seat%d" % (seat + 1)) as Node3D).position) * Vector3(1, 0, 1) + Vector3(0, 0, -0.95)
+
+
+## Puts everything where the rules say it is.
+func _draw_stall() -> void:
+	for item: Interactable in _things():
+		var words := shop.prompt_for(item.id) if shop.state == Shop.OPEN else ""
+		if _people.has(item.get_meta(&"seat", -1)):
+			# Nobody is served while still walking up.
+			words = words if _people[item.get_meta(&"seat")].waiting else ""
+		item.enabled = not words.is_empty()
+		if item.enabled:
+			item.prompt = words
+	for seat: int in _people:
+		_people[seat].show_order(shop.orders.seats[seat])
+	_draw_station(&"kettle", shop.kettle, Color("#ffb04d"))
+	_draw_station(&"pan", shop.pan, Color("#ffb04d"))
+	_draw_goods()
+	if shop.hands != _held:
+		_held = shop.hands.duplicate()
+		_clear(_hands)
+		for index in _held.size():
+			var thing := GoodsModel.make(_held[index])
+			thing.position = Vector3((index - (_held.size() - 1) * 0.5) * 0.24, 0, 0)
+			thing.rotation.x = 0.35
+			_hands.add_child(thing)
+	shop_hud.show_shop(shop)
+	# Morning to evening.
+	var part := clampf(shop.time / Goods.DAY, 0.0, 1.0)
+	_sun.light_color = Color("#fff3dc").lerp(Color("#ff9d5c"), smoothstep(0.5, 1.0, part))
+	_sun.light_energy = lerpf(0.95, 0.6, smoothstep(0.6, 1.0, part))
+
+
+func _draw_station(id: StringName, station: Station, color: Color) -> void:
+	var bar: Bar = _bars[id]
+	bar.visible = station.state == Station.WORKING or station.state == Station.READY and station.keeps > 0.0
+	if bar.visible:
+		bar.show_part(station.part(), color if station.state == Station.WORKING else Color("#ff6b57"))
+	(world.get_node(String(id).capitalize() + "/Fire") as Node3D).visible = station.state == Station.WORKING
+
+
+# What can be taken stands beside the kettle and floats in the pan.
+func _draw_goods() -> void:
+	var glasses: Node3D = world.get_node("Kettle/Goods")
+	if glasses.get_child_count() != shop.kettle.left:
+		_clear(glasses)
+		for index in shop.kettle.left:
+			var glass := GoodsModel.make(&"tea")
+			glass.position = Vector3(index % 4 * 0.15, 0, index / 4 * -0.16)
+			glasses.add_child(glass)
+	var rings: Node3D = world.get_node("Pan/Goods")
+	var count := shop.pan.left if shop.pan.state == Station.READY else (0 if shop.pan.state == Station.EMPTY else shop.pan.makes)
+	if rings.get_child_count() != count:
+		_clear(rings)
+		for index in count:
+			var ring := GoodsModel.make(&"ring")
+			ring.position = Vector3((index - (count - 1) * 0.5) * 0.2, 0, 0)
+			rings.add_child(ring)
+	var color := Color("#c9782f")
+	if shop.pan.state == Station.WORKING:
+		color = Color("#f2dfb4").lerp(color, shop.pan.part())
+	elif shop.pan.state == Station.SPOILED:
+		color = Color("#2a2220")
+	for ring in rings.get_children():
+		((ring.get_child(0) as MeshInstance3D).material_override as StandardMaterial3D).albedo_color = color
+
+
+func _clear(host: Node) -> void:
+	for old in host.get_children():
+		host.remove_child(old)
+		old.queue_free()

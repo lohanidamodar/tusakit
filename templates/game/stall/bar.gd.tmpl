@@ -1,0 +1,39 @@
+extends Node3D
+## A small bar that fills up. For patience over a head, or work on a stove.
+
+const WIDE := 0.5
+
+var _fill := MeshInstance3D.new()
+var _paint := StandardMaterial3D.new()
+
+
+func _ready() -> void:
+	var back := MeshInstance3D.new()
+	back.mesh = _plate(Vector3(WIDE + 0.05, 0.1, 0.02))
+	back.material_override = _flat(Color("#22303a"))
+	add_child(back)
+	_fill.mesh = _plate(Vector3(WIDE, 0.06, 0.02))
+	_paint = _flat(Color.WHITE)
+	_fill.material_override = _paint
+	add_child(_fill)
+	show_part(1.0, Color.WHITE)
+
+
+func show_part(part: float, color: Color) -> void:
+	part = clampf(part, 0.001, 1.0)
+	_fill.scale.x = part
+	_fill.position = Vector3(-WIDE * 0.5 * (1.0 - part), 0.0, 0.012)
+	_paint.albedo_color = color
+
+
+func _plate(size: Vector3) -> BoxMesh:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	return mesh
+
+
+func _flat(color: Color) -> StandardMaterial3D:
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.albedo_color = color
+	return paint

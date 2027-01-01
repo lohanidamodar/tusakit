@@ -1,0 +1,194 @@
+extends RefCounted
+## The rules of the stall without any nodes. The scene draws this, and the bot
+## and the tests play it directly.
+
+const Goods := preload("res://game/goods.gd")
+const Orders := preload("res://game/orders/orders.gd")
+const Station := preload("res://game/stations/station.gd")
+const Upgrades := preload("res://game/upgrades/upgrades.gd")
+
+enum { OPEN, EVENING, FINISHED }
+
+var state := OPEN
+var day := 0
+var time := 0.0
+var coins := 0
+var today := 0
+var happy := 0
+var gone := 0
+var goals := 0
+var hands: Array[StringName] = []
+var orders: Orders
+var kettle: Station
+var pan: Station
+var upgrades: Upgrades
+var choices: Array[StringName] = []
+## What happened since the scene last looked: [name, seat or amount].
+var events: Array = []
+var _rng := RandomNumberGenerator.new()
+
+
+func _init(seed_value := 0) -> void:
+	if seed_value == 0:
+		_rng.randomize()
+	else:
+		_rng.seed = seed_value
+	upgrades = Upgrades.new(Goods.UPGRADES, _rng)
+	orders = Orders.new(Goods.SEATS, _rng)
+	_begin_day()
+
+
+func plan() -> Dictionary:
+	return Goods.DAYS[day]
+
+
+func room() -> int:
+	return Goods.HANDS + upgrades.rank(&"tray")
+
+
+func tick(delta: float) -> void:
+	if state != OPEN:
+		return
+	time += delta
+	for station: Array in [[kettle, &"kettle"], [pan, &"pan"]]:
+		if station[0].advance(delta):
+			events.append([&"ready" if station[0].state == Station.READY else &"burnt", station[1]])
+	for event: Array in orders.advance(delta):
+		gone += int(event[0] == &"left")
+		events.append(event)
+	if time >= Goods.DAY:
+		orders.close()
+		if orders.is_empty():
+			_end_day()
+
+
+## What using a thing would do now, or "" for nothing.
+func prompt_for(id: StringName) -> String:
+	match id:
+		&"kettle", &"pan":
+			var station := kettle if id == &"kettle" else pan
+			match station.state:
+				Station.EMPTY:
+					return "Put the kettle on" if id == &"kettle" else "Fry sel roti"
+				Station.READY:
+					if hands.size() >= room():
+						return "Your hands are full"
+					return "Pour milk tea" if id == &"kettle" else "Take a sel roti"
+				Station.SPOILED:
+					return "Clean the pan"
+			return ""
+		&"jar":
+			return "Take a biscuit" if hands.size() < room() else "Your hands are full"
+		&"bin":
+			return "Put everything down" if not hands.is_empty() else ""
+	var seat := int(String(id).trim_prefix("seat_")) - 1
+	if orders.seats[seat].is_empty():
+		return ""
+	return "Serve" if _wanted(seat) != &"" else "This is not what they want"
+
+
+func use(id: StringName) -> void:
+	match id:
+		&"kettle", &"pan":
+			_use_station(id, kettle if id == &"kettle" else pan)
+		&"jar":
+			_hold(&"biscuit")
+		&"bin":
+			hands.clear()
+			events.append([&"down", 0])
+		_:
+			_serve(int(String(id).trim_prefix("seat_")) - 1)
+
+
+## After a day whose goal was met. `id` is one of `choices`.
+func choose(id: StringName) -> void:
+	if state == EVENING and id in choices and upgrades.take(id):
+		next_day()
+
+
+func next_day() -> void:
+	if state == EVENING:
+		day += 1
+		state = OPEN
+		_begin_day()
+
+
+func met_goal() -> bool:
+	return today >= plan().goal
+
+
+func _begin_day() -> void:
+	var faster := 1.0 - 0.22 * upgrades.rank(&"fire")
+	kettle = Station.new(Goods.KETTLE.seconds * faster, Goods.KETTLE.count + 2 * upgrades.rank(&"kettle"), Goods.KETTLE.keeps)
+	pan = Station.new(Goods.PAN.seconds * faster, Goods.PAN.count, Goods.PAN.keeps)
+	time = 0.0
+	today = 0
+	happy = 0
+	gone = 0
+	hands.clear()
+	choices.clear()
+	orders.open(plan().goods, plan().every, plan().patience * (1.0 + 0.25 * upgrades.rank(&"bench")), plan().most)
+	events.append([&"open", day])
+
+
+func _end_day() -> void:
+	goals += int(met_goal())
+	if day == Goods.DAYS.size() - 1:
+		state = FINISHED
+	else:
+		state = EVENING
+		if met_goal():
+			choices = upgrades.offer()
+	events.append([&"closed", day])
+
+
+func _use_station(id: StringName, station: Station) -> void:
+	match station.state:
+		Station.EMPTY:
+			station.start()
+			events.append([&"start", id])
+		Station.READY:
+			if _hold(&"tea" if id == &"kettle" else &"ring"):
+				station.take()
+		Station.SPOILED:
+			station.clear()
+			events.append([&"down", 0])
+
+
+func _hold(what: StringName) -> bool:
+	if hands.size() >= room():
+		events.append([&"no", 0])
+		return false
+	hands.append(what)
+	events.append([&"took", 0])
+	return true
+
+
+# The first thing in your hands that this person wants.
+func _wanted(seat: int) -> StringName:
+	for what in hands:
+		if what in orders.seats[seat].get("wants", []):
+			return what
+	return &""
+
+
+func _serve(seat: int) -> void:
+	var what := _wanted(seat)
+	if what == &"":
+		events.append([&"no", seat])
+		return
+	var quick: bool = orders.seats[seat].left > orders.seats[seat].patience * 0.5
+	hands.erase(what)
+	_earn(Goods.GOODS[what].price)
+	if orders.serve(seat, what) == Orders.DONE:
+		happy += 1
+		if quick:
+			_earn(Goods.TIP * (1 + upgrades.rank(&"smile")))
+		events.append([&"done", seat])
+	else:
+		events.append([&"served", seat])
+
+
+func _earn(amount: int) -> void:
+	coins += amount
+	today += amount

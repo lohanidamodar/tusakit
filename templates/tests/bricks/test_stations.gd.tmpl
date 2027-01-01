@@ -1,0 +1,22 @@
+extends RefCounted
+
+const Station := preload("res://game/stations/station.gd")
+
+
+func run(_tree: SceneTree, check: Callable) -> void:
+	var oven := Station.new(2.0, 2, 3.0)
+	check.call(not oven.take() and oven.start() and not oven.start(), "a station is started once")
+	oven.advance(1.0)
+	check.call(is_equal_approx(oven.part(), 0.5) and not oven.take(), "work takes its time")
+	check.call(oven.advance(1.0) and oven.state == Station.READY, "work gets ready")
+	check.call(oven.take() and oven.take() and not oven.take() and oven.state == Station.EMPTY, "everything can be taken once")
+	oven.start()
+	oven.advance(2.0)
+	check.call(oven.advance(3.0) and oven.state == Station.SPOILED, "what is left too long spoils")
+	oven.clear()
+	check.call(oven.start(), "a cleaned station works again")
+	var kettle := Station.new(1.0, 1)
+	kettle.start()
+	kettle.advance(1.0)
+	kettle.advance(500.0)
+	check.call(kettle.take(), "some things never spoil")

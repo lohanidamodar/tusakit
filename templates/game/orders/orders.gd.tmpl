@@ -1,0 +1,85 @@
+extends RefCounted
+## People who come, want some things and wait for a while. Keeps no nodes.
+##     var orders := Orders.new(3, rng)
+##     orders.open([&"tea", &"cake"], 9.0, 30.0)
+##     for event in orders.advance(delta): ...
+##     orders.serve(0, &"tea")
+
+enum { WRONG, MORE, DONE }
+
+## One for each seat: an empty dictionary, or {"wants", "left", "patience", "number"}.
+var seats: Array[Dictionary] = []
+var goods: Array = []
+## Seconds between two people, and how long one waits.
+var every := 10.0
+var patience := 30.0
+## The most things one person asks for.
+var most := 2
+var _wait := INF
+var _count := 0
+var _rng: RandomNumberGenerator
+
+
+func _init(seat_count: int, rng: RandomNumberGenerator) -> void:
+	_rng = rng
+	for seat in seat_count:
+		seats.append({})
+
+
+func open(what: Array, seconds_between: float, seconds_patient: float, most_things := 2) -> void:
+	goods = what
+	every = seconds_between
+	patience = seconds_patient
+	most = most_things
+	_wait = 1.5
+
+
+## Nobody new comes. Those who wait can still be served.
+func close() -> void:
+	_wait = INF
+
+
+func is_empty() -> bool:
+	return seats.all(func(person: Dictionary) -> bool: return person.is_empty())
+
+
+## Returns what happened, as [&"came", seat] or [&"left", seat].
+func advance(delta: float) -> Array:
+	var events := []
+	for seat in seats.size():
+		if not seats[seat].is_empty():
+			seats[seat].left -= delta
+			if seats[seat].left <= 0.0:
+				seats[seat] = {}
+				events.append([&"left", seat])
+	_wait -= delta
+	if _wait <= 0.0:
+		var seat := _free_seat()
+		# When all seats are taken, the next one looks again in a moment.
+		_wait = 1.0 if seat < 0 else every * _rng.randf_range(0.75, 1.25)
+		if seat >= 0:
+			var wants: Array[StringName] = []
+			for number in _rng.randi_range(1, most):
+				wants.append(goods[_rng.randi() % goods.size()])
+			_count += 1
+			seats[seat] = {"wants": wants, "left": patience, "patience": patience, "number": _count}
+			events.append([&"came", seat])
+	return events
+
+
+func serve(seat: int, what: StringName) -> int:
+	var person := seats[seat]
+	if person.is_empty() or what not in person.wants:
+		return WRONG
+	person.wants.erase(what)
+	# Getting something makes the rest easier to wait for.
+	person.left = minf(person.patience, person.left + person.patience * 0.25)
+	if not person.wants.is_empty():
+		return MORE
+	seats[seat] = {}
+	return DONE
+
+
+func _free_seat() -> int:
+	var free := range(seats.size()).filter(func(seat: int) -> bool: return seats[seat].is_empty())
+	return -1 if free.is_empty() else free[_rng.randi() % free.size()]

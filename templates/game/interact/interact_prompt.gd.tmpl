@@ -47,6 +47,10 @@ func show_for(item: Node3D) -> void:
 		_words.text = item.get("prompt")
 
 
+func words() -> String:
+	return _words.text
+
+
 func _input(event: InputEvent) -> void:
 	var gamepad := event is InputEventJoypadButton \
 		or event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.5

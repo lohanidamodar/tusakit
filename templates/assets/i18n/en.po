@@ -252,3 +252,102 @@ msgstr "Best lap"
 
 msgid "Race again"
 msgstr "Race again"
+
+msgid "Three days at the tea stall"
+msgstr "Three days at the tea stall"
+
+msgid "Day %d"
+msgstr "Day %d"
+
+msgid "%d of %d coins"
+msgstr "%d of %d coins"
+
+msgid "Three good days"
+msgstr "Three good days"
+
+msgid "Three days are over"
+msgstr "Three days are over"
+
+msgid "A good day"
+msgstr "A good day"
+
+msgid "The stall is closed"
+msgstr "The stall is closed"
+
+msgid "Coins today"
+msgstr "Coins today"
+
+msgid "Happy people"
+msgstr "Happy people"
+
+msgid "Left unserved"
+msgstr "Left unserved"
+
+msgid "All coins"
+msgstr "All coins"
+
+msgid "Next day"
+msgstr "Next day"
+
+msgid "Choose an improvement"
+msgstr "Choose an improvement"
+
+msgid "Put the kettle on"
+msgstr "Put the kettle on"
+
+msgid "Pour milk tea"
+msgstr "Pour milk tea"
+
+msgid "Fry sel roti"
+msgstr "Fry sel roti"
+
+msgid "Take a sel roti"
+msgstr "Take a sel roti"
+
+msgid "Clean the pan"
+msgstr "Clean the pan"
+
+msgid "Take a biscuit"
+msgstr "Take a biscuit"
+
+msgid "Your hands are full"
+msgstr "Your hands are full"
+
+msgid "Put everything down"
+msgstr "Put everything down"
+
+msgid "Serve"
+msgstr "Serve"
+
+msgid "This is not what they want"
+msgstr "This is not what they want"
+
+msgid "Bigger kettle"
+msgstr "Bigger kettle"
+
+msgid "Two more glasses each time"
+msgstr "Two more glasses each time"
+
+msgid "Hotter fire"
+msgstr "Hotter fire"
+
+msgid "Tea and sel roti are ready sooner"
+msgstr "Tea and sel roti are ready sooner"
+
+msgid "Tray"
+msgstr "Tray"
+
+msgid "Carry one more thing"
+msgstr "Carry one more thing"
+
+msgid "Bench outside"
+msgstr "Bench outside"
+
+msgid "People wait longer"
+msgstr "People wait longer"
+
+msgid "Warm welcome"
+msgstr "Warm welcome"
+
+msgid "Bigger tips"
+msgstr "Bigger tips"

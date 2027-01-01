@@ -1,0 +1,21 @@
+extends RefCounted
+
+const Orders := preload("res://game/orders/orders.gd")
+
+
+func run(_tree: SceneTree, check: Callable) -> void:
+	var orders := Orders.new(2, RandomNumberGenerator.new())
+	check.call(orders.advance(100.0).is_empty(), "nobody comes before opening")
+	orders.open([&"tea"], 4.0, 20.0, 1)
+	for tick in 120:
+		orders.advance(0.1)
+	check.call(not orders.seats[0].is_empty() and not orders.seats[1].is_empty(), "people take the seats")
+	check.call(orders.serve(0, &"cake") == Orders.WRONG, "a wrong thing is not taken")
+	check.call(orders.serve(0, &"tea") == Orders.DONE and orders.seats[0].is_empty(), "a served person leaves")
+	orders.close()
+	var left := 0
+	for tick in 300:
+		left += orders.advance(0.1).filter(func(event: Array) -> bool: return event[0] == &"left").size()
+	check.call(left == 1 and orders.is_empty(), "who waits too long leaves, and nobody new comes")
+	orders.seats[1] = {"wants": [&"tea", &"cake"], "left": 5.0, "patience": 20.0, "number": 9}
+	check.call(orders.serve(1, &"cake") == Orders.MORE and orders.seats[1].left == 10.0, "a part of an order buys some time")

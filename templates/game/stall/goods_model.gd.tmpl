@@ -1,0 +1,46 @@
+extends RefCounted
+## The things on sale as small models. Add yours here when you add to goods.gd.
+
+
+static func make(what: StringName) -> Node3D:
+	var model := Node3D.new()
+	match what:
+		&"tea":
+			_part(model, _tube(0.055, 0.045, 0.13), Vector3(0, 0.065, 0), _paint(Color("#b9743c"), 0.25))
+			_part(model, _tube(0.06, 0.06, 0.02), Vector3(0, 0.14, 0), _paint(Color("#f0d9b8"), 0.3))
+		&"ring":
+			var ring := TorusMesh.new()
+			ring.inner_radius = 0.05
+			ring.outer_radius = 0.1
+			ring.rings = 20
+			ring.ring_segments = 8
+			_part(model, ring, Vector3(0, 0.03, 0), _paint(Color("#c9782f"), 0.6))
+		&"biscuit":
+			_part(model, _tube(0.085, 0.085, 0.03), Vector3(0, 0.015, 0), _paint(Color("#e3b878"), 0.9))
+			_part(model, _tube(0.05, 0.05, 0.035), Vector3(0, 0.018, 0), _paint(Color("#cf9a58"), 0.9))
+	return model
+
+
+static func _part(model: Node3D, mesh: Mesh, at: Vector3, paint: Material) -> void:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.position = at
+	part.material_override = paint
+	model.add_child(part)
+
+
+static func _tube(top: float, bottom: float, height: float) -> CylinderMesh:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = top
+	mesh.bottom_radius = bottom
+	mesh.height = height
+	mesh.radial_segments = 16
+	mesh.rings = 1
+	return mesh
+
+
+static func _paint(color: Color, rough: float) -> StandardMaterial3D:
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = color
+	paint.roughness = rough
+	return paint

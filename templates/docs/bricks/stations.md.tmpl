@@ -1,0 +1,14 @@
+# Stations
+
+```gdscript
+const Station := preload("res://game/stations/station.gd")
+var oven := Station.new(6.0, 2, 8.0)   # six seconds, two cakes, burnt after eight more
+
+oven.start()
+oven.advance(delta)                    # true when it is just ready or just burnt
+if oven.take():
+	hands.append(&"cake")
+```
+
+`state` is `EMPTY`, `WORKING`, `READY` or `SPOILED`, and `part()` is how far it is,
+for a bar or a glow. Leave out the last number if things never spoil.

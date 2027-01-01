@@ -1,0 +1,78 @@
+extends SceneTree
+## Keeps the stall for all days without a window and prints how it went, so you
+## can see what a change in game/goods.gd does. Every step between two things
+## takes as long as a person needs.
+##     godot --headless --path . --script res://tools/bot.gd -- --seed=14 --step=1.2
+
+const Shop := preload("res://game/shop.gd")
+const Goods := preload("res://game/goods.gd")
+const Station := preload("res://game/stations/station.gd")
+
+
+func _initialize() -> void:
+	var seed_value := 14
+	var step := 1.2
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--seed="):
+			seed_value = int(arg.trim_prefix("--seed="))
+		elif arg.begins_with("--step="):
+			step = float(arg.trim_prefix("--step="))
+	var shop := play(seed_value, step)
+	print("GOALS=%d/%d" % [shop.goals, Goods.DAYS.size()], " COINS=", shop.coins, " SEED=", seed_value)
+	quit(0 if shop.state == Shop.FINISHED and shop.goals > 0 else 1)
+
+
+static func play(seed_value: int, step: float) -> Shop:
+	var shop := Shop.new(seed_value)
+	var wait := 0.0
+	while shop.state != Shop.FINISHED:
+		if shop.state == Shop.EVENING:
+			print("  Day %d: %d of %d coins, %d happy, %d left" % [shop.day + 1, shop.today, shop.plan().goal, shop.happy, shop.gone])
+			if shop.choices.is_empty():
+				shop.next_day()
+			else:
+				shop.choose(shop.choices[0])
+		shop.tick(1.0 / 30.0)
+		shop.events.clear()
+		wait -= 1.0 / 30.0
+		if wait <= 0.0:
+			var next := think(shop)
+			if next != &"":
+				shop.use(next)
+				wait = step
+	print("  Day %d: %d of %d coins, %d happy, %d left" % [shop.day + 1, shop.today, shop.plan().goal, shop.happy, shop.gone])
+	return shop
+
+
+## What to use next, or "" to wait.
+static func think(shop: Shop) -> StringName:
+	# Give what you hold to whoever has waited longest.
+	var people := range(Goods.SEATS).filter(func(seat: int) -> bool: return not shop.orders.seats[seat].is_empty())
+	people.sort_custom(func(a: int, b: int) -> bool: return shop.orders.seats[a].left < shop.orders.seats[b].left)
+	var missing: Array = []
+	for seat: int in people:
+		missing.append_array(shop.orders.seats[seat].wants)
+	var spare: Array = shop.hands.duplicate()
+	for what: StringName in shop.hands:
+		if what in missing:
+			missing.erase(what)
+			spare.erase(what)
+	var full := shop.hands.size() >= shop.room()
+	if not full:
+		for what: StringName in missing:
+			if what == &"biscuit":
+				return &"jar"
+			if what == &"tea" and shop.kettle.state == Station.READY:
+				return &"kettle"
+			if what == &"ring" and shop.pan.state == Station.READY:
+				return &"pan"
+	for seat: int in people:
+		if shop.prompt_for(StringName("seat_%d" % (seat + 1))) == "Serve":
+			return StringName("seat_%d" % (seat + 1))
+	if full and not spare.is_empty():
+		return &"bin"
+	if shop.kettle.state == Station.EMPTY:
+		return &"kettle"
+	if shop.pan.state == Station.SPOILED or shop.pan.state == Station.EMPTY and &"ring" in missing:
+		return &"pan"
+	return &""

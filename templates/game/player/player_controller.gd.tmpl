@@ -11,6 +11,14 @@ const Movement := preload("res://game/core/movement.gd")
 
 ## Turn off while the player is talking or watching. Looking around still works.
 var controls_enabled := true
+## Turn off while the game shows buttons to click.
+var wants_pointer := true:
+	set(value):
+		wants_pointer = value
+		if value:
+			_capture_pointer()
+		else:
+			_release_pointer()
 var touch_direction := Vector2.ZERO
 var _look_finger := -1
 var _owns_pointer := false
@@ -70,7 +78,7 @@ func _exit_tree() -> void:
 
 
 func _capture_pointer() -> void:
-	if DisplayServer.get_name() == "headless" or OS.has_feature("mobile") or not is_inside_tree():
+	if DisplayServer.get_name() == "headless" or OS.has_feature("mobile") or not is_inside_tree() or not wants_pointer:
 		return
 	if not get_tree().paused and get_window().has_focus():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

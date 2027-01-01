@@ -1,0 +1,142 @@
+extends Control
+## Coins, the goal and the time of day, and the page at the end of a day.
+
+signal again
+signal title
+signal next
+
+const UI := preload("res://game/ui/ui.gd")
+const Shop := preload("res://game/shop.gd")
+const Goods := preload("res://game/goods.gd")
+const Picker := preload("res://game/upgrades/upgrade_picker.gd")
+
+var picker := Picker.new()
+var result: Control
+var _coins: Label
+var _goal: ProgressBar
+var _day: Label
+var _clock: ProgressBar
+var _news: Label
+var _news_left := 0.0
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+	var left := _stack(Control.PRESET_TOP_LEFT)
+	left.position = Vector2(32, 24)
+	_coins = _edge(UI.label("", 30, Color("#ffd27a")))
+	left.add_child(_coins)
+	_goal = _bar(Color("#ffb04d"))
+	left.add_child(_goal)
+	var right := _stack(Control.PRESET_TOP_RIGHT)
+	right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	right.offset_right = -32.0
+	right.offset_top = 24.0
+	_day = _edge(UI.label("", 24))
+	_day.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	right.add_child(_day)
+	_clock = _bar(Color("#9ad0ff"))
+	right.add_child(_clock)
+	_news = _edge(UI.label("", 44, Color("#ffd27a")))
+	_news.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_news.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_news)
+	_news.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_news.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_news.offset_top = 120.0
+	for label: Label in [_coins, _day]:
+		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	add_child(picker)
+
+
+func show_shop(shop: Shop) -> void:
+	_coins.text = tr("%d of %d coins") % [shop.today, shop.plan().goal]
+	_goal.max_value = shop.plan().goal
+	_goal.value = shop.today
+	_day.text = tr("Day %d") % (shop.day + 1)
+	_clock.max_value = Goods.DAY
+	_clock.value = Goods.DAY - shop.time
+
+
+func announce(text: String) -> void:
+	_news.text = text
+	_news_left = 3.0
+
+
+func _process(delta: float) -> void:
+	_news_left -= delta
+	_news.modulate.a = clampf(_news_left, 0.0, 1.0)
+
+
+func show_evening(shop: Shop) -> void:
+	result = Control.new()
+	add_child(result)
+	result.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var done := shop.state == Shop.FINISHED
+	var stack := UI.card(result, 460.0)
+	var heading := "The stall is closed"
+	if done:
+		heading = "Three good days" if shop.goals == Goods.DAYS.size() else "Three days are over"
+	elif shop.met_goal():
+		heading = "A good day"
+	stack.add_child(UI.label(heading, 34, Color("#ffd27a")))
+	_line(stack, "Coins today", "%d / %d" % [shop.today, shop.plan().goal])
+	_line(stack, "Happy people", str(shop.happy))
+	_line(stack, "Left unserved", str(shop.gone))
+	if done:
+		_line(stack, "All coins", str(shop.coins))
+	var focus: Array[Control] = []
+	if done:
+		focus.append(UI.button(stack, "Play again", again.emit, true))
+<<if .Has "menu">>		focus.append(UI.button(stack, "Main menu", title.emit))
+<<end>>	elif shop.choices.is_empty():
+		focus.append(UI.button(stack, "Next day", _go_on.bind(shop), true))
+	else:
+		focus.append(UI.button(stack, "Choose an improvement", _go_on.bind(shop), true))
+	UI.link_focus(focus)
+	focus[0].grab_focus()
+
+
+func _go_on(shop: Shop) -> void:
+	result.queue_free()
+	if shop.choices.is_empty():
+		next.emit()
+	else:
+		picker.open(shop.upgrades, shop.choices)
+
+
+func _stack(corner: LayoutPreset) -> VBoxContainer:
+	var stack := VBoxContainer.new()
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_theme_constant_override("separation", 6)
+	add_child(stack)
+	stack.set_anchors_and_offsets_preset(corner)
+	return stack
+
+
+func _line(stack: VBoxContainer, name_text: String, value: String) -> void:
+	var row := HBoxContainer.new()
+	stack.add_child(row)
+	var label := UI.label(name_text, 19, UI.MUTED)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	row.add_child(UI.label(value, 19))
+
+
+func _edge(label: Label) -> Label:
+	label.add_theme_color_override("font_outline_color", Color("#10202cd0"))
+	label.add_theme_constant_override("outline_size", 8)
+	return label
+
+
+func _bar(color: Color) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.step = 0.0
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.custom_minimum_size = Vector2(230, 12)
+	bar.add_theme_stylebox_override("background", UI.panel(Color("#10202cc0"), 6, 0))
+	bar.add_theme_stylebox_override("fill", UI.panel(color, 6, 0))
+	return bar
