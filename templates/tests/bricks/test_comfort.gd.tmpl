@@ -1,0 +1,40 @@
+extends RefCounted
+
+const UI := preload("res://game/ui/ui.gd")
+
+
+func run(tree: SceneTree, check: Callable) -> void:
+	var settings := tree.root.get_node("GameSettings")
+	var comfort := tree.root.get_node("GameComfort")
+	var path: String = settings.settings_path
+	settings.settings_path = "user://tusakit-comfort-test-%d.cfg" % OS.get_process_id()
+
+	var screen := Control.new()
+	tree.root.add_child(screen)
+	UI.apply(screen)
+	var inside := Control.new()
+	screen.add_child(inside)
+	UI.apply(inside)
+	await tree.process_frame
+	settings.set_comfort(&"text_size", 1.3)
+	var room := screen.get_viewport_rect().size
+	check.call(is_equal_approx(screen.scale.x, 1.3) and (screen.size * 1.3).distance_to(room) < 2.0, "larger text still fits the screen")
+	check.call(inside.scale == Vector2.ONE, "a screen inside another grows once")
+	settings.set_comfort(&"text_size", 1.0)
+	check.call(screen.scale == Vector2.ONE, "normal text again")
+	screen.queue_free()
+
+	comfort.subtitle("A bell", 5.0)
+	check.call(comfort._panel.visible, "a subtitle shows")
+	settings.set_comfort(&"subtitles", false)
+	check.call(not comfort._panel.visible, "subtitles can be off")
+	comfort.subtitle("A bell", 5.0)
+	check.call(not comfort._panel.visible, "and stay off")
+	settings.set_comfort(&"subtitles", true)
+
+	settings.set_comfort(&"color_help", 2)
+	check.call(comfort._filter.visible, "the colour filter shows")
+	settings.set_comfort(&"color_help", 0)
+	check.call(not comfort._filter.visible, "the colour filter costs nothing when it is off")
+	DirAccess.remove_absolute(settings.settings_path)
+	settings.settings_path = path

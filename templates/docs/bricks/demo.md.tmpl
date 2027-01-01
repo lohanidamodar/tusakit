@@ -1,0 +1,13 @@
+# Demo
+
+One project makes the full game and the demo. Every target has a second export
+preset that ends in "Demo" and has its own app name and id. To try it:
+
+    godot --path . -- --demo
+
+Ask `Demo.on()` at each place that the demo locks, and keep the limits together in
+`game/demo/demo.gd`. Show what the full game has and say that it is locked there.
+Set `STORE_URL` to your shop page, and the menus get a button for it.
+
+Godot keeps saved games by the project name. A feature override gives the demo its
+own name, so its progress stays apart from the full game.

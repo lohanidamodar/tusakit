@@ -1,0 +1,28 @@
+extends RefCounted
+## Says whether this is the demo. One project makes both: the export presets
+## that end in "Demo" set the feature `demo`. To try it without an export, run
+##     godot --path . -- --demo
+## Ask Demo.on() in every place that the demo locks, and keep the limits here.
+
+const UI := preload("res://game/ui/ui.gd")
+## The shop page of the full game. Without it there is no button.
+const STORE_URL := ""
+<<if .Shop>>const DAYS := 1
+<<else if .Racer>>const LAPS := 1
+<<else if .Survivors>>const SECONDS := 60.0
+<<end>>
+## Tests set 0 or 1 here.
+static var forced := -1
+
+
+static func on() -> bool:
+	if forced >= 0:
+		return forced == 1
+	return OS.has_feature("demo") or "--demo" in OS.get_cmdline_user_args()
+
+
+## A button for menus and result pages. Returns null in the full game.
+static func add_button(stack: VBoxContainer) -> Button:
+	if not on() or STORE_URL.is_empty():
+		return null
+	return UI.button(stack, "Get the full game", func() -> void: OS.shell_open(STORE_URL))

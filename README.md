@@ -80,13 +80,43 @@ The templates are built from bricks that also work alone:
 | `race` | Countdown, laps, places and times. |
 | `orders` | People who come, want things and wait for a while. |
 | `stations` | Things that take time, get ready and can spoil, such as a stove. |
+| `controls` | Change every key and gamepad button, and show pictures of the right ones for the device in use. |
+| `comfort` | Larger text, subtitles, color blind help and less motion. |
+| `feel` | Shake, swell, vibration, flying bits and a short stop. |
+| `hints` | Teach a control once, with its button. |
+| `loading` | A loading screen for every change of scene. |
+| `music` | One piece at a time with soft changes, and its own volume. |
+| `replay` | Record where things are and play it back. |
+| `demo` | A demo from the same project, with its own export presets and limits. |
 | `notes` | Press F3 in a debug build to stop the game, fly around, write notes on things, mark an area, or move things by hand. Open and fixed notes are listed with before and after pictures. `notes/OPEN.md` gives an agent each open note with its picture and the line that made the object. With `quest`, it can start any quest step. |
 
 `tusakit add` reads `tusakit.yaml` in the project, which records how it was made.
 It merges only what the brick changes, so your edits stay. If you edited the same
 lines, it changes nothing and names the files. `--keep-mine` then keeps your file
 and writes the new one beside it as `.tusakit-new`. `--dry-run` shows the plan.
-Projects made before 0.3.0 have no `tusakit.yaml`, so `add` does not work in them.
+A project made with an older TusaKit can need this for a few files, because the
+files themselves have changed since. Projects made before 0.3.0 have no `tusakit.yaml`, so `add` does not work in them.
+
+## Languages, models, sounds and your own skills
+
+```sh
+tusakit language hi हिन्दी           # make a Hindi catalog with every line to translate
+tusakit language hi                  # later: add the lines that are new
+tusakit skill ~/.claude/skills/mine  # copy a skill of your own into the project
+```
+
+The game lists every catalog in `assets/i18n/` by itself. A line without a
+translation shows in English.
+
+The `shilpa` and `wavatlas` bricks, on by default, write `.mcp.json`. Your AI can
+then make 3D models in [Shilpa Studio](https://shilpastudio.appwrite.network) and
+find sounds and check their licences in [Wavatlas](https://wavatlas.appwrite.network).
+Shilpa Studio asks you to sign in. No key is kept in the project. The generated
+`docs/CONNECTIONS.md` has the steps for other AI tools.
+
+`tusakit skill` also finds a skill by its name in the skill folders of Claude Code
+and Codex, and in the folders of `TUSAKIT_SKILLS`. The skill becomes part of the
+project, so keep a private one out of a public repository.
 
 ## Options
 
@@ -100,7 +130,7 @@ Projects made before 0.3.0 have no `tusakit.yaml`, so `add` does not work in the
 | `--orientation` | `landscape` by default. `portrait-lane` requires and defaults to `portrait`. |
 | `--renderer` | `auto`, `forward_plus`, `mobile`, `compatibility`. Auto uses Forward+ for desktop 3D, Mobile for phones, and Compatibility for 2D or Web-enabled projects. |
 | `--godot-version` | Exact Godot 4 release tag. Defaults to `4.8-stable`. Examples include `4.7-stable` and `4.8-rc3`. |
-| `--features` | `all`, `none`, or a comma-separated list. Defaults to menu, pause, settings, save, audio, gamepad, locale, theme and sample, plus touch for Android or iOS. Templates other than `starter` get notes instead of sample. |
+| `--features` | `all`, `none`, or a comma-separated list. Defaults to menu, pause, settings, controls, comfort, save, audio, feel, hints, loading, gamepad, locale, shilpa, wavatlas, theme and sample, plus touch for Android or iOS. Templates other than `starter` get notes instead of sample. |
 | `--skills` | `all` (default), `none`, or a list of `game-feel`, `maximizing-game-feel`, `game-ui-ux`, `input-systems`, `godot-ui-designer`. Both agent directories receive the selected skills and licences. |
 | `--mcp-command` | Executable for an optional Godot MCP configuration. Set `mcp_args` in YAML to include arguments. |
 | `--out` | Existing parent directory, default current directory. The project slug names a new child directory. |
@@ -110,10 +140,12 @@ Projects made before 0.3.0 have no `tusakit.yaml`, so `add` does not work in the
 | `--no-git` | Skip git initialization. |
 | `--help` | Show usage. |
 
-Feature names are `menu`, `pause`, `settings`, `save`, `audio`, `perf`, `touch`,
-`gamepad`, `locale`, `achievements`, `steam`, `vat`, `shilpa`, `theme`,
+Feature names are `menu`, `pause`, `settings`, `controls`, `comfort`, `save`,
+`audio`, `music`, `feel`, `hints`, `loading`, `perf`, `touch`, `gamepad`,
+`locale`, `achievements`, `steam`, `vat`, `shilpa`, `wavatlas`, `theme`,
 `interact`, `dialogue`, `quest`, `swarm`, `waves`, `upgrades`, `track`,
-`race`, `orders`, `stations`, `notes`, and `sample`. `interact`, `swarm` and `notes` need 3D or 2.5D, and `all` leaves them
+`race`, `orders`, `stations`, `notes`, `replay`, `demo`, and `sample`. `comfort`
+and `controls` bring `settings`, and `hints` brings `controls`. `interact`, `swarm` and `notes` need 3D or 2.5D, and `all` leaves them
 out in 2D. The Steam and achievement modules provide integration stubs. The
 3D starter previews a generic VAT renderer. For Shilpa's own atlas format,
 retain the shader and metadata supplied with the kit.

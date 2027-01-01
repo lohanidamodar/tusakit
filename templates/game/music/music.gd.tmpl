@@ -1,0 +1,77 @@
+extends Node
+## One piece of music at a time, with a soft change. It is the autoload
+## `GameMusic` and plays on the Music bus.
+##     GameMusic.play(preload("res://audio/evening.ogg"))
+##     GameMusic.duck(0.5)      # quieter while somebody talks
+##     GameMusic.duck(0.0)
+##     GameMusic.stop()
+## Set the file to loop in its Import tab. Write where it came from and its
+## licence in audio/CREDITS.md.
+
+const QUIET := -50.0
+
+var playing: AudioStream
+var _players: Array[AudioStreamPlayer] = []
+var _fades: Array[Tween] = [null, null]
+var _front := 0
+var _level := 0.0
+var _duck := 0.0
+
+
+func _ready() -> void:
+	# Music goes on in the pause menu.
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for index in 2:
+		var player := AudioStreamPlayer.new()
+		player.bus = &"Music" if AudioServer.get_bus_index("Music") >= 0 else &"Master"
+		add_child(player)
+		_players.append(player)
+
+
+## Asking for the piece that plays already changes nothing, so every scene can
+## ask for its own.
+func play(piece: AudioStream, seconds := 1.5, volume_db := 0.0) -> void:
+	if piece == playing:
+		return
+	if piece == null:
+		stop(seconds)
+		return
+	_fade(_front, QUIET, seconds, true)
+	_front = 1 - _front
+	playing = piece
+	_level = volume_db
+	var player := _players[_front]
+	player.stream = piece
+	player.volume_db = QUIET
+	player.play()
+	_fade(_front, _level + _duck, seconds)
+
+
+func stop(seconds := 1.5) -> void:
+	playing = null
+	_fade(_front, QUIET, seconds, true)
+
+
+## 0 is normal and 1 is almost silent.
+func duck(amount: float, seconds := 0.3) -> void:
+	_duck = -24.0 * clampf(amount, 0.0, 1.0)
+	if playing != null:
+		_fade(_front, _level + _duck, seconds)
+
+
+func _fade(index: int, to: float, seconds: float, then_stop := false) -> void:
+	if _fades[index] != null:
+		_fades[index].kill()
+	var player := _players[index]
+	if seconds <= 0.0 or not player.playing:
+		player.volume_db = to
+		if then_stop:
+			player.stop()
+		return
+	var tween := create_tween()
+	# Loudness in decibels falls off fast, so go by what the ear hears.
+	tween.tween_method(func(part: float) -> void: player.volume_db = linear_to_db(maxf(part, 0.001)),
+		db_to_linear(player.volume_db), db_to_linear(to), seconds)
+	if then_stop:
+		tween.tween_callback(player.stop)
+	_fades[index] = tween

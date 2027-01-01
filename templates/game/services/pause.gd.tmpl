@@ -19,8 +19,22 @@ func leave_game() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and gameplay_active and DisplayServer.get_name() != "headless":
-		suspend()
+	match what:
+		NOTIFICATION_APPLICATION_FOCUS_OUT when DisplayServer.get_name() != "headless":
+			suspend()
+		NOTIFICATION_APPLICATION_PAUSED:
+			# A phone shows another app or a call comes in.
+			suspend()
+		NOTIFICATION_WM_GO_BACK_REQUEST:
+			_go_back()
+
+
+# The back button of Android: pause, step back in a menu, or leave the title.
+func _go_back() -> void:
+	var event := InputEventAction.new()
+	event.action = &"pause_game" if gameplay_active else &"ui_cancel"
+	event.pressed = true
+	Input.parse_input_event(event)
 
 
 func suspend() -> void:

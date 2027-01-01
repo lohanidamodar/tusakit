@@ -12,7 +12,7 @@ const Picker := preload("res://game/upgrades/upgrade_picker.gd")
 
 var picker := Picker.new()
 var result: Control
-var _coins: Label
+var coins: Label
 var _goal: ProgressBar
 var _day: Label
 var _clock: ProgressBar
@@ -26,8 +26,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	var left := _stack(Control.PRESET_TOP_LEFT)
 	left.position = Vector2(32, 24)
-	_coins = _edge(UI.label("", 30, Color("#ffd27a")))
-	left.add_child(_coins)
+	coins = _edge(UI.label("", 30, Color("#ffd27a")))
+	left.add_child(coins)
 	_goal = _bar(Color("#ffb04d"))
 	left.add_child(_goal)
 	var right := _stack(Control.PRESET_TOP_RIGHT)
@@ -46,13 +46,13 @@ func _ready() -> void:
 	_news.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_news.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_news.offset_top = 120.0
-	for label: Label in [_coins, _day]:
+	for label: Label in [coins, _day]:
 		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	add_child(picker)
 
 
 func show_shop(shop: Shop) -> void:
-	_coins.text = tr("%d of %d coins") % [shop.today, shop.plan().goal]
+	coins.text = tr("%d of %d coins") % [shop.today, shop.plan().goal]
 	_goal.max_value = shop.plan().goal
 	_goal.value = shop.today
 	_day.text = tr("Day %d") % (shop.day + 1)
@@ -78,7 +78,7 @@ func show_evening(shop: Shop) -> void:
 	var stack := UI.card(result, 460.0)
 	var heading := "The stall is closed"
 	if done:
-		heading = "Three good days" if shop.goals == Goods.DAYS.size() else "Three days are over"
+		heading = "Three good days" if shop.goals == Goods.DAYS.size() else ("The stall is closed" if shop.days < Goods.DAYS.size() else "Three days are over")
 	elif shop.met_goal():
 		heading = "A good day"
 	stack.add_child(UI.label(heading, 34, Color("#ffd27a")))
@@ -95,7 +95,10 @@ func show_evening(shop: Shop) -> void:
 		focus.append(UI.button(stack, "Next day", _go_on.bind(shop), true))
 	else:
 		focus.append(UI.button(stack, "Choose an improvement", _go_on.bind(shop), true))
-	UI.link_focus(focus)
+<<if .Has "demo">>	var store := preload("res://game/demo/demo.gd").add_button(stack)
+	if store != null:
+		focus.append(store)
+<<end>>	UI.link_focus(focus)
 	focus[0].grab_focus()
 
 

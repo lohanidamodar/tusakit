@@ -53,7 +53,32 @@ func (s spec) Survivors() bool                    { return s.Template == "surviv
 func (s spec) Racer() bool                        { return s.Template == "racer" }
 
 // OwnView says that the template has its own camera, display and rules.
-func (s spec) OwnView() bool  { return len(templateOf(s.Template).cameras) != 0 }
+func (s spec) OwnView() bool { return len(templateOf(s.Template).cameras) != 0 }
+
+// Autoloads reports whether project.godot needs an autoload section.
+func (s spec) Autoloads() bool {
+	return slices.ContainsFunc(bricks, func(b brick) bool { return b.autoload && s.Has(b.name) })
+}
+
+// Servers lists the tools that the project offers to an AI, by name.
+func (s spec) Servers() map[string]any {
+	servers := map[string]any{}
+	if s.MCPCommand != "" {
+		godot := map[string]any{"command": s.MCPCommand}
+		if len(s.MCPArgs) != 0 {
+			godot["args"] = s.MCPArgs
+		}
+		servers["godot"] = godot
+	}
+	// Both sign in by themselves or need no account, so there is no key to keep.
+	if s.Has("shilpa") {
+		servers["shilpa-studio"] = map[string]any{"type": "http", "url": "https://shilpastudio.appwrite.network/mcp"}
+	}
+	if s.Has("wavatlas") {
+		servers["wavatlas"] = map[string]any{"type": "http", "url": "https://wavatlas.appwrite.network/api/mcp"}
+	}
+	return servers
+}
 func (s spec) Shop() bool     { return s.Template == "shop" }
 func (s spec) Starter() bool  { return s.Template == "starter" }
 func (s spec) Playable() bool { return !s.Starter() || s.Has("sample") }
@@ -160,7 +185,7 @@ func readSpec(path string) (spec, error) {
 }
 
 func defaultFeatures(cfg spec) []string {
-	all := []string{"menu", "pause", "settings", "save", "audio", "gamepad", "locale", "theme"}
+	all := []string{"menu", "pause", "settings", "controls", "comfort", "save", "audio", "feel", "hints", "loading", "gamepad", "locale", "shilpa", "wavatlas", "theme"}
 	if cfg.Starter() {
 		all = append(all, "sample")
 	} else {

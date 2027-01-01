@@ -41,7 +41,27 @@ func _ready() -> void:
 	score = UI.label("", 20, UI.ACCENT)
 	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	right.add_child(score)
-<<if .Playable>>	var hint := "WASD / arrows to move"
+<<if and .Playable (.Has "hints")>><<if .Racer>>	GameHints.teach(&"drive", [&"move_up", &"move_left", &"move_down", &"move_right"], "Drive")
+	GameHints.teach(&"drift", [&"primary"], "Hold in a bend to drift")
+<<else>><<if .HasController>>	GameHints.teach(&"look", [&"look_left", &"look_right", &"look_up", &"look_down"], "Look around", "Mouse")
+<<end>>	GameHints.teach(&"move", [&"move_up", &"move_left", &"move_down", &"move_right"], "Move")
+<<if and .HasController (not (or .Explore .Shop))>>	GameHints.teach(&"jump", [&"primary"], "Jump")
+<<end>><<end>><<else if and .Playable (.Has "controls")>>	var controls := preload("res://game/input/controls_row.gd").new()
+	root.add_child(controls)
+	controls.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	controls.offset_left = -400
+	controls.offset_right = 400
+	controls.offset_top = -60
+	controls.offset_bottom = -24
+	controls.visible = not DisplayServer.is_touchscreen_available()
+	controls.show_rows([
+<<if .Racer>>		[[&"move_up", &"move_left", &"move_down", &"move_right"], "Drive"],
+		[[&"primary"], "Hold in a bend to drift"],
+<<else>>		[[&"move_up", &"move_left", &"move_down", &"move_right"], "Move"],
+<<if or .Explore .Shop>>		[[&"interact"], "Use"],
+<<else if .HasController>>		[[&"primary"], "Jump"],
+<<end>><<end>>	])
+<<else if .Playable>>	var hint := "WASD / arrows to move"
 <<if .HasController>>	hint = "WASD to move · Mouse to look · Space to jump"
 <<end>><<if .Racer>>	hint = "WASD / arrows to drive · Hold Space in a bend to drift"
 <<end>><<if or .Explore .Shop>>	hint = "WASD to move · Mouse to look · E to use"
@@ -60,16 +80,16 @@ func _ready() -> void:
 	reticle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	reticle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 <<end>><<if .Explore>>	# The view behind the words changes, so give them an edge.
-	for words: Label in [title, task, controls]:
+	for words: Label in [title, task<<if not (or (.Has "controls") (.Has "hints"))>>, controls<<end>>]:
 		words.add_theme_color_override("font_color", UI.INK)
 		words.add_theme_color_override("font_outline_color", Color("#132a36c0"))
 		words.add_theme_constant_override("outline_size", 7)
 <<end>><<if or .OwnView .Shop>>	# This game has its own display.
 	left.hide()
 	right.hide()
-	controls.add_theme_color_override("font_outline_color", Color("#132a36c0"))
+<<if not (or (.Has "controls") (.Has "hints"))>>	controls.add_theme_color_override("font_outline_color", Color("#132a36c0"))
 	controls.add_theme_constant_override("outline_size", 7)
-<<end>><<if .Has "perf">>	var perf := preload("res://game/ui/perf_hud.gd").new()
+<<end>><<end>><<if .Has "perf">>	var perf := preload("res://game/ui/perf_hud.gd").new()
 	root.add_child(perf)
 	perf.position = Vector2(42, 100)
 <<end>><<if .Has "pause">><<if .Has "touch">>	if DisplayServer.is_touchscreen_available():
@@ -133,11 +153,13 @@ func _show_pause(paused: bool) -> void:
 
 
 <<if .Has "menu">>func _return_to_title() -> void:
-	GamePause.resume()
+<<if .Has "hints">>	GameHints.clear()
+<<end>><<if .Has "loading">>	GameLoading.go("res://game/ui/main_menu.tscn")
+<<else>>	GamePause.resume()
 	var result := get_tree().change_scene_to_file("res://game/ui/main_menu.tscn")
 	if result != OK:
 		push_error("Unable to open the main menu: %s" % error_string(result))
-<<end>><<else if and (.Has "settings") (not (.Has "menu"))>>func _open_settings() -> void:
+<<end>><<end>><<else if and (.Has "settings") (not (.Has "menu"))>>func _open_settings() -> void:
 	previous_pause = get_tree().paused
 	get_tree().paused = true
 	settings_button.hide()

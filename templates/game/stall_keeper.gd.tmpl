@@ -15,7 +15,9 @@ const Interactor := preload("res://game/interact/interactor.gd")
 const Controller := preload("res://game/player/player_controller.gd")
 const CONTROLLER_SCENE := preload("res://game/player/player_controller.tscn")
 
-var shop := Shop.new()
+<<if .Has "demo">>const Demo := preload("res://game/demo/demo.gd")
+
+<<end>>var shop := Shop.new()
 var hud := Hud.new()
 var shop_hud := ShopHud.new()
 var player_controller: Controller
@@ -30,7 +32,9 @@ var _held: Array = []
 
 
 func _ready() -> void:
-	player_controller = CONTROLLER_SCENE.instantiate() as Controller
+<<if .Has "demo">>	if Demo.on():
+		shop.days = Demo.DAYS
+<<end>>	player_controller = CONTROLLER_SCENE.instantiate() as Controller
 	player_controller.transform = (world.get_node("Start") as Node3D).transform
 	# The stall is small, so walk, do not run.
 	player_controller.speed = 3.6
@@ -77,7 +81,15 @@ func advance(delta: float) -> void:
 
 
 func _on_event(what: StringName, about: Variant) -> void:
-	match what:
+<<if .Has "feel">>	if what == &"done":
+		GameFeel.burst(_place(about) + Vector3(0, 1.4, 0.5), Color("#ffd27a"))
+		GameFeel.pop(shop_hud.coins, 0.2)
+		GameFeel.rumble(0.3, 0.0, 0.1)
+<<end>><<if .Has "comfort">>	if what == &"ready":
+		GameComfort.subtitle("The kettle whistles" if about == &"kettle" else "The pan sizzles", 2.0)
+	elif what == &"burnt":
+		GameComfort.subtitle("Something burns in the pan", 2.5)
+<<end>>	match what:
 		&"came":
 			var person := Customer.new()
 			person.seat = about
@@ -126,12 +138,14 @@ func _hold_player(held: bool) -> void:
 
 
 func _play_again() -> void:
-	get_tree().reload_current_scene()
-
+<<if .Has "loading">>	GameLoading.again()
+<<else>>	get_tree().reload_current_scene()
+<<end>>
 
 <<if .Has "menu">>func _open_menu() -> void:
-	get_tree().change_scene_to_file("res://game/ui/main_menu.tscn")
-
+<<if .Has "loading">>	GameLoading.go("res://game/ui/main_menu.tscn")
+<<else>>	get_tree().change_scene_to_file("res://game/ui/main_menu.tscn")
+<<end>>
 
 <<end>>func _things() -> Array:
 	return get_tree().get_nodes_in_group(Interactable.GROUP).filter(func(item: Node) -> bool: return world.is_ancestor_of(item))

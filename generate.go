@@ -162,17 +162,17 @@ func plan(cfg spec) ([]outputFile, error) {
 		outputFile{"godot.version", []byte(cfg.Version + "\n"), 0644},
 		outputFile{"export_presets.cfg", []byte(renderExports(cfg)), 0644},
 	)
-	if cfg.MCPCommand != "" {
-		server := map[string]any{"command": cfg.MCPCommand}
-		if len(cfg.MCPArgs) != 0 {
-			server["args"] = cfg.MCPArgs
-		}
-		config := map[string]any{"mcpServers": map[string]any{"godot": server}}
-		data, err := json.MarshalIndent(config, "", "  ")
+	if servers := cfg.Servers(); len(servers) != 0 {
+		data, err := json.MarshalIndent(map[string]any{"mcpServers": servers}, "", "  ")
 		if err != nil {
 			return nil, err
 		}
-		files = append(files, outputFile{".mcp.json", append(data, '\n'), 0644})
+		files = append(files, outputFile{mcpName, append(data, '\n'), 0644})
+	}
+	if cfg.Has("shilpa") || cfg.Has("wavatlas") {
+		if err := render("docs/CONNECTIONS.md.tmpl", "docs/CONNECTIONS.md"); err != nil {
+			return nil, err
+		}
 	}
 	sort.Slice(files, func(i, j int) bool { return files[i].path < files[j].path })
 	return files, nil
@@ -290,11 +290,24 @@ func exportTargets(cfg spec) []exportTarget {
 
 func renderExports(cfg spec) string {
 	var output strings.Builder
-	for i, target := range exportTargets(cfg) {
-		fmt.Fprintf(&output, "[preset.%d]\n\nname=%q\nplatform=%q\nrunnable=true\n", i, target.Name, target.Platform)
-		output.WriteString("custom_features=\"\"\nexport_filter=\"all_resources\"\ninclude_filter=\"\"\n")
+	number := 0
+	preset := func(name, platform, features, path, options string) {
+		fmt.Fprintf(&output, "[preset.%d]\n\nname=%q\nplatform=%q\nrunnable=%t\n", number, name, platform, features == "")
+		fmt.Fprintf(&output, "custom_features=%q\nexport_filter=\"all_resources\"\ninclude_filter=\"\"\n", features)
 		output.WriteString("exclude_filter=\"tests/*,tools/*,docs/*,verification/*\"\n")
-		fmt.Fprintf(&output, "export_path=%q\nencrypt_pck=false\nencrypt_directory=false\n\n[preset.%d.options]\n\n%s\n", target.Output, i, target.Options)
+		fmt.Fprintf(&output, "export_path=%q\nencrypt_pck=false\nencrypt_directory=false\n\n[preset.%d.options]\n\n%s\n", path, number, options)
+		number++
+	}
+	targets := exportTargets(cfg)
+	for _, target := range targets {
+		preset(target.Name, target.Platform, "", target.Output, target.Options)
+	}
+	if cfg.Has("demo") {
+		// The demo is its own app, so both can be on one device.
+		for _, target := range targets {
+			preset(target.Name+" Demo", target.Platform, "demo", strings.Replace(target.Output, "build/", "build/demo/", 1),
+				strings.ReplaceAll(target.Options, "\"com.example."+strings.ReplaceAll(cfg.Name, "-", ""), "\"com.example."+strings.ReplaceAll(cfg.Name, "-", "")+"demo"))
+		}
 	}
 	return output.String()
 }

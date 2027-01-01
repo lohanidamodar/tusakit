@@ -7,6 +7,8 @@ const UI := preload("res://game/ui/ui.gd")
 var items: Array[Control] = []
 var back_button: Button
 <<if .Has "locale">>var language: OptionButton
+<<end>><<if .Has "controls">>var controls_button: Button
+var controls_menu := preload("res://game/input/controls_menu.gd").new()
 <<end>>
 
 
@@ -19,14 +21,12 @@ func _ready() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var stack := UI.card(self, 462.0)
 	stack.add_child(UI.label("Settings", 38))
-	var sound := CheckButton.new()
-	sound.text = "Sound"
-	sound.button_pressed = not GameSettings.muted
-	sound.toggled.connect(func(enabled: bool) -> void: GameSettings.set_muted(not enabled))
-	stack.add_child(sound)
-	items.append(sound)
+	var card := stack
+	stack = UI.scroll(card)
+	_switch(stack, "Sound", not GameSettings.muted, func(enabled: bool) -> void: GameSettings.set_muted(not enabled))
 	_slider(stack, "Master volume", &"Master")
 <<if .Has "audio">>	_slider(stack, "Sound effects", &"SFX")
+<<end>><<if .Has "music">>	_slider(stack, "Music", &"Music")
 <<end>><<if .HasController>>	var look := HSlider.new()
 	look.min_value = 0.25
 	look.max_value = 2.0
@@ -39,24 +39,38 @@ func _ready() -> void:
 	_add_row(stack, "Look sensitivity", look)
 	items.append(look)
 <<end>>	if GameSettings.can_fullscreen():
-		var fullscreen := CheckButton.new()
-		fullscreen.text = "Fullscreen"
-		fullscreen.button_pressed = GameSettings.fullscreen
-		fullscreen.toggled.connect(GameSettings.set_fullscreen)
-		stack.add_child(fullscreen)
-		items.append(fullscreen)
-<<if .Has "locale">>	language = OptionButton.new()
-	for code: String in GameLocale.LANGUAGES:
-		language.add_item(GameLocale.LANGUAGES[code])
+		_switch(stack, "Fullscreen", GameSettings.fullscreen, GameSettings.set_fullscreen)
+<<if .Has "comfort">>	_choices(stack, "Text size", GameComfort.TEXT_SIZES.values(), GameComfort.TEXT_SIZES.keys(), &"text_size")
+	_choices(stack, "Color blind help", GameComfort.COLOR_HELP, range(GameComfort.COLOR_HELP.size()), &"color_help")
+	_switch(stack, "Subtitles", GameSettings.subtitles, func(on: bool) -> void: GameSettings.set_comfort(&"subtitles", on))
+	_switch(stack, "Reduce motion", GameSettings.reduce_motion, func(on: bool) -> void: GameSettings.set_comfort(&"reduce_motion", on))
+<<end>><<if .Has "feel">>	var shake := HSlider.new()
+	shake.max_value = 1.0
+	shake.step = 0.1
+	shake.set_value_no_signal(GameSettings.shake)
+	shake.focus_mode = Control.FOCUS_ALL
+	shake.custom_minimum_size = Vector2(150, 38)
+	shake.accessibility_name = "Screen shake"
+	shake.value_changed.connect(GameSettings.set_shake)
+	_add_row(stack, "Screen shake", shake)
+	items.append(shake)
+	_switch(stack, "Vibration", GameSettings.vibration, GameSettings.set_vibration)
+<<end>><<if .Has "locale">>	language = OptionButton.new()
+	for code: String in GameLocale.languages:
+		language.add_item(GameLocale.languages[code])
 		language.set_item_metadata(language.item_count - 1, code)
 	language.item_selected.connect(func(index: int) -> void:
 		GameSettings.set_locale(language.get_item_metadata(index)))
 	_add_row(stack, "Language", language)
 	items.append(language)
-<<end>>	back_button = UI.button(stack, "Back", func() -> void: back_requested.emit(), true)
+<<end>><<if .Has "controls">>	controls_button = UI.button(stack, "Controls", open_controls)
+	items.append(controls_button)
+<<end>>	back_button = UI.button(card, "Back", func() -> void: back_requested.emit(), true)
 	items.append(back_button)
 	UI.link_focus(items)
-	hide()
+<<if .Has "controls">>	add_child(controls_menu)
+	controls_menu.back_requested.connect(close_controls)
+<<end>>	hide()
 
 
 func open() -> void:
@@ -64,14 +78,49 @@ func open() -> void:
 		if language.get_item_metadata(index) == GameSettings.locale:
 			language.select(index)
 			break
+<<end>><<if .Has "controls">>	controls_menu.hide()
 <<end>>	show()
 	items[0].grab_focus()
+<<if .Has "controls">>
 
+func open_controls() -> void:
+	controls_menu.open()
+
+
+func close_controls() -> void:
+	controls_menu.hide()
+	controls_button.grab_focus()
+<<end>>
 
 func _input(event: InputEvent) -> void:
 	if is_visible_in_tree() and event.is_action_pressed("ui_cancel") and not event.is_echo():
 		get_viewport().set_input_as_handled()
 		back_requested.emit()
+
+
+<<if .Has "comfort">>func _choices(stack: VBoxContainer, text: String, names: Array, values: Array, choice: StringName) -> void:
+	var picker := OptionButton.new()
+	picker.accessibility_name = text
+	picker.fit_to_longest_item = false
+	picker.custom_minimum_size.x = 210
+	picker.clip_text = true
+	for each: String in names:
+		picker.add_item(each)
+	for index in values.size():
+		if is_equal_approx(float(values[index]), float(GameSettings.get(choice))):
+			picker.select(index)
+	picker.item_selected.connect(func(index: int) -> void: GameSettings.set_comfort(choice, values[index]))
+	_add_row(stack, text, picker)
+	items.append(picker)
+
+
+<<end>>func _switch(stack: VBoxContainer, text: String, on: bool, action: Callable) -> void:
+	var button := CheckButton.new()
+	button.text = text
+	button.button_pressed = on
+	button.toggled.connect(action)
+	stack.add_child(button)
+	items.append(button)
 
 
 func _slider(stack: VBoxContainer, text: String, bus: StringName) -> void:

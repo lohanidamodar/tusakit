@@ -1,0 +1,12 @@
+# Hints
+
+```gdscript
+GameHints.teach(&"jump", [&"primary"], "Jump")
+```
+
+The hint shows the buttons of the device in use. It goes away when the player
+does it, or by itself after a while. Once it was done it does not come back. The
+list is in `user://hints.cfg`. `GameHints.forget()` shows them all again.
+
+Call it at the place where the player needs it, not all at the start. They wait
+for each other.

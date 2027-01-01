@@ -1,25 +1,40 @@
 extends Node
+## The languages of the game. Every catalog in assets/i18n is one, so a new
+## language needs no change here. `tusakit language hi` makes one.
 
 const DEFAULT_LANGUAGE := "en"
-const LANGUAGES := {
-	"en": "English",
-	"ne": "नेपाली",
-}
-const CATALOGS := [
-	preload("res://assets/i18n/en.po"),
-	preload("res://assets/i18n/ne.po"),
-]
+const FOLDER := "res://assets/i18n/"
+## Each catalog translates this to the language's own name.
+const NAME := &"Language name"
+
+## Code to own name, such as "ne" to "नेपाली".
+var languages := {}
 
 
 func _ready() -> void:
-	for catalog: Translation in CATALOGS:
+	var files := Array(ResourceLoader.list_directory(FOLDER)).filter(func(file: String) -> bool: return file.ends_with(".po"))
+	files.sort()
+	for file: String in files:
+		var catalog := load(FOLDER + file) as Translation
+		if catalog == null:
+			continue
 		TranslationServer.add_translation(catalog)
+		var own := String(catalog.get_message(NAME))
+		languages[catalog.locale] = own if not own.is_empty() else TranslationServer.get_locale_name(catalog.locale)
 	set_language(TranslationServer.get_locale())
 
 
+## The best language there is for a code such as "pt-BR": the same region, then
+## the same language, then English.
 func normalize_language(value: String) -> String:
-	var code := value.to_lower().replace("-", "_").get_slice("_", 0)
-	return code if code in LANGUAGES else DEFAULT_LANGUAGE
+	var wanted := value.replace("-", "_").get_slice(".", 0).to_lower()
+	for code: String in languages:
+		if code.to_lower() == wanted:
+			return code
+	for code: String in languages:
+		if code.to_lower().get_slice("_", 0) == wanted.get_slice("_", 0):
+			return code
+	return DEFAULT_LANGUAGE
 
 
 func set_language(value: String) -> void:

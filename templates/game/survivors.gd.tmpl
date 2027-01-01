@@ -11,7 +11,9 @@ const SwarmView := preload("res://game/swarm/swarm_view.gd")
 const MothMesh := preload("res://game/field/moth_mesh.gd")
 const MothShader := preload("res://game/field/moth.gdshader")
 
-var model := Night.new()
+<<if .Has "demo">>const Demo := preload("res://game/demo/demo.gd")
+
+<<end>>var model := Night.new()
 var hud := Hud.new()
 var night_hud := NightHud.new()
 var camera := Camera3D.new()
@@ -22,8 +24,8 @@ var _puffs := SwarmView.new()
 var _embers := SwarmView.new()
 var _ring := MeshInstance3D.new()
 var _puff_list: Array = []
-var _shake := 0.0
-var _focus := Vector3.ZERO
+<<if not (.Has "feel")>>var _shake := 0.0
+<<end>>var _focus := Vector3.ZERO
 var _stride := 0.0
 <<if .Has "touch">>var joystick := preload("res://game/ui/touch_joystick.gd").new()
 <<end>>@onready var world: Node3D = $World
@@ -34,7 +36,9 @@ var _stride := 0.0
 
 
 func _ready() -> void:
-	# The dawn changes the sky, and the next run must start dark again.
+<<if .Has "demo">>	if Demo.on():
+		model.length = Demo.SECONDS
+<<end>>	# The dawn changes the sky, and the next run must start dark again.
 	_environment = _environment.duplicate(true)
 	($World/Environment as WorldEnvironment).environment = _environment
 	var paint := ShaderMaterial.new()
@@ -93,15 +97,21 @@ func _on_event(what: StringName, place: Vector2) -> void:
 		&"beaten":
 			_puff_list.append([place, 0.0])
 		&"hurt":
-			_shake = 0.35
-			night_hud.flash()
+<<if .Has "feel">>			GameFeel.shake(0.75)
+			GameFeel.stop(0.04)
+			GameFeel.rumble(0.3, 0.7, 0.18)
+<<else>>			_shake = 0.35
+<<end>>			night_hud.flash()
 <<if .Has "audio">>			GameAudio.play_note(0.35, -4.0)
 		&"light":
 			GameAudio.play_note(1.5 + 0.05 * (model.light % 8), -16.0)
 <<end>>		&"queen":
 			night_hud.announce("The moth queen is here")
-			_shake = 0.5
-		&"level":
+<<if .Has "feel">>			GameFeel.shake(0.9)
+			GameFeel.rumble(0.5, 0.5, 0.4)
+<<else>>			_shake = 0.5
+<<end>><<if .Has "comfort">>			GameComfort.subtitle("Large wings beat in the dark", 2.5)
+<<end>>		&"level":
 			night_hud.picker.open(model.upgrades, model.choices)
 <<if .Has "audio">>			GameAudio.play_note(1.0, 0.0)
 <<end>>		&"won", &"lost":
@@ -112,12 +122,14 @@ func _on_event(what: StringName, place: Vector2) -> void:
 <<end>>
 
 func _play_again() -> void:
-	get_tree().reload_current_scene()
-
+<<if .Has "loading">>	GameLoading.again()
+<<else>>	get_tree().reload_current_scene()
+<<end>>
 
 <<if .Has "menu">>func _open_menu() -> void:
-	get_tree().change_scene_to_file("res://game/ui/main_menu.tscn")
-
+<<if .Has "loading">>	GameLoading.go("res://game/ui/main_menu.tscn")
+<<else>>	get_tree().change_scene_to_file("res://game/ui/main_menu.tscn")
+<<end>>
 
 <<end>>func _draw_night(delta: float) -> void:
 	night_hud.refresh(model)
@@ -165,7 +177,7 @@ func _play_again() -> void:
 
 ## Night until two thirds, then the sky slowly turns to morning.
 func _light_sky() -> void:
-	var dawn := smoothstep(0.62, 1.0, model.time / Balance.NIGHT)
+	var dawn := smoothstep(0.62, 1.0, model.time / model.length)
 	_environment.ambient_light_color = Color("#6f7fc4").lerp(Color("#b8a6c4"), dawn)
 	_environment.ambient_light_energy = lerpf(0.26, 0.5, dawn)
 	_environment.background_color = Color("#141c3a").lerp(Color("#e8a582"), dawn)
@@ -179,8 +191,8 @@ func _light_sky() -> void:
 func _place_camera(delta: float) -> void:
 	var target := Vector3(model.at.x, 0.0, model.at.y)
 	_focus = target if delta >= 1.0 else _focus.lerp(target, 1.0 - exp(-delta * 9.0))
-	_shake = maxf(0.0, _shake - delta)
-	var view := get_viewport().get_visible_rect().size
+<<if not (.Has "feel")>>	_shake = maxf(0.0, _shake - delta)
+<<end>>	var view := get_viewport().get_visible_rect().size
 	# Stand farther back on a tall screen, so the sides are not cut off.
 	var away := 1.0 if view.x > view.y else 1.45
 <<if eq .Camera "top-down">>	camera.fov = 50.0
@@ -191,9 +203,9 @@ func _place_camera(delta: float) -> void:
 <<else>>	camera.fov = 46.0
 	camera.position = _focus + Vector3(0, 13.5, 11.0) * away
 <<end>>	camera.look_at(_focus)
-	var nudge := _shake * 0.5
+<<if not (.Has "feel")>>	var nudge := _shake * 0.5
 	camera.position += camera.basis.x * sin(_shake * 90.0) * nudge + camera.basis.y * cos(_shake * 70.0) * nudge * 0.6
-
+<<end>>
 
 func _add_swarm(view: SwarmView, mesh: Mesh, paint: Material) -> void:
 	view.setup(mesh, Balance.FIELD_RADIUS + 30.0)

@@ -57,27 +57,27 @@ type verifyCase struct {
 }
 
 var matrix = []verifyCase{
-	{"beacon-map", "2d", "top-down", "", "desktop", "auto", "sample,theme,menu,pause,settings", "none", true, false, "", nil},
-	{"beacon-field", "3d", "chase", "", "desktop", "auto", "sample,theme,menu,audio,pause,gamepad,settings,save,locale", "none", true, false, "", nil},
-	{"phone-lanes", "3d", "portrait-lane", "", "android,ios", "mobile", "sample,menu,pause,settings,theme,touch,perf,audio", "game-feel", true, false, "", nil},
+	{"beacon-map", "2d", "top-down", "", "desktop", "auto", "sample,theme,menu,pause,settings,feel,hints,demo", "none", true, false, "", nil},
+	{"beacon-field", "3d", "chase", "", "desktop", "auto", "sample,theme,menu,audio,pause,gamepad,settings,save,locale,controls,comfort,feel,hints,loading,shilpa,wavatlas,music", "none", true, false, "", nil},
+	{"phone-lanes", "3d", "portrait-lane", "", "android,ios", "mobile", "sample,menu,pause,settings,theme,touch,perf,audio,feel,comfort", "game-feel", true, false, "", nil},
 	{"planar-crowd", "2.5d", "isometric", "", "desktop,android", "auto", "all", "all", true, false, "", nil},
 	{"web-side", "2d", "side", "", "web", "auto", "sample,locale,theme,settings", "none", false, false, "", nil},
 	{"empty-project", "3d", "top-down", "", "linux", "compatibility", "none", "none", false, false, "", nil},
 	{"web-planar", "2.5d", "side", "", "web,windows", "auto", "sample,vat,shilpa", "none", true, false, "", nil},
 	{"pinned-editor", "3d", "isometric", "", "windows", "auto", "sample,achievements,steam", "none", false, true, "", nil},
-	{"first-look", "3d", "first-person", "first-person", "windows", "auto", "sample,menu,pause,settings,theme,gamepad,locale", "none", true, false, "", nil},
+	{"first-look", "3d", "first-person", "first-person", "windows", "auto", "sample,menu,pause,settings,theme,gamepad,locale,controls", "none", true, false, "", nil},
 	{"chase-view", "3d", "chase", "third-person", "windows,android", "auto", "sample,menu,pause,settings,theme,gamepad,touch", "none", true, true, "", nil},
 	{"menu-shell", "3d", "chase", "third-person", "linux", "compatibility", "menu,pause,settings", "none", false, false, "", nil},
-	{"evening-walk", "3d", "first-person", "first-person", "windows", "auto", "menu,pause,settings,save,audio,gamepad,locale,theme,notes", "none", true, false, "explore", nil},
+	{"evening-walk", "3d", "first-person", "first-person", "windows", "auto", "menu,pause,settings,save,audio,gamepad,locale,theme,notes,controls,comfort,feel,hints,loading,shilpa,wavatlas", "none", true, false, "explore", nil},
 	{"evening-chase", "3d", "chase", "third-person", "windows,android,web", "auto", "all", "none", true, false, "explore", nil},
 	{"bare-walk", "3d", "first-person", "first-person", "linux", "compatibility", "none", "none", false, false, "explore", nil},
-	{"long-night", "3d", "chase", "", "windows,android", "auto", "menu,pause,settings,save,audio,gamepad,locale,theme,notes,touch", "none", true, false, "survivors", nil},
+	{"long-night", "3d", "chase", "", "windows,android", "auto", "menu,pause,settings,save,audio,gamepad,locale,theme,notes,touch,controls,comfort,feel,hints,loading,shilpa,wavatlas,demo", "none", true, false, "survivors", nil},
 	{"bare-night", "2.5d", "isometric", "", "web", "auto", "none", "none", false, false, "survivors", nil},
-	{"valley-loop", "3d", "chase", "", "windows,android", "auto", "menu,pause,settings,save,audio,gamepad,locale,theme,notes,touch", "none", true, false, "racer", nil},
+	{"valley-loop", "3d", "chase", "", "windows,android", "auto", "menu,pause,settings,save,audio,gamepad,locale,theme,notes,touch,controls,comfort,feel,hints,loading,shilpa,wavatlas,replay,demo", "none", true, false, "racer", nil},
 	{"bare-loop", "2.5d", "top-down", "", "web", "auto", "none", "none", false, false, "racer", nil},
-	{"tea-stall", "3d", "first-person", "first-person", "windows", "auto", "menu,pause,settings,save,audio,gamepad,locale,theme,notes", "none", true, false, "shop", nil},
+	{"tea-stall", "3d", "first-person", "first-person", "windows", "auto", "menu,pause,settings,save,audio,gamepad,locale,theme,notes,controls,comfort,feel,hints,loading,shilpa,wavatlas,demo", "none", true, false, "shop", nil},
 	{"bare-stall", "3d", "first-person", "first-person", "web", "auto", "none", "none", false, false, "shop", nil},
-	{"grown-later", "3d", "first-person", "first-person", "windows", "auto", "sample", "none", false, false, "", []string{"interact", "dialogue", "quest", "notes", "menu", "pause", "settings", "gamepad", "locale"}},
+	{"grown-later", "3d", "first-person", "first-person", "windows", "auto", "sample", "none", false, false, "", []string{"interact", "dialogue", "quest", "notes", "menu", "pause", "settings", "gamepad", "locale", "hints", "feel", "comfort", "loading", "wavatlas"}},
 }
 
 func verify(ctx context.Context, opts cliArgs, out io.Writer) error {

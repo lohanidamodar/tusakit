@@ -4,9 +4,11 @@ config_version=5
 [application]
 
 config/name=<<title .Name | quote>>
-config/features=PackedStringArray("<<.Minor>>", "<<.RendererLabel>>")
+<<if .Has "demo">>config/name.demo=<<title .Name | printf "%s Demo" | quote>>
+<<end>>config/features=PackedStringArray("<<.Minor>>", "<<.RendererLabel>>")
 config/icon="res://assets/branding/icon.png"
-run/main_scene="<<if .Has "menu">>res://game/ui/main_menu.tscn<<else>>res://main.tscn<<end>>"
+<<if and (.Has "pause") (has .Targets "android")>>config/quit_on_go_back=false
+<<end>>run/main_scene="<<if .Has "menu">>res://game/ui/main_menu.tscn<<else>>res://main.tscn<<end>>"
 
 [display]
 
@@ -42,13 +44,19 @@ anti_aliasing/quality/msaa_3d=0
 locale/fallback="en"
 locale/include_text_server_data=true
 
-<<end>><<if or (.Has "locale") (.Has "settings") (.Has "save") (.Has "pause") (.Has "audio") (.Has "steam") (.Has "achievements") (.Has "notes")>>[autoload]
+<<end>><<if .Autoloads>>[autoload]
 
 <<if .Has "locale">>GameLocale="*res://game/services/locale.gd"
 <<end>><<if .Has "settings">>GameSettings="*res://game/services/settings.gd"
+<<end>><<if .Has "controls">>GameControls="*res://game/input/controls.gd"
+<<end>><<if .Has "comfort">>GameComfort="*res://game/comfort/comfort.gd"
 <<end>><<if .Has "save">>GameSave="*res://game/services/save.gd"
 <<end>><<if .Has "pause">>GamePause="*res://game/services/pause.gd"
 <<end>><<if .Has "audio">>GameAudio="*res://game/services/audio_feedback.gd"
+<<end>><<if .Has "music">>GameMusic="*res://game/music/music.gd"
+<<end>><<if .Has "feel">>GameFeel="*res://game/feel/feel.gd"
+<<end>><<if .Has "hints">>GameHints="*res://game/hints/hints.gd"
+<<end>><<if .Has "loading">>GameLoading="*res://game/loading/loading.gd"
 <<end>><<if .Has "steam">>SteamBridge="*res://game/services/steam.gd"
 <<end>><<if .Has "achievements">>Achievements="*res://game/services/achievements.gd"
 <<end>><<if .Has "notes">>DevNotes="*res://game/debug/notes.gd"
@@ -57,55 +65,55 @@ locale/include_text_server_data=true
 
 move_left={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"physical_keycode":65), Object(InputEventKey,"physical_keycode":4194319)<<if .Has "gamepad">>, Object(InputEventJoypadMotion,"axis":0,"axis_value":-1.0)<<end>>]
+"events": [Object(InputEventKey,"physical_keycode":65), Object(InputEventKey,"physical_keycode":4194319)<<if .Has "gamepad">>, Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":-1.0)<<end>>]
 }
 move_right={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"physical_keycode":68), Object(InputEventKey,"physical_keycode":4194321)<<if .Has "gamepad">>, Object(InputEventJoypadMotion,"axis":0,"axis_value":1.0)<<end>>]
+"events": [Object(InputEventKey,"physical_keycode":68), Object(InputEventKey,"physical_keycode":4194321)<<if .Has "gamepad">>, Object(InputEventJoypadMotion,"device":-1,"axis":0,"axis_value":1.0)<<end>>]
 }
 move_up={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"physical_keycode":87), Object(InputEventKey,"physical_keycode":4194320)<<if .Has "gamepad">>, Object(InputEventJoypadMotion,"axis":1,"axis_value":-1.0)<<end>>]
+"events": [Object(InputEventKey,"physical_keycode":87), Object(InputEventKey,"physical_keycode":4194320)<<if .Has "gamepad">>, Object(InputEventJoypadMotion,"device":-1,"axis":1,"axis_value":-1.0)<<end>>]
 }
 move_down={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"physical_keycode":83), Object(InputEventKey,"physical_keycode":4194322)<<if .Has "gamepad">>, Object(InputEventJoypadMotion,"axis":1,"axis_value":1.0)<<end>>]
+"events": [Object(InputEventKey,"physical_keycode":83), Object(InputEventKey,"physical_keycode":4194322)<<if .Has "gamepad">>, Object(InputEventJoypadMotion,"device":-1,"axis":1,"axis_value":1.0)<<end>>]
 }
 primary={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"physical_keycode":32)<<if .Has "gamepad">>, Object(InputEventJoypadButton,"button_index":0)<<end>>]
+"events": [Object(InputEventKey,"physical_keycode":32)<<if .Has "gamepad">>, Object(InputEventJoypadButton,"device":-1,"button_index":0)<<end>>]
 }
 pause_game={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"physical_keycode":4194305)<<if .Has "gamepad">>, Object(InputEventJoypadButton,"button_index":6)<<end>>]
+"events": [Object(InputEventKey,"physical_keycode":4194305)<<if .Has "gamepad">>, Object(InputEventJoypadButton,"device":-1,"button_index":6)<<end>>]
 }
 <<if .Has "interact">>interact={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"physical_keycode":69)<<if .Has "gamepad">>, Object(InputEventJoypadButton,"button_index":2)<<end>>]
+"events": [Object(InputEventKey,"physical_keycode":69)<<if .Has "gamepad">>, Object(InputEventJoypadButton,"device":-1,"button_index":2)<<end>>]
 }
 <<end>><<if .Has "gamepad">>ui_accept={
 "deadzone": 0.5,
-"events": [Object(InputEventKey,"keycode":4194309), Object(InputEventKey,"keycode":4194310), Object(InputEventKey,"keycode":32), Object(InputEventJoypadButton,"button_index":0)]
+"events": [Object(InputEventKey,"keycode":4194309), Object(InputEventKey,"keycode":4194310), Object(InputEventKey,"keycode":32), Object(InputEventJoypadButton,"device":-1,"button_index":0)]
 }
 ui_cancel={
 "deadzone": 0.5,
-"events": [Object(InputEventKey,"keycode":4194305), Object(InputEventJoypadButton,"button_index":1)]
+"events": [Object(InputEventKey,"keycode":4194305), Object(InputEventJoypadButton,"device":-1,"button_index":1)]
 }
 <<end>>
 <<if and .HasController (.Has "gamepad")>>look_left={
 "deadzone": 0.2,
-"events": [Object(InputEventJoypadMotion,"axis":2,"axis_value":-1.0)]
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":2,"axis_value":-1.0)]
 }
 look_right={
 "deadzone": 0.2,
-"events": [Object(InputEventJoypadMotion,"axis":2,"axis_value":1.0)]
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":2,"axis_value":1.0)]
 }
 look_up={
 "deadzone": 0.2,
-"events": [Object(InputEventJoypadMotion,"axis":3,"axis_value":-1.0)]
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":3,"axis_value":-1.0)]
 }
 look_down={
 "deadzone": 0.2,
-"events": [Object(InputEventJoypadMotion,"axis":3,"axis_value":1.0)]
+"events": [Object(InputEventJoypadMotion,"device":-1,"axis":3,"axis_value":1.0)]
 }
 <<end>>

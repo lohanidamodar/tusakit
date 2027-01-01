@@ -1,0 +1,16 @@
+# Comfort
+
+Settings gets text size, color blind help, subtitles and **Reduce motion**.
+
+```gdscript
+GameComfort.subtitle("The kettle whistles", 2.0)
+if GameSettings.reduce_motion:
+	camera_bob = 0.0
+```
+
+Write a subtitle for speech and for each sound that tells the player something.
+Text size works for every screen that calls `UI.apply`. Check your screens at
+"Very large" too.
+
+The colour help shifts colours that are hard to tell apart. It cannot repair a
+game that says something only with colour, so give things a shape or a word too.

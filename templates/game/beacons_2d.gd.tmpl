@@ -41,7 +41,10 @@ func advance(direction: Vector2, delta: float, effects: bool = true) -> void:
 
 
 func _on_collect(_count: int) -> void:
-<<if .Has "audio">>	GameAudio.play_beacon()
+<<if .Has "feel">>	GameFeel.shake(0.4)
+	GameFeel.rumble(0.3, 0.3, 0.15)
+	GameFeel.pop(hud.score.get_parent())
+<<end>><<if .Has "audio">>	GameAudio.play_beacon()
 <<end>><<if .Has "save">>	GameSave.record_progress(_count)
 <<end>><<if .Has "achievements">>	if _count == 3:
 		Achievements.unlock(&"all_beacons")

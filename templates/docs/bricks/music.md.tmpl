@@ -1,0 +1,12 @@
+# Music
+
+```gdscript
+GameMusic.play(preload("res://audio/evening.ogg"))
+GameMusic.duck(0.5)    # quieter while somebody talks
+GameMusic.duck(0.0)
+GameMusic.stop()
+```
+
+Every scene can ask for its own piece. If it already plays, it goes on. Turn on
+**Loop** in the Import tab of the file. No music comes with this brick. Write
+where yours came from and its licence in `audio/CREDITS.md`.

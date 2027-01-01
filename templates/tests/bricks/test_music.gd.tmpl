@@ -1,0 +1,28 @@
+extends RefCounted
+
+
+func run(tree: SceneTree, check: Callable) -> void:
+	var music := tree.root.get_node("GameMusic")
+	var pieces: Array[AudioStreamWAV] = []
+	for index in 2:
+		var piece := AudioStreamWAV.new()
+		var silence := PackedByteArray()
+		silence.resize(44100)
+		piece.data = silence
+		piece.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		piece.loop_end = 44100
+		pieces.append(piece)
+	music.play(pieces[0], 0.05)
+	var first: AudioStreamPlayer = music._players[music._front]
+	music.play(pieces[0], 0.05)
+	check.call(music._players[music._front] == first, "the same piece goes on")
+	music.play(pieces[1], 0.05)
+	check.call(music._players[music._front] != first and music.playing == pieces[1], "another piece takes over")
+	await tree.create_timer(0.2).timeout
+	check.call(not first.playing, "the old piece stops")
+	check.call(music._players[music._front].volume_db > -1.0, "the new piece is at its volume")
+	music.duck(0.5, 0.0)
+	check.call(is_equal_approx(music._players[music._front].volume_db, -12.0), "it gets quieter while somebody talks")
+	music.duck(0.0, 0.0)
+	music.stop(0.0)
+	check.call(music.playing == null and not music._players[music._front].playing, "music stops")

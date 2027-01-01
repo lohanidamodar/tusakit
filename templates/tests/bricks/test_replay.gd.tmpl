@@ -1,0 +1,30 @@
+extends RefCounted
+
+const Replay := preload("res://game/replay/replay.gd")
+
+
+func run(tree: SceneTree, check: Callable) -> void:
+	var thing := Node2D.new()
+	var replay := Replay.new()
+	tree.root.add_child(thing)
+	tree.root.add_child(replay)
+	replay.set_process(false)
+	replay.set_physics_process(false)
+	replay.watch([thing])
+	replay.record()
+	for step in 21:
+		thing.position = Vector2(step * 10.0, 0.0)
+		replay._physics_process(1.0 / Replay.RATE)
+	check.call(is_equal_approx(replay.length(), 1.0), "a second is recorded")
+	var ended := [false]
+	replay.finished.connect(func() -> void: ended[0] = true)
+	replay.play(0.5)
+	check.call(thing.position.x == 0.0, "it starts at the start")
+	replay._process(1.0)
+	check.call(is_equal_approx(thing.position.x, 100.0), "half speed is half as far")
+	replay.show_at(0.525)
+	check.call(is_equal_approx(thing.position.x, 105.0), "it is smooth between two samples")
+	replay._process(2.0)
+	check.call(thing.position.x == 200.0 and ended[0] and not replay.playing, "it ends at the end")
+	thing.queue_free()
+	replay.queue_free()

@@ -1,0 +1,140 @@
+extends CanvasLayer
+## Tells new players how something works, once. It is the autoload `GameHints`.
+##     GameHints.teach(&"jump", [&"primary"], "Jump")
+## A hint goes away when the player does it, or after a while. One that was done
+## is remembered in user://hints.cfg and does not come back.
+
+const ControlsRow := preload("res://game/input/controls_row.gd")
+const UI := preload("res://game/ui/ui.gd")
+const FILE := "user://hints.cfg"
+## Seconds a hint stays when nobody does it.
+const STAY := 12.0
+## Seconds the player has to do it before it counts.
+const DONE := 0.35
+
+var showing := &""
+## Tests use their own file.
+var path := FILE:
+	set(value):
+		path = value
+		_load()
+var _waiting: Array = []
+var _known := {}
+var _now: Array = []
+var _left := 0.0
+var _did := 0.0
+var _panel := PanelContainer.new()
+var _row := ControlsRow.new()
+
+
+func _ready() -> void:
+	layer = 6
+	var root := Control.new()
+	add_child(root)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	UI.apply(root)
+	root.add_child(_panel)
+	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_theme_stylebox_override("panel", UI.panel(Color("#132a36d8"), 14, 12))
+	_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_panel.offset_bottom = -28.0
+	_panel.offset_top = -28.0
+	_panel.offset_left = 0.0
+	_panel.offset_right = 0.0
+	_panel.add_child(_row)
+	_panel.hide()
+	_load()
+
+
+## Waits its turn when another hint shows. `mouse` is for things the mouse does,
+## such as "Mouse" for looking around.
+func teach(id: StringName, actions: Array[StringName], words: String, mouse := "") -> void:
+	if _known.has(String(id)) or showing == id or DisplayServer.is_touchscreen_available():
+		return
+	if not _waiting.any(func(hint: Array) -> bool: return hint[0] == id):
+		_waiting.append([id, actions, words, mouse])
+
+
+## Takes away all hints, for example when a level ends.
+func clear() -> void:
+	_waiting.clear()
+	_finish(false)
+
+
+## Shows every hint again, for a new game.
+func forget() -> void:
+	_known.clear()
+	_store()
+
+
+func _process(delta: float) -> void:
+	if showing == &"":
+		if not _waiting.is_empty():
+			_open(_waiting.pop_front())
+		return
+	_left -= delta
+	for action: StringName in _now[1]:
+		if InputMap.has_action(action) and Input.is_action_pressed(action):
+			_did += delta
+			break
+	_panel.modulate.a = minf(1.0, _panel.modulate.a + delta * 4.0)
+	if _did >= DONE or _left <= 0.0:
+		_finish(_did >= DONE)
+
+
+func _input(event: InputEvent) -> void:
+	if showing == &"" or get_tree().paused:
+		return
+	# A short press of a button and a good look around count too.
+	for action: StringName in _now[1]:
+		if InputMap.has_action(action) and event is not InputEventJoypadMotion and event.is_action_pressed(action):
+			_did += DONE * 0.5
+	if event is InputEventMouseMotion and _now[3] != "":
+		_did += (event as InputEventMouseMotion).relative.length() * 0.001
+
+
+func _open(hint: Array) -> void:
+	_now = hint
+	showing = hint[0]
+	_left = STAY
+	_did = 0.0
+	_panel.modulate.a = 0.0
+	_show_words()
+	if not GameControls.device_changed.is_connected(_on_device):
+		GameControls.device_changed.connect(_on_device)
+	_panel.show()
+
+
+func _on_device(_pad: bool) -> void:
+	if showing != &"":
+		_show_words()
+
+
+func _show_words() -> void:
+	var mouse: bool = _now[3] != "" and not GameControls.gamepad
+	_row.show_rows([[_now[3] if mouse else _now[1], _now[2]]])
+
+
+func _finish(done: bool) -> void:
+	if done:
+		_known[String(showing)] = true
+		_store()
+	showing = &""
+	_panel.hide()
+
+
+func _load() -> void:
+	_known.clear()
+	var data := ConfigFile.new()
+	if data.load(path) == OK:
+		for id: String in data.get_value("hints", "done", []):
+			_known[id] = true
+
+
+func _store() -> void:
+	var data := ConfigFile.new()
+	data.set_value("hints", "done", _known.keys())
+	if data.save(path) != OK:
+		push_warning("Could not save which hints were shown.")

@@ -1,0 +1,90 @@
+extends Node
+## Records where things are and plays it back, slower or faster if you like.
+##     replay.watch([car, car.get_node("Body")])
+##     replay.record()
+##     replay.stop()
+##     replay.play(0.5)
+## It keeps places and not key presses, so it also works with physics. Stop
+## your own movement code while `playing` is true, and move the camera freely.
+
+signal finished
+
+## Samples in a second. Between two of them things move in a straight line.
+const RATE := 20.0
+## The oldest part falls away after this many seconds.
+const LONGEST := 300.0
+
+var recording := false
+var playing := false
+var time := 0.0
+var speed := 1.0
+var _things: Array[Node] = []
+var _frames: Array[Array] = []
+var _wait := 0.0
+
+
+## Nodes that are a Node2D or a Node3D. Their place in their parent is kept.
+func watch(things: Array) -> void:
+	_things.assign(things)
+	_frames.clear()
+
+
+func record() -> void:
+	_frames.clear()
+	_wait = 0.0
+	playing = false
+	recording = true
+
+
+func stop() -> void:
+	recording = false
+	if playing:
+		playing = false
+		finished.emit()
+
+
+func length() -> float:
+	return maxf(0.0, (_frames.size() - 1) / RATE)
+
+
+func play(at_speed := 1.0, from := 0.0) -> void:
+	recording = false
+	if _frames.size() < 2:
+		finished.emit()
+		return
+	speed = at_speed
+	time = from
+	playing = true
+	show_at(time)
+
+
+## Puts everything where it was at this second.
+func show_at(second: float) -> void:
+	if _frames.is_empty():
+		return
+	var place := clampf(second * RATE, 0.0, _frames.size() - 1.0)
+	var index := mini(int(place), maxi(0, _frames.size() - 2))
+	var before: Array = _frames[index]
+	var after: Array = _frames[mini(index + 1, _frames.size() - 1)]
+	for number in _things.size():
+		if is_instance_valid(_things[number]) and before[number] != null and after[number] != null:
+			_things[number].set("transform", before[number].interpolate_with(after[number], place - index))
+
+
+func _physics_process(delta: float) -> void:
+	if recording:
+		_wait -= delta
+		if _wait <= 0.0:
+			_wait += 1.0 / RATE
+			_frames.append(_things.map(func(thing: Node) -> Variant:
+				return thing.get("transform") if is_instance_valid(thing) else null))
+			if _frames.size() > LONGEST * RATE:
+				_frames.pop_front()
+
+
+func _process(delta: float) -> void:
+	if playing:
+		time += delta * speed
+		show_at(time)
+		if time >= length():
+			stop()

@@ -55,14 +55,19 @@ func _sync_progress(before: int, effects: bool) -> void:
 	var count := model.collected.size()
 	if count != before:
 		hud.update_progress(count)
-		for index in model.collected:
+<<if .Has "feel">>		if effects:
+			GameFeel.burst(beacon_caps[model.collected[-1]].global_position, MINT)
+<<end>>		for index in model.collected:
 			beacon_caps[index].material_override = _material(MINT, true)
 		if effects:
 			_on_collect(count)
 
 
 func _on_collect(_count: int) -> void:
-<<if .Has "audio">>	GameAudio.play_beacon()
+<<if .Has "feel">>	GameFeel.shake(0.4)
+	GameFeel.rumble(0.3, 0.3, 0.15)
+	GameFeel.pop(hud.score.get_parent())
+<<end>><<if .Has "audio">>	GameAudio.play_beacon()
 <<end>><<if .Has "save">>	GameSave.record_progress(_count)
 <<end>><<if .Has "achievements">>	if _count == 3:
 		Achievements.unlock(&"all_beacons")

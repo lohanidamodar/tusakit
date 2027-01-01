@@ -1,0 +1,36 @@
+extends HBoxContainer
+## Pictures of buttons with words, such as [W][A][S][D] to move.
+##     row.show_rows([[[&"interact"], "use"]])
+## A row can also start with words for the keyboard and mouse, such as "Mouse".
+
+const UI := preload("res://game/ui/ui.gd")
+const ButtonIcon := preload("res://game/input/button_icon.gd")
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	alignment = BoxContainer.ALIGNMENT_CENTER
+	add_theme_constant_override("separation", 9)
+
+
+func show_rows(rows: Array) -> void:
+	for old in get_children():
+		remove_child(old)
+		old.queue_free()
+	for index in rows.size():
+		if index > 0:
+			var gap := Control.new()
+			gap.custom_minimum_size.x = 14
+			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			add_child(gap)
+		var icon := ButtonIcon.new()
+		add_child(icon)
+		if rows[index][0] is String:
+			icon.fixed = [rows[index][0]]
+		else:
+			icon.actions.assign(rows[index][0])
+			icon.refresh()
+		var words := UI.label(rows[index][1], 17)
+		words.add_theme_color_override("font_outline_color", Color("#132a36c0"))
+		words.add_theme_constant_override("outline_size", 7)
+		add_child(words)

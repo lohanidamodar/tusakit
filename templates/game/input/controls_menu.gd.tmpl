@@ -1,0 +1,120 @@
+extends Control
+## The screen to change keys and buttons. Settings opens it.
+
+signal back_requested
+
+const UI := preload("res://game/ui/ui.gd")
+## Waiting for a press ends by itself, so nobody gets stuck without a keyboard.
+const PATIENCE := 6.0
+
+var back_button: Button
+## [action, for the gamepad] for each button, in the order on the screen.
+var slots := {}
+var _note: Label
+var _waiting: Button
+var _left := 0.0
+var _closing_press := false
+
+
+func _ready() -> void:
+	UI.apply(self)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var shade := ColorRect.new()
+	shade.color = Color("#0a1924ef")
+	add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var stack := UI.card(self, 560.0)
+	stack.add_child(UI.label("Controls", 38))
+	_note = UI.label("Choose one to change it.", 16, UI.MUTED)
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(_note)
+	var rows := UI.scroll(stack)
+	for action in GameControls.actions():
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		rows.add_child(row)
+		var words := UI.label(GameControls.name_of(action), 17)
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(words)
+		for pad: bool in [false<<if .Has "gamepad">>, true<<end>>]:
+			var button := Button.new()
+			button.custom_minimum_size = Vector2(138, 42)
+			button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+			button.accessibility_name = "%s, %s" % [GameControls.name_of(action), "gamepad" if pad else "keyboard"]
+			button.pressed.connect(_ask.bind(button))
+			row.add_child(button)
+			slots[button] = [action, pad]
+	UI.button(stack, "Reset to the first controls", _reset)
+	back_button = UI.button(stack, "Back", func() -> void: back_requested.emit(), true)
+	GameControls.bindings_changed.connect(_refresh)
+	GameControls.device_changed.connect(func(_pad: bool) -> void: _refresh())
+	_refresh()
+	hide()
+
+
+func open() -> void:
+	_note.text = "Choose one to change it."
+	show()
+	(slots.keys()[0] as Button).grab_focus()
+
+
+func _ask(button: Button) -> void:
+	if _closing_press:
+		return
+	_waiting = button
+	_left = PATIENCE
+	button.text = "…"
+	_note.text = "Press a gamepad button or move a stick." if slots[button][1] else "Press a key or a mouse button."
+
+
+func _process(delta: float) -> void:
+	_closing_press = false
+	if _waiting != null:
+		_left -= delta
+		if _left <= 0.0 or not is_visible_in_tree():
+			_stop("Nothing changed.")
+
+
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	if _waiting == null:
+		if event.is_action_pressed("ui_cancel") and not event.is_echo():
+			get_viewport().set_input_as_handled()
+			back_requested.emit()
+		return
+	# While it waits, nothing else may answer to the press.
+	if not event is InputEventMouseMotion:
+		get_viewport().set_input_as_handled()
+	if not event.is_pressed() and not event is InputEventJoypadMotion or event.is_echo():
+		return
+	if event.is_action_pressed("pause_game"):
+		_stop("Nothing changed.")
+		return
+	var slot: Array = slots[_waiting]
+	if GameControls.is_pad(event) != slot[1] or not GameControls.can_use(event):
+		return
+	var swapped: StringName = GameControls.rebind(slot[0], event)
+	_stop("Changed." if swapped == &"" else tr("Changed. \"%s\" has the old one now.") % tr(GameControls.name_of(swapped)))
+
+
+func _stop(text: String) -> void:
+	_waiting = null
+	# The same press must not open the next question.
+	_closing_press = true
+	_note.text = text
+	_refresh()
+
+
+func _reset() -> void:
+	GameControls.reset()
+	_note.text = "These are the first controls again."
+
+
+func _refresh() -> void:
+	for button: Button in slots:
+		if button != _waiting:
+			var event := GameControls.event_for(slots[button][0], slots[button][1])
+			button.text = GameControls.label(event) if event != null else "–"

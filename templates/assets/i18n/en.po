@@ -351,3 +351,159 @@ msgstr "Warm welcome"
 
 msgid "Bigger tips"
 msgstr "Bigger tips"
+
+msgid "Language name"
+msgstr "English"
+
+msgid "Controls"
+msgstr "Controls"
+
+msgid "Choose one to change it."
+msgstr "Choose one to change it."
+
+msgid "Press a key or a mouse button."
+msgstr "Press a key or a mouse button."
+
+msgid "Press a gamepad button or move a stick."
+msgstr "Press a gamepad button or move a stick."
+
+msgid "Nothing changed."
+msgstr "Nothing changed."
+
+msgid "Changed."
+msgstr "Changed."
+
+msgid "Changed. \"%s\" has the old one now."
+msgstr "Changed. \"%s\" has the old one now."
+
+msgid "Reset to the first controls"
+msgstr "Reset to the first controls"
+
+msgid "These are the first controls again."
+msgstr "These are the first controls again."
+
+msgid "Move left"
+msgstr "Move left"
+
+msgid "Move right"
+msgstr "Move right"
+
+msgid "Move forward"
+msgstr "Move forward"
+
+msgid "Move back"
+msgstr "Move back"
+
+msgid "Drift"
+msgstr "Drift"
+
+msgid "Jump"
+msgstr "Jump"
+
+msgid "Use"
+msgstr "Use"
+
+msgid "Look left"
+msgstr "Look left"
+
+msgid "Look right"
+msgstr "Look right"
+
+msgid "Look up"
+msgstr "Look up"
+
+msgid "Look down"
+msgstr "Look down"
+
+msgid "Left click"
+msgstr "Left click"
+
+msgid "Right click"
+msgstr "Right click"
+
+msgid "Middle click"
+msgstr "Middle click"
+
+msgid "Mouse"
+msgstr "Mouse"
+
+msgid "Move"
+msgstr "Move"
+
+msgid "Look around"
+msgstr "Look around"
+
+msgid "Drive"
+msgstr "Drive"
+
+msgid "Hold in a bend to drift"
+msgstr "Hold in a bend to drift"
+
+msgid "Text size"
+msgstr "Text size"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Large"
+msgstr "Large"
+
+msgid "Very large"
+msgstr "Very large"
+
+msgid "Color blind help"
+msgstr "Color blind help"
+
+msgid "Off"
+msgstr "Off"
+
+msgid "Red and green (protan)"
+msgstr "Red and green (protan)"
+
+msgid "Red and green (deutan)"
+msgstr "Red and green (deutan)"
+
+msgid "Blue and yellow (tritan)"
+msgstr "Blue and yellow (tritan)"
+
+msgid "Subtitles"
+msgstr "Subtitles"
+
+msgid "Reduce motion"
+msgstr "Reduce motion"
+
+msgid "Screen shake"
+msgstr "Screen shake"
+
+msgid "Vibration"
+msgstr "Vibration"
+
+msgid "Music"
+msgstr "Music"
+
+msgid "Loading"
+msgstr "Loading"
+
+msgid "The kettle whistles"
+msgstr "The kettle whistles"
+
+msgid "The pan sizzles"
+msgstr "The pan sizzles"
+
+msgid "Something burns in the pan"
+msgstr "Something burns in the pan"
+
+msgid "The bell rings"
+msgstr "The bell rings"
+
+msgid "Large wings beat in the dark"
+msgstr "Large wings beat in the dark"
+
+msgid "Watch the race"
+msgstr "Watch the race"
+
+msgid "Demo"
+msgstr "Demo"
+
+msgid "Get the full game"
+msgstr "Get the full game"
