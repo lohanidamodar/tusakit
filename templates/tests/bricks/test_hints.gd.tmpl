@@ -1,0 +1,33 @@
+extends RefCounted
+
+
+func run(tree: SceneTree, check: Callable) -> void:
+	var hints := tree.root.get_node("GameHints")
+	var path: String = hints.path
+	hints.clear()
+	hints.path = "user://tusakit-hints-test-%d.cfg" % OS.get_process_id()
+	hints.teach(&"one", [&"primary"] as Array[StringName], "Jump")
+	hints.teach(&"two", [&"move_left"] as Array[StringName], "Move")
+	hints._process(0.1)
+	check.call(hints.showing == &"one" and hints._panel.visible, "the first hint shows")
+	Input.action_press("primary")
+	for step in 6:
+		if hints.showing == &"one":
+			hints._process(0.1)
+	Input.action_release("primary")
+	check.call(hints.showing != &"one", "a hint goes away when it is done")
+	hints._process(0.1)
+	check.call(hints.showing == &"two", "the next hint waits its turn")
+	hints._process(100.0)
+	check.call(hints.showing == &"", "a hint leaves by itself")
+	# Starting again reads the file: only the one that was done is known.
+	hints.path = hints.path
+	hints.teach(&"one", [&"primary"] as Array[StringName], "Jump")
+	hints._process(0.1)
+	check.call(hints.showing == &"", "a hint that was done does not come back")
+	hints.teach(&"two", [&"move_left"] as Array[StringName], "Move")
+	hints._process(0.1)
+	check.call(hints.showing == &"two", "one that was not done does")
+	hints.clear()
+	DirAccess.remove_absolute(hints.path)
+	hints.path = path

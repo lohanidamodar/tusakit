@@ -1,0 +1,260 @@
+extends Node
+## Knows which device the player uses, and lets them change keys and buttons.
+## It is the autoload `GameControls`.
+##     GameControls.device_changed.connect(...)
+##     GameControls.labels([&"interact"])      # ["E"], or ["X"] on a gamepad
+##     GameControls.rebind(&"interact", event)
+## Every action in the input map can be changed, also the ones you add, except
+## the ones that start with ui_ and the ones in FIXED. So menus always work.
+
+signal device_changed(gamepad: bool)
+signal bindings_changed
+
+const FIXED: Array[StringName] = [&"pause_game"]
+## What the controls screen calls each action. Others get their own name.
+const NAMES := {
+	&"move_left": "Move left", &"move_right": "Move right",
+	&"move_up": "Move forward", &"move_down": "Move back",
+<<if .Racer>>	&"primary": "Drift",
+<<else>>	&"primary": "Jump",
+<<end>>	&"interact": "Use",
+	&"look_left": "Look left", &"look_right": "Look right",
+	&"look_up": "Look up", &"look_down": "Look down",
+}
+const PAD := {
+	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
+	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
+	JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3",
+	JOY_BUTTON_BACK: "View", JOY_BUTTON_START: "Menu",
+	JOY_BUTTON_DPAD_UP: "D-pad ↑", JOY_BUTTON_DPAD_DOWN: "D-pad ↓",
+	JOY_BUTTON_DPAD_LEFT: "D-pad ←", JOY_BUTTON_DPAD_RIGHT: "D-pad →",
+}
+## The same places on other gamepads.
+const PLAYSTATION := {"A": "✕", "B": "○", "X": "□", "Y": "△", "LB": "L1", "RB": "R1", "LT": "L2", "RT": "R2", "View": "Create", "Menu": "Options"}
+const NINTENDO := {"A": "B", "B": "A", "X": "Y", "Y": "X", "LB": "L", "RB": "R", "LT": "ZL", "RT": "ZR", "View": "−", "Menu": "+"}
+const KEYS := {"Up": "↑", "Down": "↓", "Left": "←", "Right": "→", "Escape": "Esc", "Period": ".", "Comma": ","}
+
+## True after a gamepad button or stick, false after a key or the mouse.
+var gamepad := false
+var _pad_id := 0
+var _defaults := {}
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for action in actions():
+		_defaults[action] = InputMap.action_get_events(action)
+	for action: Variant in GameSettings.bindings:
+		var events: Array[InputEvent] = []
+		for text: String in GameSettings.bindings[action]:
+			var event := read(text)
+			if event != null:
+				events.append(event)
+		if _defaults.has(StringName(action)) and not events.is_empty():
+			_put(StringName(action), events)
+
+
+func _input(event: InputEvent) -> void:
+	var pad := event is InputEventJoypadButton \
+		or event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.5
+	if pad:
+		_pad_id = event.device
+	var desk := event is InputEventKey or event is InputEventMouseButton \
+		or event is InputEventMouseMotion and (event as InputEventMouseMotion).relative.length() > 6.0
+	if pad != gamepad and (pad or desk):
+		gamepad = pad
+		device_changed.emit(pad)
+
+
+## Every action the player may change.
+func actions() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for action in InputMap.get_actions():
+		if not String(action).begins_with("ui_") and action not in FIXED and not InputMap.action_get_events(action).is_empty():
+			out.append(action)
+	return out
+
+
+func name_of(action: StringName) -> String:
+	return NAMES.get(action, String(action).capitalize())
+
+
+## The first key or mouse button of an action, or its first gamepad input.
+func event_for(action: StringName, pad: bool) -> InputEvent:
+	for event in InputMap.action_get_events(action):
+		if is_pad(event) == pad:
+			return event
+	return null
+
+
+static func is_pad(event: InputEvent) -> bool:
+	return event is InputEventJoypadButton or event is InputEventJoypadMotion
+
+
+## What the current device calls these actions, for prompts and hints. Four
+## directions on one stick become one name.
+func labels(wanted: Array[StringName]) -> Array[String]:
+	var out: Array[String] = []
+	for action in wanted:
+		if not InputMap.has_action(action):
+			continue
+		var event := event_for(action, gamepad)
+		var text := label(event)
+		if wanted.size() > 1 and event is InputEventJoypadMotion:
+			text = text.get_slice(" ", 0)
+		if not text.is_empty() and text not in out:
+			out.append(text)
+	return out
+
+
+func label(event: InputEvent) -> String:
+	if event is InputEventKey:
+		var code := (event as InputEventKey).physical_keycode
+		if code == KEY_NONE:
+			code = (event as InputEventKey).keycode
+		elif DisplayServer.get_name() != "headless":
+			# The letter that is printed there on this keyboard.
+			var printed := DisplayServer.keyboard_get_label_from_physical(code)
+			code = printed if printed != KEY_NONE else code
+		var text := OS.get_keycode_string(code)
+		return KEYS.get(text, text)
+	if event is InputEventMouseButton:
+		var index := (event as InputEventMouseButton).button_index
+		return tr({MOUSE_BUTTON_LEFT: "Left click", MOUSE_BUTTON_RIGHT: "Right click", MOUSE_BUTTON_MIDDLE: "Middle click"}.get(index, "Mouse %d" % index))
+	if event is InputEventJoypadButton:
+		var index := (event as InputEventJoypadButton).button_index
+		return _brand(PAD.get(index, "Button %d" % index))
+	if event is InputEventJoypadMotion:
+		var motion := event as InputEventJoypadMotion
+		match motion.axis:
+			JOY_AXIS_TRIGGER_LEFT:
+				return _brand("LT")
+			JOY_AXIS_TRIGGER_RIGHT:
+				return _brand("RT")
+		var stick := "LS" if motion.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y] else "RS"
+		var across := motion.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_RIGHT_X]
+		return "%s %s" % [stick, ("→" if across else "↓") if motion.axis_value > 0.0 else ("←" if across else "↑")]
+	return ""
+
+
+func _brand(text: String) -> String:
+	var pad_name := Input.get_joy_name(_pad_id).to_lower()
+	for word: String in ["ps3", "ps4", "ps5", "playstation", "dualshock", "dualsense", "sony"]:
+		if word in pad_name:
+			return PLAYSTATION.get(text, text)
+	for word: String in ["nintendo", "switch", "joy-con"]:
+		if word in pad_name:
+			return NINTENDO.get(text, text)
+	return text
+
+
+## Whether a press can be given to an action. Escape and the menu button always
+## pause, so the player can never lock themselves out.
+static func can_use(event: InputEvent) -> bool:
+	if event is InputEventKey:
+		return (event as InputEventKey).physical_keycode not in [KEY_NONE, KEY_ESCAPE]
+	if event is InputEventMouseButton:
+		return (event as InputEventMouseButton).button_index not in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]
+	if event is InputEventJoypadButton:
+		return (event as InputEventJoypadButton).button_index not in [JOY_BUTTON_START, JOY_BUTTON_GUIDE]
+	return event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.6
+
+
+## Gives a key or button to an action. If another action has it as its first
+## one, the two swap. Returns that other action, or "".
+func rebind(action: StringName, event: InputEvent) -> StringName:
+	if not can_use(event) or not _defaults.has(action):
+		return &""
+	var fresh := read(write(event))
+	var pad := is_pad(fresh)
+	var old := event_for(action, pad)
+	var swapped := &""
+	for other in actions():
+		if other == action:
+			continue
+		var events := InputMap.action_get_events(other)
+		for index in events.size():
+			if write(events[index]) != write(fresh):
+				continue
+			if old != null and event_for(other, pad) == events[index]:
+				events[index] = old
+				swapped = other
+			else:
+				# A second key, such as an arrow. The action keeps its first.
+				events.remove_at(index)
+			_put(other, events)
+			break
+	var mine := InputMap.action_get_events(action)
+	mine = mine.filter(func(each: InputEvent) -> bool: return write(each) != write(fresh))
+	var at := mine.find(old)
+	if at >= 0:
+		mine[at] = fresh
+	else:
+		mine.push_front(fresh)
+	_put(action, mine)
+	_store()
+	return swapped
+
+
+func reset() -> void:
+	for action: StringName in _defaults:
+		_put(action, _defaults[action])
+	_store()
+
+
+func _put(action: StringName, events: Array[InputEvent]) -> void:
+	InputMap.action_erase_events(action)
+	for event in events:
+		InputMap.action_add_event(action, event)
+
+
+func _store() -> void:
+	var changed := {}
+	for action: StringName in _defaults:
+		var now := InputMap.action_get_events(action).map(write)
+		if now != _defaults[action].map(write):
+			changed[String(action)] = now
+	GameSettings.set_bindings(changed)
+	bindings_changed.emit()
+
+
+## An input as text for the settings file, such as "key:69" or "axis:0:-1".
+static func write(event: InputEvent) -> String:
+	if event is InputEventKey:
+		var key := event as InputEventKey
+		return "key:%d" % (key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode)
+	if event is InputEventMouseButton:
+		return "mouse:%d" % (event as InputEventMouseButton).button_index
+	if event is InputEventJoypadButton:
+		return "button:%d" % (event as InputEventJoypadButton).button_index
+	if event is InputEventJoypadMotion:
+		var motion := event as InputEventJoypadMotion
+		return "axis:%d:%d" % [motion.axis, 1 if motion.axis_value > 0.0 else -1]
+	return ""
+
+
+static func read(text: String) -> InputEvent:
+	var parts := text.split(":")
+	if parts.size() < 2 or not parts[1].is_valid_int():
+		return null
+	var number := int(parts[1])
+	var event: InputEvent
+	match parts[0]:
+		"key":
+			event = InputEventKey.new()
+			event.physical_keycode = number
+		"mouse":
+			event = InputEventMouseButton.new()
+			event.button_index = number
+		"button":
+			event = InputEventJoypadButton.new()
+			event.button_index = number
+		"axis":
+			event = InputEventJoypadMotion.new()
+			event.axis = number
+			event.axis_value = -1.0 if parts.size() > 2 and parts[2] == "-1" else 1.0
+		_:
+			return null
+	# Any gamepad, and any keyboard.
+	event.device = -1
+	return event

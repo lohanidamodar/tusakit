@@ -1,0 +1,21 @@
+# Connections for your AI
+
+`.mcp.json` lists tools that an AI can use while it works on this game. Claude Code
+reads it by itself and asks you once if it may use them.
+
+| Name | What for | Address |
+|---|---|---|
+<<if .Has "shilpa">>| `shilpa-studio` | 3D models: props, houses, people, animals | `https://shilpastudio.appwrite.network/mcp` |
+<<end>><<if .Has "wavatlas">>| `wavatlas` | Find sound packs and check their licences | `https://wavatlas.appwrite.network/api/mcp` |
+<<end>>
+They hold no keys. Shilpa Studio asks you to sign in. In Claude Code, type `/mcp`
+and choose it.
+
+For Codex:
+
+<<if .Has "shilpa">>    codex mcp add shilpa-studio --url https://shilpastudio.appwrite.network/mcp
+<<end>><<if .Has "wavatlas">>    codex mcp add wavatlas --url https://wavatlas.appwrite.network/api/mcp
+<<end>>
+Cursor reads the same list from `.cursor/mcp.json`, so copy the file there.
+
+To remove a connection, delete its part of `.mcp.json`.

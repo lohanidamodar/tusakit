@@ -1,0 +1,16 @@
+extends RefCounted
+
+
+func run(tree: SceneTree, check: Callable) -> void:
+	var loading := tree.root.get_node("GameLoading")
+	tree.paused = true
+	loading.go("res://main.tscn")
+	check.call(loading.busy and loading.visible, "the loading screen shows at once")
+	loading.go("res://main.tscn")
+	await loading.finished
+	check.call(tree.current_scene != null and tree.current_scene.scene_file_path == "res://main.tscn", "the new scene is open")
+	check.call(not tree.paused and not loading.busy, "the new scene runs")
+	tree.current_scene.queue_free()
+	await tree.process_frame
+<<if .Has "hints">>	tree.root.get_node("GameHints").clear()
+<<end>>

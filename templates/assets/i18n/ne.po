@@ -351,3 +351,159 @@ msgstr "न्यानो स्वागत"
 
 msgid "Bigger tips"
 msgstr "बढी बक्सिस"
+
+msgid "Language name"
+msgstr "नेपाली"
+
+msgid "Controls"
+msgstr "नियन्त्रण"
+
+msgid "Choose one to change it."
+msgstr "फेर्न एउटा छान्नुहोस्।"
+
+msgid "Press a key or a mouse button."
+msgstr "कुनै कुञ्जी वा माउसको बटन थिच्नुहोस्।"
+
+msgid "Press a gamepad button or move a stick."
+msgstr "गेमप्याडको बटन थिच्नुहोस् वा स्टिक चलाउनुहोस्।"
+
+msgid "Nothing changed."
+msgstr "केही फेरिएन।"
+
+msgid "Changed."
+msgstr "फेरियो।"
+
+msgid "Changed. \"%s\" has the old one now."
+msgstr "फेरियो। पुरानो अब \"%s\" मा गयो।"
+
+msgid "Reset to the first controls"
+msgstr "सुरुकै नियन्त्रणमा फर्काउनुहोस्"
+
+msgid "These are the first controls again."
+msgstr "नियन्त्रण सुरुकै जस्तो भयो।"
+
+msgid "Move left"
+msgstr "बायाँ जानुहोस्"
+
+msgid "Move right"
+msgstr "दायाँ जानुहोस्"
+
+msgid "Move forward"
+msgstr "अगाडि जानुहोस्"
+
+msgid "Move back"
+msgstr "पछाडि जानुहोस्"
+
+msgid "Drift"
+msgstr "ड्रिफ्ट"
+
+msgid "Jump"
+msgstr "उफ्रनुहोस्"
+
+msgid "Use"
+msgstr "चलाउनुहोस्"
+
+msgid "Look left"
+msgstr "बायाँ हेर्नुहोस्"
+
+msgid "Look right"
+msgstr "दायाँ हेर्नुहोस्"
+
+msgid "Look up"
+msgstr "माथि हेर्नुहोस्"
+
+msgid "Look down"
+msgstr "तल हेर्नुहोस्"
+
+msgid "Left click"
+msgstr "बायाँ क्लिक"
+
+msgid "Right click"
+msgstr "दायाँ क्लिक"
+
+msgid "Middle click"
+msgstr "बीचको क्लिक"
+
+msgid "Mouse"
+msgstr "माउस"
+
+msgid "Move"
+msgstr "हिँड्नुहोस्"
+
+msgid "Look around"
+msgstr "वरिपरि हेर्नुहोस्"
+
+msgid "Drive"
+msgstr "हाँक्नुहोस्"
+
+msgid "Hold in a bend to drift"
+msgstr "मोडमा थिचिराखे ड्रिफ्ट हुन्छ"
+
+msgid "Text size"
+msgstr "अक्षरको आकार"
+
+msgid "Normal"
+msgstr "सामान्य"
+
+msgid "Large"
+msgstr "ठूलो"
+
+msgid "Very large"
+msgstr "धेरै ठूलो"
+
+msgid "Color blind help"
+msgstr "रङ छुट्याउन सहयोग"
+
+msgid "Off"
+msgstr "बन्द"
+
+msgid "Red and green (protan)"
+msgstr "रातो र हरियो (प्रोटान)"
+
+msgid "Red and green (deutan)"
+msgstr "रातो र हरियो (ड्युटान)"
+
+msgid "Blue and yellow (tritan)"
+msgstr "नीलो र पहेँलो (ट्रिटान)"
+
+msgid "Subtitles"
+msgstr "सबटाइटल"
+
+msgid "Reduce motion"
+msgstr "चाल घटाउनुहोस्"
+
+msgid "Screen shake"
+msgstr "स्क्रिनको हल्लाइ"
+
+msgid "Vibration"
+msgstr "कम्पन"
+
+msgid "Music"
+msgstr "सङ्गीत"
+
+msgid "Loading"
+msgstr "लोड हुँदै"
+
+msgid "The kettle whistles"
+msgstr "चियादानी सुसेल्छ"
+
+msgid "The pan sizzles"
+msgstr "कराही झ्वाइँ गर्छ"
+
+msgid "Something burns in the pan"
+msgstr "कराहीमा केही डढ्दै छ"
+
+msgid "The bell rings"
+msgstr "घण्टी बज्छ"
+
+msgid "Large wings beat in the dark"
+msgstr "अँध्यारोमा ठूला पखेटा फडफडाउँछन्"
+
+msgid "Watch the race"
+msgstr "दौड फेरि हेर्नुहोस्"
+
+msgid "Demo"
+msgstr "डेमो"
+
+msgid "Get the full game"
+msgstr "पूरा खेल लिनुहोस्"

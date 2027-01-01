@@ -11,6 +11,8 @@ enum { PLAYING, CHOOSING, LOST, WON }
 
 var state := PLAYING
 var time := 0.0
+## Seconds until dawn. A demo can have a shorter night.
+var length: float = Balance.NIGHT
 var at := Vector2.ZERO
 var facing := Vector2.DOWN
 var health: float = Balance.PLAYER.health
@@ -83,7 +85,7 @@ func tick(delta: float, direction: Vector2) -> void:
 	if state != PLAYING:
 		return
 	time += delta
-	if time >= Balance.NIGHT:
+	if time >= length:
 		state = WON
 		events.append([&"won", at])
 		return

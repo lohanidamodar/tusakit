@@ -76,7 +76,7 @@ func refresh(model: Night) -> void:
 	_light.max_value = model.light_needed()
 	_light.value = model.light
 	_level.text = str(model.level)
-	var left := ceili(Balance.NIGHT - model.time)
+	var left := ceili(model.length - model.time)
 	_clock.text = "%d:%02d" % [left / 60, left % 60]
 
 
@@ -109,6 +109,9 @@ func show_result(model: Night) -> void:
 	again_button = UI.button(stack, "Play again", again.emit, true)
 	focus.append(again_button)
 <<if .Has "menu">>	focus.append(UI.button(stack, "Main menu", title.emit))
+<<end>><<if .Has "demo">>	var store := preload("res://game/demo/demo.gd").add_button(stack)
+	if store != null:
+		focus.append(store)
 <<end>>	UI.link_focus(focus)
 	again_button.grab_focus()
 

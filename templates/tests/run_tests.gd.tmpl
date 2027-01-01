@@ -49,7 +49,8 @@ func _run() -> void:
 	_check(not settings.visible and settings_button.has_focus(), "settings restores main menu focus")
 <<end>>	play.pressed.emit()
 	await scene_changed
-	var game := current_scene
+<<if .Has "loading">>	await root.get_node("GameLoading").finished
+<<end>>	var game := current_scene
 <<else>>	var main: PackedScene = load("res://main.tscn")
 	var game := main.instantiate()
 	root.add_child(game)
@@ -119,13 +120,12 @@ func _run() -> void:
 
 <<end>><<if .Has "locale">>func _test_catalogs() -> void:
 	var english: Translation = load("res://assets/i18n/en.po")
-	var nepali: Translation = load("res://assets/i18n/ne.po")
 	var loaded := TranslationServer.get_loaded_locales()
 	_check("en" in loaded and "ne" in loaded, "English and Nepali catalogs are registered")
 	_check(english.get_message_count() > 0, "English catalog has messages")
-	for message in english.get_message_list():
-		_check(not String(nepali.get_message(message)).is_empty(), "Nepali message: " + message)
 	var locale_service := root.get_node("GameLocale")
+	for code: String in locale_service.languages:
+		_test_catalog(code, english)
 	var previous := TranslationServer.get_locale()
 	locale_service.call("set_language", "ne-NP")
 	_check(TranslationServer.get_locale() == "ne", "regional Nepali resolves to ne")
@@ -134,6 +134,23 @@ func _run() -> void:
 	_check(TranslationServer.get_locale() == "en", "unsupported locales fall back to English")
 	_check(TranslationServer.translate(&"Resume") == &"Resume", "English string lookup")
 	locale_service.call("set_language", previous)
+
+
+## A missing line shows in English, so it is only reported. A line with other
+## placeholders would break the text in the game.
+func _test_catalog(code: String, english: Translation) -> void:
+	var catalog: Translation = load("res://assets/i18n/%s.po" % code)
+	var marks := RegEx.create_from_string("%[-+0-9.]*[a-z%]|\\{[a-z_0-9]*\\}")
+	var found := func(text: String) -> Array: return marks.search_all(text).map(func(each: RegExMatch) -> String: return each.get_string())
+	var missing := 0
+	for message in english.get_message_list():
+		var words := String(catalog.get_message(message))
+		if words.is_empty():
+			missing += 1
+		else:
+			_check(found.call(words) == found.call(String(english.get_message(message))), "%s placeholders: %s" % [code, message])
+	if missing > 0:
+		print("LANGUAGE %s: %d of %d lines are not translated yet" % [code, missing, english.get_message_count()])
 
 
 <<if and (.Has "settings") (.Has "menu")>>func _test_language_picker(screen: Control) -> void:

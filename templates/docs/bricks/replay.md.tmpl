@@ -1,0 +1,15 @@
+# Replay
+
+```gdscript
+var replay := preload("res://game/replay/replay.gd").new()
+add_child(replay)
+replay.watch([car, car.get_node("Body")])
+replay.record()
+replay.stop()
+replay.play(0.5)    # half speed
+```
+
+It keeps places twenty times a second. Stop your own movement code while
+`replay.playing` is true. Move the camera freely. Watch a child too if it moves by
+itself, such as a wheel. Things that appear or go away during the recording are
+not part of it.

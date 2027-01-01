@@ -1,0 +1,149 @@
+extends Node
+## Small answers to what the player does. It is the autoload `GameFeel`.
+##     GameFeel.shake(0.5)                 # 0 to 1
+##     GameFeel.pop(button)                # a short swell
+##     GameFeel.rumble(0.3, 0.6, 0.15)     # weak motor, strong motor, seconds
+##     GameFeel.burst(position, Color.ORANGE)
+##     GameFeel.stop(0.06)                 # the world holds its breath
+## All of them follow the player's choices in Settings, so the game never has to
+## ask. With "Reduce motion" (the comfort brick) there is no shake, no swell and no stop.
+
+## How far the view moves at most, in metres or in pixels, and how fast it calms.
+const SHAKE := <<if .Is2D>>14.0<<else>>0.22<<end>>
+const CALM := 1.9
+const MOST_BURSTS := 12
+
+var trauma := 0.0
+var _noise := FastNoiseLite.new()
+var _time := 0.0
+var _moved: Node
+var _bursts := 0
+
+
+func _ready() -> void:
+	_noise.frequency = 1.0
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	if trauma > 0.0 or _moved != null:
+		trauma = maxf(0.0, trauma - CALM * delta)
+		_move_view(trauma * trauma * SHAKE)
+
+
+func reduced() -> bool:
+	return <<if .Has "comfort">>GameSettings.reduce_motion<<else>>false<<end>>
+
+
+## Adds up when several come at once, up to 1.
+func shake(strength: float) -> void:
+	if not reduced():
+		trauma = clampf(trauma + strength<<if .Has "settings">> * GameSettings.shake<<end>>, 0.0, 1.0)
+
+
+## `thing` is a Control, a Node2D or a Node3D.
+func pop(thing: Node, amount := 0.15, seconds := 0.22) -> void:
+	if reduced() or not is_instance_valid(thing):
+		return
+	# Popping again before the end must not grow it.
+	var old: Variant = thing.get_meta(&"pop") if thing.has_meta(&"pop") else null
+	var rest: Variant = thing.get("scale")
+	if old is Array:
+		rest = old[0]
+		(old[1] as Tween).kill()
+	if thing is Control:
+		(thing as Control).pivot_offset = (thing as Control).size * 0.5
+	thing.set("scale", rest * (1.0 + amount))
+	var tween := thing.create_tween()
+	tween.tween_property(thing, "scale", rest, seconds).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_callback(thing.remove_meta.bind(&"pop"))
+	thing.set_meta(&"pop", [rest, tween])
+
+
+func rumble(weak: float, strong: float, seconds: float) -> void:
+<<if .Has "settings">>	if not GameSettings.vibration:
+		return
+<<end>><<if .Has "controls">>	if GameControls.gamepad:
+		for pad in Input.get_connected_joypads():
+			Input.start_joy_vibration(pad, weak, strong, seconds)
+<<else>>	for pad in Input.get_connected_joypads():
+		Input.start_joy_vibration(pad, weak, strong, seconds)
+<<end>>	if OS.has_feature("mobile"):
+		Input.vibrate_handheld(roundi(seconds * 1000.0), clampf(maxf(weak, strong), 0.05, 1.0))
+
+
+## Stops game time for a moment, for a heavy hit.
+func stop(seconds: float) -> void:
+	if reduced() or Engine.time_scale < 1.0:
+		return
+	Engine.time_scale = 0.05
+	await get_tree().create_timer(seconds, true, false, true).timeout
+	Engine.time_scale = 1.0
+
+
+## A handful of bits that fly up and fall. It cleans up after itself.
+<<if .Is2D>>func burst(at: Vector2, color: Color, count := 14, size := 6.0, speed := 220.0) -> void:
+<<else>>func burst(at: Vector3, color: Color, count := 14, size := 0.07, speed := 3.0) -> void:
+<<end>>	var scene := get_tree().current_scene
+	if scene == null or _bursts >= MOST_BURSTS:
+		return
+	_bursts += 1
+	var bits := <<if .Is2D>>CPUParticles2D<<else>>CPUParticles3D<<end>>.new()
+	bits.emitting = false
+	bits.one_shot = true
+	bits.explosiveness = 1.0
+	bits.amount = count
+	bits.lifetime = 0.6
+	bits.spread = 70.0
+	bits.initial_velocity_min = speed * 0.5
+	bits.initial_velocity_max = speed
+	var fade := Curve.new()
+	fade.add_point(Vector2(0, 1))
+	fade.add_point(Vector2(1, 0))
+	bits.scale_amount_curve = fade
+<<if .Is2D>>	bits.direction = Vector2.UP
+	bits.gravity = Vector2(0, speed * 2.5)
+	bits.scale_amount_min = size * 0.6
+	bits.scale_amount_max = size
+	bits.color = color
+<<else>>	bits.direction = Vector3.UP
+	bits.gravity = Vector3.DOWN * speed * 2.5
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = color
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var bit := BoxMesh.new()
+	bit.size = Vector3.ONE * size
+	bit.material = paint
+	bits.mesh = bit
+<<end>>	scene.add_child(bits)
+	bits.global_position = at
+	bits.emitting = true
+	bits.tree_exited.connect(func() -> void: _bursts -= 1)
+	bits.finished.connect(bits.queue_free)
+
+
+# Uses the camera's own offset, so it never fights the script that moves it.
+func _move_view(far: float) -> void:
+	var camera: Node = get_viewport().<<if .Is2D>>get_camera_2d()<<else>>get_camera_3d()<<end>>
+	if _moved != null and (_moved != camera or far <= 0.0):
+		if is_instance_valid(_moved):
+			_offset(_moved, Vector2.ZERO)
+		_moved = null
+<<if .Is2D>>	if camera == null:
+		# A 2D scene without a camera: move the picture itself.
+		get_viewport().canvas_transform.origin = _wobble() * far
+		return
+<<end>>	if camera != null and far > 0.0:
+		_offset(camera, _wobble() * far)
+		_moved = camera
+
+
+func _wobble() -> Vector2:
+	return Vector2(_noise.get_noise_2d(_time * 14.0, 0.0), _noise.get_noise_2d(0.0, _time * 14.0)) * 2.0
+
+
+func _offset(camera: Node, by: Vector2) -> void:
+<<if .Is2D>>	(camera as Camera2D).offset = by
+<<else>>	(camera as Camera3D).h_offset = by.x
+	(camera as Camera3D).v_offset = by.y
+<<end>>

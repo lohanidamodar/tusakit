@@ -1,0 +1,23 @@
+extends RefCounted
+
+const Demo := preload("res://game/demo/demo.gd")
+
+
+func run(tree: SceneTree, check: Callable) -> void:
+	var stack := VBoxContainer.new()
+	tree.root.add_child(stack)
+	Demo.forced = 0
+	check.call(not Demo.on() and Demo.add_button(stack) == null, "the full game has no shop button")
+	Demo.forced = 1
+	check.call((Demo.add_button(stack) != null) == (not Demo.STORE_URL.is_empty()), "the demo has one when there is a shop page")
+<<if not .Starter>>	var game: Node = load("res://main.tscn").instantiate()
+	tree.root.add_child(game)
+	await tree.process_frame
+<<if .Shop>>	check.call(game.shop.days == Demo.DAYS, "the demo has fewer days")
+<<else if .Racer>>	check.call(game.rally.race.laps == Demo.LAPS, "the demo has fewer laps")
+<<else if .Survivors>>	check.call(game.model.length == Demo.SECONDS, "the demo night is shorter")
+<<end>>	game.queue_free()
+	await tree.process_frame
+<<if .Has "pause">>	tree.paused = false
+<<end>><<end>>	Demo.forced = -1
+	stack.queue_free()

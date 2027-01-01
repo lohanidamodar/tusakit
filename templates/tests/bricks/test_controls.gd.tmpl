@@ -1,0 +1,76 @@
+extends RefCounted
+
+const Menu := preload("res://game/input/controls_menu.gd")
+const ButtonIcon := preload("res://game/input/button_icon.gd")
+
+
+func run(tree: SceneTree, check: Callable) -> void:
+	var controls := tree.root.get_node("GameControls")
+	var settings := tree.root.get_node("GameSettings")
+	var path: String = settings.settings_path
+	settings.settings_path = "user://tusakit-controls-test-%d.cfg" % OS.get_process_id()
+
+	# An input survives the trip to the settings file.
+	for text: String in ["key:69", "mouse:1", "button:3", "axis:4:1", "axis:0:-1"]:
+		check.call(controls.write(controls.read(text)) == text, "an input is stored and read: " + text)
+	for text: String in ["", "key", "key:x", "nonsense:4"]:
+		check.call(controls.read(text) == null, "a broken input is ignored: " + text)
+
+	# A free key replaces only the first one.
+	controls.rebind(&"primary", controls.read("key:%d" % KEY_K))
+	check.call(_pressed(controls.read("key:%d" % KEY_K), &"primary"), "the new key works")
+	check.call(not _pressed(controls.read("key:%d" % KEY_SPACE), &"primary"), "the old key does not")
+	var data := ConfigFile.new()
+	data.load(settings.settings_path)
+	check.call(data.get_value("settings", "bindings", {}).keys() == ["primary"], "only the changed action is stored")
+
+	# A key that is in use swaps, so no action loses its key.
+	var other: StringName = controls.rebind(&"primary", controls.read("key:%d" % KEY_W))
+	check.call(other == &"move_up", "a used key swaps")
+	check.call(_pressed(controls.read("key:%d" % KEY_K), &"move_up"), "the other action gets the old key")
+	check.call(_pressed(controls.read("key:%d" % KEY_UP), &"move_up"), "its second key stays")
+
+	controls.rebind(&"primary", controls.read("key:%d" % KEY_ESCAPE))
+	check.call(not _pressed(controls.read("key:%d" % KEY_ESCAPE), &"primary"), "Escape stays for pause")
+	check.call(&"pause_game" not in controls.actions(), "pause cannot be changed")
+
+	# The pictures follow the device and the change.
+	var icon := ButtonIcon.new()
+	tree.root.add_child(icon)
+	icon.actions = [&"primary"] as Array[StringName]
+	check.call(icon.shown == ["W"], "the picture shows the new key")
+	controls.reset()
+	check.call(icon.shown == ["Space"], "reset brings the first controls back")
+<<if .Has "gamepad">>	var button := InputEventJoypadButton.new()
+	button.button_index = JOY_BUTTON_Y
+	button.pressed = true
+	controls._input(button)
+	check.call(controls.gamepad and icon.shown == ["A"], "a gamepad press shows gamepad pictures")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_Q
+	key.pressed = true
+	controls._input(key)
+	check.call(not controls.gamepad and icon.shown == ["Space"], "a key shows keys again")
+<<end>>	icon.queue_free()
+
+	# The screen asks, and takes the next press.
+	var menu := Menu.new()
+	tree.root.add_child(menu)
+	menu.open()
+	var slot: Button = menu.slots.keys().filter(func(each: Button) -> bool: return menu.slots[each] == [&"primary", false])[0]
+	slot.pressed.emit()
+	var press: InputEventKey = controls.read("key:%d" % KEY_J)
+	press.pressed = true
+	menu._input(press)
+	check.call(slot.text == "J" and _pressed(press, &"primary"), "the controls screen changes a key")
+	menu.queue_free()
+	controls.reset()
+	DirAccess.remove_absolute(settings.settings_path)
+	settings.settings_path = path
+
+
+func _pressed(event: InputEvent, action: StringName) -> bool:
+	# What a real keyboard sends, with its own device number.
+	var press := InputEventKey.new()
+	press.physical_keycode = (event as InputEventKey).physical_keycode
+	return InputMap.event_is_action(press, action)

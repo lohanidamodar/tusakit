@@ -62,12 +62,16 @@ func _on_used(_by: Node3D, item: Interactable) -> void:
 		&"lamp_1", &"lamp_2", &"lamp_3":
 			if quest.mark(item.id):
 				_chime()
-			else:
+<<if .Has "feel">>				GameFeel.burst(item.global_position, Color("#ffc873"))
+				GameFeel.rumble(0.4, 0.1, 0.2)
+<<end>>			else:
 				dialogue.say(Story.NO_OIL)
 		&"bell":
 			world.get_node("Bell").ring()
 			_chime()
-		&"water":
+<<if .Has "feel">>			GameFeel.rumble(0.2, 0.3, 0.3)
+<<end>><<if .Has "comfort">>			GameComfort.subtitle("The bell rings", 2.0)
+<<end>>		&"water":
 			dialogue.say(Story.WATER)
 		&"seat":
 			dialogue.say(Story.SEAT)

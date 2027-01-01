@@ -1,4 +1,4 @@
-# English and Nepali
+# Languages
 
 The starter ships with English (`en`) and Nepali (`ne`) gettext catalogs in
 `assets/i18n/`. It starts in the system language when supported and falls
@@ -17,9 +17,22 @@ Use `tr("Your message")` when building display strings in code and translate
 the format string before inserting values. Keep project names and player
 input as literal text.
 
-To add a language, copy a catalog, update its `Language` header, and register
-the new file and its display name in `game/services/locale.gd`. The shared UI
-theme supplies the bundled Noto Sans Devanagari font as a fallback to keep
-Latin and Devanagari text available in the same control.
+## Add a language
+
+    tusakit language hi हिन्दी
+
+This makes `assets/i18n/hi.po` with every line of the English catalog and empty
+translations. The language is in the game's list as soon as Godot has imported the
+file, with no code to change. A line without a translation shows in English. Fill
+them in by hand, or ask your AI to, and have a person who speaks the language read
+it. Run the same command again after you wrote new English text. It adds the new
+lines and keeps what is there.
+
+The tests say how many lines each language still misses. They fail if a
+translation lost a placeholder such as `%d`.
+
+The bundled fonts have Latin and Devanagari letters. For another script, put a
+font with its letters in `assets/fonts/`, and the game uses it where the others
+have no letter. Right-to-left languages also need a look at each screen.
 
 [Godot gettext documentation](https://docs.godotengine.org/en/stable/tutorials/i18n/localization_using_gettext.html)

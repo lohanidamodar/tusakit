@@ -12,35 +12,47 @@ type brick struct {
 	name, about string
 	only3D      bool
 	paths       []string
+	// needs are other bricks that come along.
+	needs    []string
+	autoload bool
 }
 
 var bricks = []brick{
-	{"menu", "Main menu", false, []string{"game/ui/main_menu.tscn", "game/ui/main_menu.gd"}},
-	{"pause", "Pause menu, also when the window loses focus", false, []string{"game/services/pause.gd", "game/ui/pause_menu.gd"}},
-	{"settings", "Settings screen for sound, display and language", false, []string{"game/services/settings.gd", "game/ui/settings_menu.gd"}},
-	{"save", "Saved progress with a version number", false, []string{"game/services/save.gd"}},
-	{"audio", "Audio buses and a sample sound", false, []string{"default_bus_layout.tres", "game/services/audio_feedback.gd"}},
-	{"perf", "Frame rate display in debug builds", false, []string{"game/ui/perf_hud.gd"}},
-	{"touch", "Touch stick", false, []string{"game/ui/touch_joystick.gd"}},
-	{"gamepad", "Gamepad buttons and sticks", false, nil},
-	{"locale", "English and Nepali text", false, []string{"game/services/locale.gd", "docs/LOCALIZATION.md"}},
-	{"achievements", "Achievement stub", false, []string{"game/services/achievements.gd"}},
-	{"steam", "GodotSteam stub", false, []string{"game/services/steam.gd", "docs/STEAM.md"}},
-	{"vat", "Large animated crowds from vertex textures", false, []string{"game/crowds/vat_crowd.gd", "game/crowds/vat_crowd.gdshader", "docs/VAT.md"}},
-	{"shilpa", "Import settings for Shilpa Studio kits", false, []string{"assets/shilpa/README.md", "assets/shilpa/vat_texture.import.example", "tools/shilpa_glb_import.gd"}},
-	{"theme", "Editable UI theme", false, []string{"game/ui/starter_theme.tres", "docs/THEME.md"}},
-	{"interact", "Walk up to things and use them, with a prompt", true, []string{"game/interact/interactable.gd", "game/interact/interactor.gd", "game/interact/interact_prompt.gd", "tests/bricks/test_interact.gd", "docs/bricks/interact.md"}},
-	{"dialogue", "Dialogue box for people and thoughts", false, []string{"game/dialogue/dialogue_box.gd", "tests/bricks/test_dialogue.gd", "docs/bricks/dialogue.md"}},
-	{"quest", "Quest steps that save and restore", false, []string{"game/quest/quest.gd", "tests/bricks/test_quest.gd", "docs/bricks/quest.md"}},
-	{"swarm", "Hundreds of moving things without a node for each", true, []string{"game/swarm/spatial_grid.gd", "game/swarm/swarm_view.gd", "tests/bricks/test_swarm.gd", "docs/bricks/swarm.md"}},
-	{"waves", "A table of who arrives when", false, []string{"game/waves/waves.gd", "tests/bricks/test_waves.gd", "docs/bricks/waves.md"}},
-	{"upgrades", "Upgrades with ranks, and cards to pick one of three", false, []string{"game/upgrades/upgrades.gd", "game/upgrades/upgrade_picker.gd", "tests/bricks/test_upgrades.gd", "docs/bricks/upgrades.md"}},
-	{"track", "A closed track from a few points, with its road and a way to find where you are on it", false, []string{"game/track/track.gd", "tests/bricks/test_track.gd", "docs/bricks/track.md"}},
-	{"race", "Countdown, laps, places and times", false, []string{"game/race/race.gd", "tests/bricks/test_race.gd", "docs/bricks/race.md"}},
-	{"orders", "People who come, want things and wait for a while", false, []string{"game/orders/orders.gd", "tests/bricks/test_orders.gd", "docs/bricks/orders.md"}},
-	{"stations", "Things that take time, get ready and can spoil, such as a stove", false, []string{"game/stations/station.gd", "tests/bricks/test_stations.gd", "docs/bricks/stations.md"}},
-	{"notes", "Debug tool: press F3, fly around and pin notes to things", true, []string{"game/debug/notes.gd", "game/debug/note_store.gd", "game/debug/note_picker.gd", "game/debug/note_hand.gd", "game/debug/note_shapes.gd", "game/debug/note_panel.gd", "tools/notes.gd", "tests/bricks/test_notes.gd", "docs/bricks/notes.md"}},
-	{"sample", "The three beacons sample of the starter template", false, []string{"tools/bot.gd"}},
+	{"menu", "Main menu", false, []string{"game/ui/main_menu.tscn", "game/ui/main_menu.gd"}, nil, false},
+	{"pause", "Pause menu, also when the window loses focus", false, []string{"game/services/pause.gd", "game/ui/pause_menu.gd"}, nil, true},
+	{"settings", "Settings screen for sound, display and language", false, []string{"game/services/settings.gd", "game/ui/settings_menu.gd"}, nil, true},
+	{"controls", "Change keys and gamepad buttons, and button pictures that follow the device", false, []string{"game/input/controls.gd", "game/input/controls_menu.gd", "game/input/controls_row.gd", "game/input/button_icon.gd", "tests/bricks/test_controls.gd", "docs/bricks/controls.md"}, []string{"settings"}, true},
+	{"comfort", "Larger text, subtitles, help for color blind players and less motion", false, []string{"game/comfort/comfort.gd", "game/comfort/color_help.gdshader", "tests/bricks/test_comfort.gd", "docs/bricks/comfort.md"}, []string{"settings"}, true},
+	{"save", "Saved progress with a version number", false, []string{"game/services/save.gd"}, nil, true},
+	{"audio", "Audio buses and a sample sound", false, []string{"default_bus_layout.tres", "game/services/audio_feedback.gd"}, nil, true},
+	{"music", "Background music with soft changes, and its own volume", false, []string{"game/music/music.gd", "tests/bricks/test_music.gd", "docs/bricks/music.md"}, nil, true},
+	{"feel", "Shake, swell, vibration, flying bits and a short stop", false, []string{"game/feel/feel.gd", "tests/bricks/test_feel.gd", "docs/bricks/feel.md"}, nil, true},
+	{"hints", "Hints with button pictures that go away when the player has done it", false, []string{"game/hints/hints.gd", "tests/bricks/test_hints.gd", "docs/bricks/hints.md"}, []string{"controls"}, true},
+	{"loading", "Loading screen for every change of scene", false, []string{"game/loading/loading.gd", "tests/bricks/test_loading.gd", "docs/bricks/loading.md"}, nil, true},
+	{"perf", "Frame rate display in debug builds", false, []string{"game/ui/perf_hud.gd"}, nil, false},
+	{"touch", "Touch stick", false, []string{"game/ui/touch_joystick.gd"}, nil, false},
+	{"gamepad", "Gamepad buttons and sticks", false, nil, nil, false},
+	{"locale", "English and Nepali text", false, []string{"game/services/locale.gd", "docs/LOCALIZATION.md"}, nil, true},
+	{"achievements", "Achievement stub", false, []string{"game/services/achievements.gd"}, nil, true},
+	{"steam", "GodotSteam stub", false, []string{"game/services/steam.gd", "docs/STEAM.md"}, nil, true},
+	{"vat", "Large animated crowds from vertex textures", false, []string{"game/crowds/vat_crowd.gd", "game/crowds/vat_crowd.gdshader", "docs/VAT.md"}, nil, false},
+	{"shilpa", "Connect your AI to Shilpa Studio for 3D models, with import settings", false, []string{"assets/shilpa/README.md", "assets/shilpa/vat_texture.import.example", "tools/shilpa_glb_import.gd"}, nil, false},
+	{"wavatlas", "Connect your AI to Wavatlas to find sounds and check their licences", false, []string{"audio/CREDITS.md"}, nil, false},
+	{"theme", "Editable UI theme", false, []string{"game/ui/starter_theme.tres", "docs/THEME.md"}, nil, false},
+	{"interact", "Walk up to things and use them, with a prompt", true, []string{"game/interact/interactable.gd", "game/interact/interactor.gd", "game/interact/interact_prompt.gd", "tests/bricks/test_interact.gd", "docs/bricks/interact.md"}, nil, false},
+	{"dialogue", "Dialogue box for people and thoughts", false, []string{"game/dialogue/dialogue_box.gd", "tests/bricks/test_dialogue.gd", "docs/bricks/dialogue.md"}, nil, false},
+	{"quest", "Quest steps that save and restore", false, []string{"game/quest/quest.gd", "tests/bricks/test_quest.gd", "docs/bricks/quest.md"}, nil, false},
+	{"swarm", "Hundreds of moving things without a node for each", true, []string{"game/swarm/spatial_grid.gd", "game/swarm/swarm_view.gd", "tests/bricks/test_swarm.gd", "docs/bricks/swarm.md"}, nil, false},
+	{"waves", "A table of who arrives when", false, []string{"game/waves/waves.gd", "tests/bricks/test_waves.gd", "docs/bricks/waves.md"}, nil, false},
+	{"upgrades", "Upgrades with ranks, and cards to pick one of three", false, []string{"game/upgrades/upgrades.gd", "game/upgrades/upgrade_picker.gd", "tests/bricks/test_upgrades.gd", "docs/bricks/upgrades.md"}, nil, false},
+	{"track", "A closed track from a few points, with its road and a way to find where you are on it", false, []string{"game/track/track.gd", "tests/bricks/test_track.gd", "docs/bricks/track.md"}, nil, false},
+	{"race", "Countdown, laps, places and times", false, []string{"game/race/race.gd", "tests/bricks/test_race.gd", "docs/bricks/race.md"}, nil, false},
+	{"orders", "People who come, want things and wait for a while", false, []string{"game/orders/orders.gd", "tests/bricks/test_orders.gd", "docs/bricks/orders.md"}, nil, false},
+	{"stations", "Things that take time, get ready and can spoil, such as a stove", false, []string{"game/stations/station.gd", "tests/bricks/test_stations.gd", "docs/bricks/stations.md"}, nil, false},
+	{"notes", "Debug tool: press F3, fly around and pin notes to things", true, []string{"game/debug/notes.gd", "game/debug/note_store.gd", "game/debug/note_picker.gd", "game/debug/note_hand.gd", "game/debug/note_shapes.gd", "game/debug/note_panel.gd", "tools/notes.gd", "tests/bricks/test_notes.gd", "docs/bricks/notes.md"}, nil, true},
+	{"replay", "Record where things are and play it back", false, []string{"game/replay/replay.gd", "tests/bricks/test_replay.gd", "docs/bricks/replay.md"}, nil, false},
+	{"demo", "A demo from the same project: export presets, limits and a shop button", false, []string{"game/demo/demo.gd", "tests/bricks/test_demo.gd", "docs/bricks/demo.md"}, nil, false},
+	{"sample", "The three beacons sample of the starter template", false, []string{"tools/bot.gd"}, nil, false},
 }
 
 // A template decides what kind of game the project starts as.
@@ -133,7 +145,20 @@ func resolveBricks(cfg spec) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	needs := templateOf(cfg.Template).needs
+	needs := slices.Clone(templateOf(cfg.Template).needs)
+	// A brick can need one that needs another, so go on until nothing is new.
+	for more := true; more; {
+		more = false
+		for _, b := range bricks {
+			if contains(chosen, b.name) || contains(needs, b.name) {
+				for _, name := range b.needs {
+					if !contains(chosen, name) && !contains(needs, name) {
+						needs, more = append(needs, name), true
+					}
+				}
+			}
+		}
+	}
 	out := []string{}
 	for _, b := range bricks {
 		if !contains(chosen, b.name) && !contains(needs, b.name) {
@@ -156,6 +181,9 @@ func printBricks(w io.Writer) {
 		note := ""
 		if b.only3D {
 			note = " (3D)"
+		}
+		if len(b.needs) != 0 {
+			note += " (brings " + strings.Join(b.needs, ", ") + ")"
 		}
 		fmt.Fprintf(w, "  %-13s %s%s\n", b.name, b.about, note)
 	}

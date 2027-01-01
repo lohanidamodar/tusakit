@@ -11,13 +11,15 @@ import (
 	"strings"
 )
 
-const version = "0.3.0"
+const version = "0.4.0"
 
 const usage = `TusaKit v` + version + ` — Godot project generator
 
 Usage:
   tusakit create [game] [options]
   tusakit add BRICK... [--project DIR] [--dry-run] [--keep-mine]
+  tusakit language CODE [NAME] [--project DIR]
+  tusakit skill FOLDER_OR_NAME [--project DIR] [--update]
   tusakit templates
   tusakit bricks
   tusakit verify --godot PATH [--godot-alt PATH] [--only CASES] [--out DIR] [--screenshots]
@@ -41,10 +43,11 @@ const createUsage = `Usage: tusakit create [game] [options]
   --renderer VALUE      auto, forward_plus, mobile, compatibility
   --godot-version TAG   Exact release, e.g. 4.8-stable, 4.7-stable, 4.8-rc3
   --features LIST       all, none, or comma-separated modules:
-                        menu, pause, settings, save, audio, perf, touch, gamepad,
-                        locale, achievements, steam, vat, shilpa, theme, interact,
-                        dialogue, quest, swarm, waves, upgrades,
-                        track, race, orders, stations, notes, sample
+                        menu, pause, settings, controls, comfort, save, audio,
+                        music, feel, hints, loading, perf, touch, gamepad, locale,
+                        achievements, steam, vat, shilpa, wavatlas, theme, interact,
+                        dialogue, quest, swarm, waves, upgrades, track, race,
+                        orders, stations, notes, replay, demo, sample
                         (see tusakit bricks)
   --skills LIST         all, none, or comma-separated skills:
                         game-feel, maximizing-game-feel, game-ui-ux, input-systems,
@@ -65,6 +68,23 @@ Puts bricks into a project that TusaKit made, and keeps your edits.
   --help                Show this help
 
 Run tusakit bricks to see what you can add.
+`
+
+const languageUsage = `Usage: tusakit language CODE [NAME] [--project DIR]
+
+Makes assets/i18n/CODE.po with every English line, or adds the lines that are new.
+NAME is what the language calls itself, such as: tusakit language hi हिन्दी
+`
+
+const skillUsage = `Usage: tusakit skill FOLDER_OR_NAME [options]
+
+Copies a skill of your own into a project, for Claude Code and other AI tools.
+A name is looked up in ~/.claude/skills, ~/.agents/skills, ~/.codex/skills and the
+folders in TUSAKIT_SKILLS.
+
+  --project DIR         The project (default current directory)
+  --update              Replace the files of a skill that is already here
+  --help                Show this help
 `
 
 type cliArgs struct {
@@ -158,6 +178,31 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer, prompt
 	case "bricks":
 		printBricks(out)
 		return nil
+	case "language", "skill":
+		words, rest := leading(args[1:])
+		flagOptions, help := "", languageUsage
+		if args[0] == "skill" {
+			flagOptions, help = "update", skillUsage
+		}
+		opts, err := parseArgs(rest, "project", flagOptions, false)
+		if err != nil {
+			return err
+		}
+		if opts.flags["help"] || len(words) == 0 {
+			fmt.Fprint(out, help)
+			return nil
+		}
+		dir := opts.values["project"]
+		if dir == "" {
+			dir = "."
+		}
+		if args[0] == "language" {
+			return addLanguage(dir, words[0], strings.Join(words[1:], " "), out)
+		}
+		if len(words) != 1 {
+			return errors.New("give one skill at a time")
+		}
+		return addSkill(dir, words[0], opts.flags["update"], out)
 	case "add":
 		names := []string{}
 		rest := args[1:]
@@ -201,6 +246,16 @@ func run(ctx context.Context, args []string, in io.Reader, out io.Writer, prompt
 	default:
 		return fmt.Errorf("unknown command %q; see --help", args[0])
 	}
+}
+
+// leading splits the words before the first option from the rest.
+func leading(args []string) ([]string, []string) {
+	for i, arg := range args {
+		if strings.HasPrefix(arg, "-") {
+			return args[:i], args[i:]
+		}
+	}
+	return args, nil
 }
 
 func main() {

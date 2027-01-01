@@ -1,0 +1,29 @@
+extends RefCounted
+
+
+func run(tree: SceneTree, check: Callable) -> void:
+	var feel := tree.root.get_node("GameFeel")
+	feel.trauma = 0.0
+	feel.shake(0.7)
+	feel.shake(0.7)
+	check.call(is_equal_approx(feel.trauma, 1.0), "shakes add up to one at most")
+	feel._process(5.0)
+	check.call(feel.trauma == 0.0, "the shake calms down")
+	feel._process(0.1)
+	check.call(feel._moved == null, "the camera is back in place")
+
+	var box := Control.new()
+	tree.root.add_child(box)
+	feel.pop(box, 0.5)
+	feel.pop(box, 0.5)
+	check.call(is_equal_approx(box.scale.x, 1.5), "two swells do not add up")
+	await tree.create_timer(0.4).timeout
+	check.call(box.scale.is_equal_approx(Vector2.ONE), "a swell ends at the old size")
+	box.queue_free()
+<<if .Has "comfort">>
+	var settings := tree.root.get_node("GameSettings")
+	settings.reduce_motion = true
+	feel.shake(1.0)
+	check.call(feel.trauma == 0.0, "Reduce motion stops the shake")
+	settings.reduce_motion = false
+<<end>>

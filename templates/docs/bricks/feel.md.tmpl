@@ -1,0 +1,13 @@
+# Feel
+
+```gdscript
+GameFeel.shake(0.5)               # 0 to 1, for a hit or something heavy
+GameFeel.pop(score_label)         # a short swell
+GameFeel.rumble(0.3, 0.6, 0.15)   # weak motor, strong motor, seconds
+GameFeel.burst(place, Color.ORANGE)
+GameFeel.stop(0.06)               # for the heaviest hit only
+```
+
+All of them follow the player's settings. Show an answer on the thing itself
+first. Keep the shake for things that hurt or are heavy, or it stops meaning
+anything.

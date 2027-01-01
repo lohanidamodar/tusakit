@@ -5,13 +5,15 @@ extends CanvasLayer
 signal pressed
 
 const UI := preload("res://game/ui/ui.gd")
-
+<<if .Has "controls">>const ButtonIcon := preload("res://game/input/button_icon.gd")
+<<end>>
 var _root := Control.new()
 var panel := PanelContainer.new()
-var _key: Label
-var _words: Label
-var _gamepad := false
-
+<<if .Has "controls">>var _key := ButtonIcon.new()
+<<else>>var _key: Label
+<<end>>var _words: Label
+<<if not (.Has "controls")>>var _gamepad := false
+<<end>>
 
 func _ready() -> void:
 	layer = 6
@@ -32,13 +34,15 @@ func _ready() -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 12)
 	panel.add_child(row)
-	_key = UI.label("", 22, UI.ACCENT)
+<<if .Has "controls">>	_key.actions = [&"interact"]
+	_key.visible = not DisplayServer.is_touchscreen_available()
+<<else>>	_key = UI.label("", 22, UI.ACCENT)
 	_key.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	row.add_child(_key)
+<<end>>	row.add_child(_key)
 	_words = UI.label("", 22)
 	row.add_child(_words)
-	_name_key()
-	hide()
+<<if not (.Has "controls")>>	_name_key()
+<<end>>	hide()
 
 
 func show_for(item: Node3D) -> void:
@@ -51,7 +55,7 @@ func words() -> String:
 	return _words.text
 
 
-func _input(event: InputEvent) -> void:
+<<if not (.Has "controls")>>func _input(event: InputEvent) -> void:
 	var gamepad := event is InputEventJoypadButton \
 		or event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.5
 	if gamepad != _gamepad and (gamepad or event is InputEventKey or event is InputEventMouseButton):
@@ -71,7 +75,7 @@ func _name_key() -> void:
 			return
 
 
-func _on_gui_input(event: InputEvent) -> void:
+<<end>>func _on_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		panel.accept_event()
 		pressed.emit()

@@ -1,0 +1,22 @@
+# Controls
+
+Settings has a **Controls** screen where the player changes keys, mouse buttons
+and gamepad buttons. The choices are saved with the other settings. A new action
+in the input map shows up there by itself. Give it a good name in `NAMES` in
+`game/input/controls.gd`.
+
+If the key belongs to another action, the two swap. Escape and the gamepad's
+menu button always pause, and the menu keys never change.
+
+Show the button and not its name, so the text is right after every change and on
+each device:
+
+```gdscript
+var row := preload("res://game/input/controls_row.gd").new()
+hud.add_child(row)
+row.show_rows([[[&"interact"], "Open the gate"]])
+```
+
+The pictures are drawn by `game/input/button_icon.gd`. They follow the device in
+use, and know the button names of Xbox, PlayStation and Nintendo gamepads.
+`GameControls.device_changed` tells you when the player changes device.

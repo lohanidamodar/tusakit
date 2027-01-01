@@ -10,20 +10,26 @@ const RallyHud := preload("res://game/rally_hud.gd")
 const Scenery := preload("res://game/loop/scenery.gd")
 const CartModel := preload("res://game/loop/cart_model.gd")
 
-var rally := Rally.new()
+<<if .Has "demo">>const Demo := preload("res://game/demo/demo.gd")
+
+<<end>>var rally := Rally.new()
 var hud := Hud.new()
 var rally_hud := RallyHud.new()
 var camera := Camera3D.new()
 var models: Array[CartModel] = []
 var _scenery := Scenery.new()
 var _look := 0.0
-var _shake := 0.0
-<<if .Has "touch">>var joystick := preload("res://game/ui/touch_joystick.gd").new()
+<<if not (.Has "feel")>>var _shake := 0.0
+<<end>><<if .Has "replay">>var replay := preload("res://game/replay/replay.gd").new()
+var _stand := Vector3.INF
+<<end>><<if .Has "touch">>var joystick := preload("res://game/ui/touch_joystick.gd").new()
 <<end>><<if .Has "audio">>var _engine := AudioStreamPlayer.new()
 <<end>>
 
 func _ready() -> void:
-	_scenery.name = "Scenery"
+<<if .Has "demo">>	if Demo.on():
+		rally.race.laps = Demo.LAPS
+<<end>>	_scenery.name = "Scenery"
 	add_child(_scenery)
 	_scenery.build(rally.track)
 	for index in rally.carts.size():
@@ -43,7 +49,16 @@ func _ready() -> void:
 	hud.root.move_child(rally_hud, 0)
 	rally_hud.show_race(rally)
 	rally_hud.again.connect(_drive_again)
-<<if .Has "menu">>	rally_hud.title.connect(_open_menu)
+<<if .Has "replay">>	add_child(replay)
+	var moving: Array = []
+	for model in models:
+		moving.append(model)
+		moving.append_array(model.get_children().filter(func(part: Node) -> bool: return part is Node3D))
+	replay.watch(moving)
+	replay.record()
+	replay.finished.connect(_end_replay)
+	rally_hud.watch.connect(_watch_again)
+<<end>><<if .Has "menu">>	rally_hud.title.connect(_open_menu)
 <<end>><<if .Has "audio">>	_engine.stream = _hum()
 	_engine.bus = &"SFX"
 	_engine.volume_db = -20.0
@@ -71,7 +86,10 @@ func advance(go: float, turn: float, hold_drift: bool, delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	_draw_race(delta)
+<<if .Has "replay">>	if replay.playing:
+		_film(delta)
+		return
+<<end>>	_draw_race(delta)
 	rally_hud.show_race(rally)
 <<if .Has "audio">>	_engine.pitch_scale = 0.7 + absf(rally.carts[0].speed()) / 22.0
 <<end>>
@@ -85,18 +103,22 @@ func _on_event(what: StringName, racer: int) -> void:
 <<if .Has "audio">>			GameAudio.play_note(1.4, 0.0)
 <<end>>			rally_hud.count(0)
 		&"bump":
-			_shake = 0.25
-<<if .Has "audio">>			GameAudio.play_note(0.4, -6.0)
+<<if .Has "feel">>			GameFeel.shake(0.6)
+			GameFeel.rumble(0.2, 0.6, 0.15)
+<<else>>			_shake = 0.25
+<<end>><<if .Has "audio">>			GameAudio.play_note(0.4, -6.0)
 <<end>>		&"boost":
 <<if .Has "audio">>			GameAudio.play_note(1.8, -6.0)
 <<end>>			rally_hud.announce("Boost")
-		&"lap":
+<<if .Has "feel">>			GameFeel.rumble(0.6, 0.2, 0.25)
+<<end>>		&"lap":
 			if racer == 0:
 <<if .Has "audio">>				GameAudio.play_note(1.2, -2.0)
-<<end>>				rally_hud.announce("Last lap" if rally.race.lap(0) == Course.LAPS else "Next lap")
+<<end>>				rally_hud.announce("Last lap" if rally.race.lap(0) == rally.race.laps else "Next lap")
 		&"finish":
 			if racer == 0:
-				rally_hud.show_result(rally)
+<<if .Has "replay">>				replay.stop()
+<<end>>				rally_hud.show_result(rally)
 <<if .Has "save">>				# More carts behind you is a better result.
 				GameSave.record_progress(rally.carts.size() - rally.race.rank(0))
 <<end>><<if .Has "achievements">>				if rally.race.rank(0) == 1:
@@ -104,12 +126,47 @@ func _on_event(what: StringName, racer: int) -> void:
 <<end>>
 
 func _drive_again() -> void:
-	get_tree().reload_current_scene()
+<<if .Has "loading">>	GameLoading.again()
+<<else>>	get_tree().reload_current_scene()
+<<end>>
+
+<<if .Has "replay">># The race once more, from places beside the track.
+func _watch_again() -> void:
+	rally_hud.hide()
+	_stand = Vector3.INF
+	# Without most of the countdown.
+	replay.play(1.0, 2.0)
 
 
-<<if .Has "menu">>func _open_menu() -> void:
-	get_tree().change_scene_to_file("res://game/ui/main_menu.tscn")
+func _end_replay() -> void:
+	rally_hud.show()
+	rally_hud.again_button.grab_focus()
+	_draw_race(1.0)
 
+
+func _film(delta: float) -> void:
+	var star := models[0].position
+	if _stand.distance_to(star) > 42.0:
+		# Ahead of the cart and a little to the side, so that it comes and goes.
+		var ahead := models[0].basis.z.normalized()
+		_stand = star + ahead * 26.0 + ahead.cross(Vector3.UP) * 8.0 + Vector3.UP * 4.5
+		camera.position = _stand
+		camera.look_at(star + Vector3.UP * 0.6)
+	camera.fov = lerpf(camera.fov, clampf(900.0 / maxf(8.0, _stand.distance_to(star)), 26.0, 62.0), minf(1.0, delta * 3.0))
+	var to := camera.global_transform.looking_at(star + Vector3.UP * 0.6)
+	camera.global_transform = camera.global_transform.interpolate_with(to, minf(1.0, delta * 8.0))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if replay.playing and (event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel") or event is InputEventScreenTouch and event.is_pressed()):
+		get_viewport().set_input_as_handled()
+		replay.stop()
+
+
+<<end>><<if .Has "menu">>func _open_menu() -> void:
+<<if .Has "loading">>	GameLoading.go("res://game/ui/main_menu.tscn")
+<<else>>	get_tree().change_scene_to_file("res://game/ui/main_menu.tscn")
+<<end>>
 
 <<end>>func _draw_race(delta: float) -> void:
 	for index in models.size():
@@ -119,8 +176,8 @@ func _drive_again() -> void:
 
 func _place_camera(delta: float) -> void:
 	var cart := rally.carts[0]
-	_shake = maxf(0.0, _shake - delta)
-	var view := get_viewport().get_visible_rect().size
+<<if not (.Has "feel")>>	_shake = maxf(0.0, _shake - delta)
+<<end>>	var view := get_viewport().get_visible_rect().size
 	var tall := view.x < view.y
 	var place := Vector3(cart.at.x, 0.0, cart.at.y)
 <<if eq .Camera "top-down">>	# North stays up, and the view leads a little in front of the cart.
@@ -136,8 +193,8 @@ func _place_camera(delta: float) -> void:
 	camera.fov = lerpf(camera.fov, wide, minf(1.0, delta * 4.0))
 	camera.position = place - way * (8.0 if tall else 6.4) + Vector3.UP * (4.2 if tall else 3.3)
 	camera.look_at(place + way * 5.0 + Vector3.UP * 0.9)
-<<end>>	camera.position += camera.basis.x * sin(_shake * 90.0) * _shake * 0.5
-
+<<end>><<if not (.Has "feel")>>	camera.position += camera.basis.x * sin(_shake * 90.0) * _shake * 0.5
+<<end>>
 
 <<if .Has "audio">># One short loop of a small engine. The pitch follows the speed.
 func _hum() -> AudioStreamWAV:

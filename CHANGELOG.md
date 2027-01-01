@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0
+
+- Added `controls`: change every key and gamepad button in Settings, with button pictures that follow the device and know Xbox, PlayStation and Nintendo names.
+- Added `feel`: screen shake, a short swell, vibration, flying bits and a short stop. The templates use it.
+- Added `comfort`: larger text, subtitles, color blind help and Reduce motion.
+- Added `hints`, which teach a control once with its button, and `loading`, a loading screen for every change of scene.
+- Added `music`, `replay` and `demo`. The racer can show the race again, and every template can make a shorter demo from the same project.
+- Games pause when a phone puts them in the background, and go silent when another window is in front.
+- Added `tusakit language`, which makes or updates a catalog for any language. The game finds new catalogs by itself.
+- Added `tusakit skill`, which copies a skill of your own into a project.
+- `shilpa` and the new `wavatlas` connect your AI to Shilpa Studio for 3D models and to Wavatlas for sounds. Neither keeps a key in the project.
+- A brick can bring the bricks that it needs, and `add` keeps your own entries in `.mcp.json`.
+
 ## 0.3.0
 
 - Added templates. `--template explore` starts a first- or third-person game with a place, a caretaker, a quest and a bot that plays it.

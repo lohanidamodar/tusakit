@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -15,7 +16,10 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-const manifestName = "tusakit.yaml"
+const (
+	manifestName = "tusakit.yaml"
+	mcpName      = ".mcp.json"
+)
 
 func renderManifest(cfg spec) ([]byte, error) {
 	cfg.Tool = version
@@ -100,8 +104,12 @@ func addBricks(ctx context.Context, dir string, names []string, keepMine, dryRun
 		changes = append(changes, change{file, isNew})
 	}
 	if len(blocked) != 0 && !keepMine {
-		return fmt.Errorf("nothing was changed. You edited the same lines this brick needs in:\n  %s\nRun again with --keep-mine to keep your files and get the new ones beside them as .tusakit-new",
-			strings.Join(blocked, "\n  "))
+		why := "You edited the same lines this brick needs in:"
+		if before.Tool != version {
+			why = fmt.Sprintf("This project comes from TusaKit %s. Since then these files changed, here or in TusaKit %s:", before.Tool, version)
+		}
+		return fmt.Errorf("nothing was changed. %s\n  %s\nRun again with --keep-mine to keep your files and get the new ones beside them as .tusakit-new",
+			why, strings.Join(blocked, "\n  "))
 	}
 	for _, c := range changes {
 		verb := "update"
@@ -171,6 +179,10 @@ func mergeFile(ctx context.Context, dir string, file outputFile, old []byte) ([]
 		if merged, err = mergeProject(mine, old, file.data); err != nil {
 			return nil, false, err
 		}
+	case file.path == mcpName:
+		if merged, err = mergeServers(mine, file.data); err != nil {
+			return nil, false, err
+		}
 	case old == nil || bytes.IndexByte(mine, 0) >= 0:
 		return nil, false, errConflict
 	default:
@@ -182,6 +194,37 @@ func mergeFile(ctx context.Context, dir string, file outputFile, old []byte) ([]
 		merged = bytes.ReplaceAll(merged, []byte("\n"), []byte("\r\n"))
 	}
 	return merged, false, nil
+}
+
+// mergeServers adds the servers that are not in the person's .mcp.json yet and
+// keeps the rest of the file as it means, also a server they changed.
+func mergeServers(mine, theirs []byte) ([]byte, error) {
+	var have, want map[string]any
+	if json.Unmarshal(mine, &have) != nil || have == nil {
+		return nil, errConflict
+	}
+	if err := json.Unmarshal(theirs, &want); err != nil {
+		return nil, err
+	}
+	servers, ok := have["mcpServers"].(map[string]any)
+	if !ok {
+		if have["mcpServers"] != nil {
+			return nil, errConflict
+		}
+		servers = map[string]any{}
+		have["mcpServers"] = servers
+	}
+	changed := false
+	for name, server := range want["mcpServers"].(map[string]any) {
+		if _, exists := servers[name]; !exists {
+			servers[name], changed = server, true
+		}
+	}
+	if !changed {
+		return mine, nil
+	}
+	data, err := json.MarshalIndent(have, "", "  ")
+	return append(data, '\n'), err
 }
 
 func threeWay(ctx context.Context, mine, old, theirs []byte) ([]byte, error) {

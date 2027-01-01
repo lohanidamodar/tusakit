@@ -1,5 +1,7 @@
 extends Node
-
+<<if .Has "comfort">>
+signal comfort_changed
+<<end>>
 const SETTINGS_FILE := "user://settings.cfg"
 
 var settings_path := SETTINGS_FILE
@@ -7,8 +9,17 @@ var muted := false
 var locale := "en"
 var fullscreen := false
 <<if .HasController>>var look_sensitivity := 1.0
-<<end>>
-var volumes := {&"Master": 1.0, &"SFX": 1.0}
+<<end>><<if .Has "controls">>## Changed keys and buttons. GameControls fills and reads this.
+var bindings := {}
+<<end>><<if .Has "comfort">>## 1.0 is normal. See TEXT_SIZES and COLOR_HELP in game/comfort/comfort.gd.
+var text_size := 1.0
+var color_help := 0
+var subtitles := true
+var reduce_motion := false
+<<end>><<if .Has "feel">>## How much the view shakes, from 0 to 1.
+var shake := 1.0
+var vibration := true
+<<end>>var volumes := {&"Master": 1.0, &"SFX": 1.0<<if .Has "music">>, &"Music": 0.8<<end>>}
 
 
 func _ready() -> void:
@@ -19,9 +30,16 @@ func _ready() -> void:
 		locale = str(data.get_value("settings", "locale", locale))
 		fullscreen = bool(data.get_value("settings", "fullscreen", false))
 <<if .HasController>>		look_sensitivity = clampf(float(data.get_value("settings", "look_sensitivity", 1.0)), 0.25, 2.0)
-<<end>>
-		for bus: StringName in volumes:
-			volumes[bus] = clampf(float(data.get_value("volume", bus, 1.0)), 0.0, 1.0)
+<<end>><<if .Has "controls">>		var stored: Variant = data.get_value("settings", "bindings", {})
+		bindings = stored if stored is Dictionary else {}
+<<end>><<if .Has "comfort">>		text_size = clampf(float(data.get_value("settings", "text_size", 1.0)), 1.0, 1.3)
+		color_help = clampi(int(data.get_value("settings", "color_help", 0)), 0, 3)
+		subtitles = bool(data.get_value("settings", "subtitles", true))
+		reduce_motion = bool(data.get_value("settings", "reduce_motion", false))
+<<end>><<if .Has "feel">>		shake = clampf(float(data.get_value("settings", "shake", 1.0)), 0.0, 1.0)
+		vibration = bool(data.get_value("settings", "vibration", true))
+<<end>>		for bus: StringName in volumes:
+			volumes[bus] = clampf(float(data.get_value("volume", bus, volumes[bus])), 0.0, 1.0)
 	_apply_audio()
 	_apply_display()
 	_apply_locale()
@@ -58,6 +76,29 @@ func set_look_sensitivity(value: float) -> void:
 	_store()
 <<end>>
 
+<<if .Has "controls">>
+func set_bindings(value: Dictionary) -> void:
+	bindings = value
+	_store()
+
+<<end>><<if .Has "comfort">>
+## Changes one of text_size, color_help, subtitles and reduce_motion.
+func set_comfort(choice: StringName, value: Variant) -> void:
+	set(choice, value)
+	_store()
+	comfort_changed.emit()
+
+<<end>><<if .Has "feel">>
+func set_shake(value: float) -> void:
+	shake = clampf(value, 0.0, 1.0)
+	_store()
+
+
+func set_vibration(value: bool) -> void:
+	vibration = value
+	_store()
+
+<<end>>
 func can_fullscreen() -> bool:
 	return DisplayServer.get_name() != "headless" and not OS.has_feature("mobile") and not OS.has_feature("web")
 
@@ -75,6 +116,14 @@ func _apply_audio() -> void:
 			var volume := bus_volume(bus)
 			AudioServer.set_bus_volume_db(index, linear_to_db(maxf(volume, 0.0001)))
 			AudioServer.set_bus_mute(index, volume == 0.0 or (bus == &"Master" and muted))
+
+
+# Silent while another window is in front or the phone shows another app.
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		AudioServer.set_bus_mute(0, true)
+	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED]:
+		_apply_audio()
 
 
 func _apply_display() -> void:
@@ -96,8 +145,12 @@ func _store() -> void:
 	data.set_value("settings", "locale", locale)
 	data.set_value("settings", "fullscreen", fullscreen)
 <<if .HasController>>	data.set_value("settings", "look_sensitivity", look_sensitivity)
-<<end>>
-	for bus: StringName in volumes:
+<<end>><<if .Has "controls">>	data.set_value("settings", "bindings", bindings)
+<<end>><<if .Has "comfort">>	for choice: String in ["text_size", "color_help", "subtitles", "reduce_motion"]:
+		data.set_value("settings", choice, get(choice))
+<<end>><<if .Has "feel">>	data.set_value("settings", "shake", shake)
+	data.set_value("settings", "vibration", vibration)
+<<end>>	for bus: StringName in volumes:
 		data.set_value("volume", bus, bus_volume(bus))
 	if data.save(settings_path) != OK:
 		push_warning("Could not save settings.")

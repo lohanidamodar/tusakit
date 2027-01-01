@@ -3,22 +3,55 @@ extends RefCounted
 const INK := Color("#e9f6ef")
 const MUTED := Color("#adc4c5")
 const ACCENT := Color("#82f2c5")
-
+<<if .Has "comfort">>const TEXT_GROUP := &"text_size"
+<<end>>
 
 static func apply(root: Control) -> void:
-<<if .Has "theme">>	root.theme = preload("res://game/ui/starter_theme.tres")
+<<if .Has "theme">>	root.theme = load("res://game/ui/starter_theme.tres")
 <<end>><<if .Has "locale">>	if root.theme == null:
 		root.theme = Theme.new()
 	else:
 		root.theme = root.theme.duplicate() as Theme
 	var font := FontVariation.new()
 	font.base_font = root.theme.default_font
-	font.fallbacks = [preload("res://assets/fonts/NotoSansDevanagari-Regular.ttf")]
+	font.fallbacks = _fonts()
 	root.theme.default_font = font
 <<end>>	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+<<if .Has "comfort">>	# Later, because most scripts set the anchors after this.
+	(func() -> void:
+		if is_instance_valid(root):
+			fit_text(root)).call_deferred()
 
 
-static func panel(color: Color, radius: int, padding: int) -> StyleBoxFlat:
+## Makes a whole screen of controls larger, and gives it less room instead. Only
+## the outermost one grows, because the others are inside it.
+static func fit_text(root: Control) -> void:
+	var host := root.get_parent()
+	while host != null:
+		if host.is_in_group(TEXT_GROUP):
+			return
+		host = host.get_parent()
+	root.add_to_group(TEXT_GROUP)
+	var larger: float = Engine.get_main_loop().root.get_node("GameSettings").get("text_size")
+	root.scale = Vector2.ONE * larger
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.anchor_right = 1.0 / larger
+	root.anchor_bottom = 1.0 / larger
+	root.offset_right = 0.0
+	root.offset_bottom = 0.0
+<<end>>
+
+<<if .Has "locale">># Every font in assets/fonts helps out with letters that the others do not have.
+# To support another script, put a font with its letters there.
+static func _fonts() -> Array[Font]:
+	var out: Array[Font] = []
+	for file in ResourceLoader.list_directory("res://assets/fonts"):
+		if file.get_extension() in ["ttf", "otf", "woff2"]:
+			out.append(load("res://assets/fonts/" + file))
+	return out
+
+
+<<end>>static func panel(color: Color, radius: int, padding: int) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = color
 	box.set_corner_radius_all(radius)
@@ -39,6 +72,35 @@ static func card(host: Control, width: float) -> VBoxContainer:
 	stack.add_theme_constant_override("separation", 13)
 	shell.add_child(stack)
 	return stack
+
+
+## Rows that scroll when the screen is too low for all of them.
+static func scroll(stack: VBoxContainer) -> VBoxContainer:
+	var box := ScrollContainer.new()
+	box.follow_focus = true
+	box.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	stack.add_child(box)
+	var rows := VBoxContainer.new()
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rows.add_theme_constant_override("separation", stack.get_theme_constant("separation"))
+	# Room for the scroll bar.
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.add_theme_constant_override("margin_right", 14)
+	box.add_child(margin)
+	margin.add_child(rows)
+	var fit := func() -> void:
+		if not box.is_inside_tree():
+			return
+		var room := maxf(120.0, box.get_viewport_rect().size.y / box.get_global_transform().get_scale().y - 330.0)
+		box.custom_minimum_size.y = minf(rows.get_combined_minimum_size().y, room)
+	rows.minimum_size_changed.connect(fit)
+	box.resized.connect(fit)
+	box.visibility_changed.connect(fit)
+<<if .Has "comfort">>	var settings: Node = Engine.get_main_loop().root.get_node("GameSettings")
+	settings.connect(&"comfort_changed", fit)
+	box.tree_exiting.connect(func() -> void: settings.disconnect(&"comfort_changed", fit), CONNECT_ONE_SHOT)
+<<end>>	return rows
 
 
 static func label(text: String, font_size: int, color: Color = INK) -> Label:

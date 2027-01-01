@@ -48,6 +48,8 @@ func _reset() -> void:
 func _draw() -> void:
 	if _finger < 0:
 		return
+	# Fingers use the whole screen, also when the text and its controls are larger.
+	draw_set_transform_matrix(get_global_transform().affine_inverse())
 	draw_circle(_start, RADIUS, Color("#ffffff30"), true, -1, true)
 	draw_circle(_start, RADIUS, Color("#acead480"), false, 2.0, true)
 	draw_circle(_start + _offset, 22, Color("#acead4a0"), true, -1, true)

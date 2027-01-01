@@ -1,0 +1,104 @@
+extends CanvasLayer
+## Changes scenes behind a loading screen. It is the autoload `GameLoading`.
+##     GameLoading.go("res://main.tscn")
+##     GameLoading.again()
+## The next scene loads in the background. The screen stays until the scene has
+## drawn its first pictures, so the player never sees a half-built level.
+
+signal finished
+
+const UI := preload("res://game/ui/ui.gd")
+const FADE := 0.2
+## Pictures the new scene draws behind the screen first.
+const SETTLE := 3
+
+var busy := false
+var _path := ""
+var _root := Control.new()
+var _bar := ProgressBar.new()
+
+
+func _ready() -> void:
+	layer = 90
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_root)
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	UI.apply(_root)
+	_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	var back := ColorRect.new()
+	back.color = Color("#0f2230")
+	_root.add_child(back)
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 14)
+	_root.add_child(stack)
+	stack.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	stack.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	stack.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var words := UI.label("Loading", 24)
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stack.add_child(words)
+	_bar.custom_minimum_size = Vector2(300, 10)
+	_bar.show_percentage = false
+	_bar.max_value = 1.0
+	_bar.step = 0.0
+	_bar.add_theme_stylebox_override("background", UI.panel(Color("#1f3a48"), 5, 0))
+	_bar.add_theme_stylebox_override("fill", UI.panel(UI.ACCENT, 5, 0))
+	stack.add_child(_bar)
+	hide()
+
+
+func again() -> void:
+	go(get_tree().current_scene.scene_file_path)
+
+
+func go(path: String) -> void:
+	if busy:
+		return
+	if ResourceLoader.load_threaded_request(path) != OK:
+		push_error("Unable to open %s" % path)
+		return
+	busy = true
+	_path = path
+	_bar.value = 0.0
+	_root.modulate.a = 1.0
+	show()
+	# The old scene stands still, so nothing happens behind the screen.
+	var old := get_tree().current_scene
+	if old != null:
+		old.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _process(_delta: float) -> void:
+	if not busy or _path.is_empty():
+		return
+	var part := []
+	match ResourceLoader.load_threaded_get_status(_path, part):
+		ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_bar.value = part[0]
+		ResourceLoader.THREAD_LOAD_LOADED:
+			_bar.value = 1.0
+			var scene: PackedScene = ResourceLoader.load_threaded_get(_path)
+			_path = ""
+			get_tree().paused = false
+			get_tree().change_scene_to_packed(scene)
+			await get_tree().scene_changed
+			for picture in SETTLE:
+				await get_tree().process_frame
+			_finish()
+		_:
+			push_error("Unable to open %s" % _path)
+			_path = ""
+			if get_tree().current_scene != null:
+				get_tree().current_scene.process_mode = Node.PROCESS_MODE_INHERIT
+			_finish()
+
+
+func _finish() -> void:
+	busy = false
+	finished.emit()
+	var fade := create_tween()
+	fade.tween_property(_root, "modulate:a", 0.0, FADE)
+	fade.tween_callback(func() -> void:
+		if not busy:
+			hide())
