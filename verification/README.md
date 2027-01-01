@@ -2,15 +2,18 @@
 
 ## v0.3.0
 
-All 15 generated configurations passed on Godot 4.8 stable for Linux, without a
-window: cold import, tests and bot runs. The four new cases play the explore quest
-in first person, third person and with no optional bricks, and put nine bricks into
-an existing project with `tusakit add`. The captures below use the Compatibility
+All 21 generated configurations passed on Godot 4.8 stable for Linux, without a
+window: cold import, tests and bot runs. The new cases play
+the explore, survivors, racer and shop games with bots, with and without the optional
+features, and put bricks into an existing project with `tusakit add`. The captures below use the Compatibility
 renderer with software drawing. Forward+ and Mobile captures, 4.8 RC3, and
-Windows, Android and Web exports of the explore template were not checked.
+Windows, Android and Web exports of the new templates were not checked.
 
 - [Explore, first person](explore-first-person.png)
 - [Explore, third person](explore-third-person.png)
+- [Survivors](survivors.png)
+- [Racer](racer.png)
+- [Shop](shop.png)
 - [Notes brick](notes.png)
 
 ## v0.2.0
